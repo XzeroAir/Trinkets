@@ -21,11 +21,6 @@ public class TrinketInventoryEffectRenderer extends TrinketGuiContainer {
         this.slots = TrinketsConfig.SERVER.GUI.SLOTS;
     }
 
-    /**
-     * Adds the buttons (and other controls) to the screen in question. Called when
-     * the GUI is displayed and when the window resizes, the buttonList is cleared
-     * beforehand.
-     */
     @Override
     public void initGui() {
         super.initGui();
@@ -54,9 +49,6 @@ public class TrinketInventoryEffectRenderer extends TrinketGuiContainer {
         }
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -66,16 +58,13 @@ public class TrinketInventoryEffectRenderer extends TrinketGuiContainer {
         }
     }
 
-    /**
-     * Display the potion effects list
-     */
     private void drawActivePotionEffects() {
-        final int xPos = TrinketsConfig.CLIENT.GUI.X;//MathHelper.clamp(38, 38, 39);
-        final int yPos = TrinketsConfig.CLIENT.GUI.Y;//MathHelper.clamp(3, 3, 61);
+        final int xPos = TrinketsConfig.CLIENT.GUI.X;
+        final int yPos = TrinketsConfig.CLIENT.GUI.Y;
         final int multi = MathHelper.ceil(this.slots / 8.0);
         final int offset = (18 * (multi));
-        final int i = (((this.guiLeft - xPos) + 5) - 140) - (offset);//(guiLeft - (118 + (16 * TrinketsConfig.SERVER.GUI.guiSlotsRows))) + xPos;//TrinketsConfig.CLIENT.button.Xoffset;
-        int j = this.guiTop;// + yPos;
+        final int i = (((this.guiLeft - xPos) + 5) - 140) - (offset);
+        int j = this.guiTop;
         final int k = 166;
         final Collection<PotionEffect> collection = this.mc.player.getActivePotionEffects();
 

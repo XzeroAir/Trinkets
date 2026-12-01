@@ -3,6 +3,7 @@ package xzeroair.trinkets.races.elf.config.elements;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityIce;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 
 public class ConfigIceElf {
@@ -17,7 +18,7 @@ public class ConfigIceElf {
         @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_IMMUNITY_ICE_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_IMMUNITY_ICE_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_IMMUNITY_ICE)
-        public ConfigAbilityImmunityIce ICE_IMMUNITY = new ConfigAbilityImmunityIce();
+        public ConfigAbilityImmunityIce ICE_IMMUNITY = new ConfigAbilityImmunityIce(false);
     }
 
     @Config.Name("01. " + ConstantsConfigLang.CONFIG_EFFECTS_NAME)
@@ -34,14 +35,24 @@ public class ConfigIceElf {
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
     public String[] DAMAGE_TYPES_TO_IGNORE = {
-            "onHurt:*;isIce;0.70",
-            "onHurt:*;isFire;1.10"
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Ice\"]}},\"effect\":{\"type\":\"resist\",\"percent\":30.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Fire\"]}},\"effect\":{\"type\":\"weak\",\"percent\":10.0}"
     };
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
-    public String[] ATTRIBUTES = {};
+    public String[] ATTRIBUTES = {
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":1.0,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":50,\"operation\":0}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.2,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"biomeType\",\"equals\":\"FOREST\"}]}}}",
+            "{\"attribute\":\"generic.attackSpeed\",\"amount\":0.5,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"biomeType\",\"equals\":\"FOREST\"}]}}}",
+            "{\"attribute\":\"xat.jump\",\"amount\":0.2,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"biomeType\",\"equals\":\"FOREST\"}]}}}"
+    };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
@@ -54,5 +65,13 @@ public class ConfigIceElf {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{
+                "ddd_cold=30%",
+                "ddd_fire=-10%"
+        }, new String[]{});
+
     }
 }

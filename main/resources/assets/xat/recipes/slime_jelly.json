@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#S#",
+    "D@D",
+    "#S#"
+  ],
+  "key": {
+    "#": { "item": "xat:glowing_powder" },
+    "S": { "item": "minecraft:slime" },
+    "D": { "item": "minecraft:dragon_breath" },
+    "@": { "item": "xat:mana_crystal" }
+  },
+  "result": { "item": "xat:slime_jelly" }
+}

@@ -1,15 +1,12 @@
 package xzeroair.trinkets.traits.abilities.elements.water;
 
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.util.DamageSource;
-import xzeroair.trinkets.traits.abilities.Ability;
-import xzeroair.trinkets.traits.abilities.interfaces.IAttackAbility;
+import xzeroair.trinkets.traits.abilities.elements.AbilityElementalImmunity;
+import xzeroair.trinkets.traits.abilities.interfaces.IElementalImmunityAbility;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityWater;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
 
-public class AbilityWaterImmunity extends Ability implements IAttackAbility {
+public class AbilityWaterImmunity extends AbilityElementalImmunity implements IElementalImmunityAbility {
 
     protected final ConfigAbilityImmunityWater CONFIG;
 
@@ -18,16 +15,9 @@ public class AbilityWaterImmunity extends Ability implements IAttackAbility {
     }
 
     public AbilityWaterImmunity(ConfigAbilityImmunityWater config) {
-        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_WATER);
+        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_WATER, "isWater", config.ENABLED, config.PROTECTION);
         this.CONFIG = config;
         this.setAbilityEnabled(config.ENABLED);
     }
 
-    @Override
-    public boolean attacked(EntityLivingBase attacked, DamageSource source, float dmg, boolean cancel) {
-        if (DamageTypeConfigParser.isWaterDamage(source.getDamageType())) {
-            return true;
-        }
-        return cancel;
-    }
 }

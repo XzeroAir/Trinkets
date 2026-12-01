@@ -62,8 +62,8 @@ public class RenderAreaEffect extends Render<EntityAreaEffect> {
         for (int i = 0; i < segments; i++) {
             double angle = 2.0D * Math.PI * (double) i / (double) segments;
             buffer.pos(Math.cos(angle) * radius, 0D, Math.sin(angle) * radius)
-                  .color(red, green, blue, alpha)
-                  .endVertex();
+                    .color(red, green, blue, alpha)
+                    .endVertex();
         }
 
         tessellator.draw();

@@ -36,7 +36,9 @@ public class AbilityParasitesImmunity extends AbilitySurvivalMod implements ITic
     @Override
     public boolean potionApplied(EntityLivingBase entity, PotionEffect effect, boolean cancel) {
         final Potion parasites = SurvivalCompat.getSDParasitesPotionEffect();
-        if ((parasites != null) && effect.getPotion().equals(parasites)) return true;
+        if ((parasites != null) && effect.getPotion().equals(parasites)) {
+            return true;
+        }
         return cancel;
     }
 

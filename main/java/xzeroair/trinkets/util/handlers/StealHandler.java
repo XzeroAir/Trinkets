@@ -52,7 +52,8 @@ public class StealHandler {
                 if (!(stack.isEmpty())) {
                     success = true;
                     if (this.player instanceof EntityPlayer) {
-                        ITextComponent message = new TextComponentString(TextFormatting.BOLD + "" + TextFormatting.GREEN + "Success! You Stole: " + TextFormatting.BOLD + TextFormatting.AQUA + stack.getItem().getRegistryName());
+                        ITextComponent message = new TextComponentString(TextFormatting.BOLD + "" + TextFormatting.GREEN + "Success! You Stole: " + TextFormatting.BOLD + TextFormatting.AQUA + stack.getItem()
+                                .getRegistryName());
                         ((EntityPlayer) this.player).sendStatusMessage(message, true);
                         ((EntityPlayer) this.player).addItemStackToInventory(stack);
                     } else {

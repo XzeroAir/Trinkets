@@ -10,7 +10,7 @@ import xzeroair.trinkets.util.helpers.PotionHelper;
 public class IceAndFireCompat {
 
     public static boolean isModEnabled() {
-        return Trinkets.MOD_COMPAT.IceAndFire && TrinketsConfig.getClientStore().MOD_COMPAT_ICE_AND_FIRE;
+        return Trinkets.MOD_COMPAT.IceAndFire && TrinketsConfig.compat.ICE_AND_FIRE;
     }
 
     private static final String MODID = "iceandfire";

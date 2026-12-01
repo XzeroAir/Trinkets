@@ -1,14 +1,10 @@
 {
-  "required": true,
+  "required": false,
   "package": "xzeroair.trinkets.mixin",
-  "plugin": "xzeroair.trinkets.mixin.XatMixinConfigPlugin",
   "refmap": "mixins.xat.refmap.json",
   "compatibilityLevel": "JAVA_8",
   "target": "@env(DEFAULT)",
-  "minVersion": "0.8",
-  "client": [
-    "PlayerShadowMixin"
-  ],
+  "minVersion": "0.7",
   "mixins": [
     "EntityPlayerMixin"
   ],

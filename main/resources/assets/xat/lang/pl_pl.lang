@@ -35,12 +35,12 @@ key.xat.category=Trinkets and Baubles
 key.xat.trinket_target.desc=Smocze Oko: Zmień cel
 key.xat.trinket_toggle_effect.desc=Smocze Oko: Widzenie w ciemności
 key.xat.magnet_toggle_effect.desc=Spolaryzowany Kamień: Magnes
-key.xat.aux_key.desc=Klawisz pomocniczy
-key.xat.trinket_gui.desc=Interfejs Trinketów
+key.xat.aux_key.desc=Trinkets: Klawisz pomocniczy
+key.xat.trinket_gui.desc=Trinkets: Ekwipunek
 
-key.xat.trinket_arcing_attack.desc=Łukowa Kula: Atak
+key.xat.trinket_arcing_attack.desc=Łukowa Kula: Błyskawica
 key.xat.trinket_arcing_dodge.desc=Łukowa Kula: Unik
-key.xat.trinket_ender_crown.desc=Korona Królowej Endu: Aktywacja
+key.xat.trinket_ender_crown.desc=Korona Królowej Endu: Teleportacja
 key.xat.race_ability.desc=Rasa: Aktywna zdolność
 
 gui.xat.button.open=Otwórz
@@ -110,28 +110,24 @@ xat.ability.breath_dragon.tooltip2=§6Naciśnij §r<§e*breathkb:§r>§6, aby zi
 
 xat.ability.immunity_fire.name=§cOdporność na ogień
 xat.ability.immunity_fire.tooltip1=§2Zapewnia §c$potion:
-xat.ability.immunity_fire.tooltip2=$gui:§6Odporność na ogień i lawę
-xat.ability.immunity_fire.tooltip3=$gui:§6Nie można cię podpalić
-xat.ability.immunity_fire.tooltip4=$gui:Odporność na większość ataków opartych na ogniu
+xat.ability.immunity_fire.tooltip2=$gui:$absolute:§6Odporność na ogień i lawę
+xat.ability.immunity_fire.tooltip3=$gui:$absolute:§6Nie można cię podpalić
+xat.ability.immunity_fire.tooltip4=$gui:$absolute:Odporność na większość ataków opartych na ogniu
 
 xat.ability.immunity_ice.name=§bOdporność na lód
 xat.ability.immunity_ice.tooltip1=§2Zapewnia §b$potion:
-xat.ability.immunity_ice.tooltip2=$gui:§6Odporność na większość ataków opartych na lodzie
+xat.ability.immunity_ice.tooltip2=$gui:$absolute:§6Odporność na większość ataków opartych na lodzie
 
 xat.ability.immunity_lightning.name=§dOdporność na pioruny
 xat.ability.immunity_lightning.tooltip1=§2Zapewnia §d$potion:
 
 xat.ability.immunity_dark.name=§8Odporność na mrok
-xat.ability.immunity_dark.tooltip1=$heal:§6Leczy od §8$wither:
-xat.ability.immunity_dark.tooltip2=§6Leczy §3$dark_heal: §6otrzymanych obrażeń od §8mroku
-xat.ability.immunity_dark.tooltip3=§6Zmniejsza wszystkie obrażenia od §8mroku§6 o §3$amount:
-xat.ability.immunity_dark.tooltip4=$not_dark_heal:§6Odporność na obrażenia od §8mroku
 
 xat.ability.immunity_poison.name=§2Odporność na truciznę
-xat.ability.immunity_poison.tooltip1=§6Odporność na obrażenia od §2trucizny
+xat.ability.immunity_poison.tooltip1=$absolute:§6Odporność na obrażenia od §2trucizny
 
 xat.ability.immunity_water.name=§9Odporność na wodę
-xat.ability.immunity_water.tooltip1=§6Odporność na obrażenia od §9wody
+xat.ability.immunity_water.tooltip1=$absolute:§6Odporność na obrażenia od §9wody
 
 xat.ability.affinity_dark.name=§8Powinowactwo mroku
 xat.ability.affinity_dark.tooltip2=§6Ma §3$wither_chance: §6szansy na nałożenie §8$wither:§6 na cel na §3$wither_duration:§6 sekund
@@ -182,7 +178,7 @@ xat.ability.ender_queen.tooltip3=§3$spawnchance: §6szansy na przywołanie Ende
 xat.ability.ender_queen.tooltip4=$follow:§2Endermany będą za tobą podążać
 xat.ability.ender_queen.tooltip5=§3$tpchance: §5szansy na teleportację przy obrażeniach pośrednich §3$hurtcost: MP
 xat.ability.ender_queen.tooltip6=$waterhurts:§cSłabość do wody
-xat.ability.ender_queen.tooltip7=$gui:$chest:§6Zdalny dostęp do Skrzyni Kresu po naciśnięciu §r<§e*auxkb:§r> + §e*tpkey:§r> §3$chestcost: MP
+xat.ability.ender_queen.tooltip7=
 xat.ability.ender_queen.tooltip8=$gui:§6Losowo teleportuje w pobliże po naciśnięciu §r<§e*tpkey:§r> §3$tpcost: MP
 xat.ability.ender_queen.teleport=§2Teleportacja $toggle:
 xat.ability.ender_queen.teleport.failed=§cCoś uniemożliwia ci przemieszczanie się przez pustkę.
@@ -331,7 +327,7 @@ attribute.name.xat.entityMagic.regen=Regeneracja MP
 attribute.name.xat.entityMagic.regen.cooldown=Czas odnowienia regeneracji MP
 attribute.name.xat.entityMagic.affinity=Powinowactwo magiczne
 attribute.name.xat.flyspeed=Prędkość lotu
-attribute.name.xat.entityRace=Zaczarowana rasa
+
 
 ##################################### Materials ####################################
 
@@ -697,9 +693,11 @@ xat.config.render.main.tooltip=Główny kontroler renderowania
 xat.config.render.helmet=Renderuj hełm
 xat.config.render.helmet.tooltip=Powinien renderować się w gnieździe hełmu
 xat.config.color=Kolor dziesiętny
-xat.config.color.tooltip=16777215
+# TODO translate: xat.config.color.tooltip
+xat.config.color.tooltip=RGB color as a decimal number. Example: 16777215 is white.
 xat.config.color.hex=Kolor szesnastkowy
-xat.config.color.hex.tooltip=#FFFFFF
+# TODO translate: xat.config.color.hex.tooltip
+xat.config.color.hex.tooltip=Color in hexadecimal, such as #FFFFFF for white. Include an alpha value where the option requires one.
 xat.config.texture=Tekstura
 xat.config.texture.tooltip=
 xat.config.texture.atlas=Rozmiar atlasu tekstury
@@ -753,11 +751,12 @@ xat.config.external.tooltip=Konfiguracja rzeczy związanych z modami zewnętrzny
 xat.config.damagetypes=Rodzaje uszkodzeń
 xat.config.damagetypes.tooltip=Konfiguracja typu uszkodzenia
 xat.config.effects=Efekty
-xat.config.effects.tooltip=Konfiguracja pozytywnych efektów
+xat.config.effects.tooltip=Konfiguracja pozytywnych efektów. Przykład JSON pojedynczego efektu: {"id":"minecraft:regeneration","duration":200,"amplifier":0}. duration jest w tickach; amplifier liczy się od zera. W EFFECTS_TO_ADD ras i przedmiotów dane efektu umieszcza się w obiekcie potion. Warunki i akcje opisano w docs/shared-rule-conditions.md.
 xat.config.resistances=Oporności
 xat.config.resistances.tooltip=Konfiguracja dla negatywnych skutków
 xat.config.attributes=Atrybuty
-xat.config.attributes.tooltip=
+# TODO translate: xat.config.attributes.tooltip
+xat.config.attributes.tooltip=Attribute modifiers in JSON. Example: {"attribute":"generic.attackDamage","amount":0.05,"operation":2}. Operation 0 adds an amount, 1 adds a fraction of the base after flat modifiers, and 2 multiplies by 1 + amount. Matching entries stack. Optional conditions.entity can filter by gender (Normal, Male or Female). Use saved:true to save the modifier to entity NBT; the default is false. See docs/shared-rule-conditions.md for conditions.
 xat.config.magic=Magia
 xat.config.magic.tooltip=Konfiguracja magiczna
 xat.config.magic.enabled=System magiczny włączony
@@ -865,7 +864,7 @@ xat.config.abilities.creative_flight.tooltip=Kreatywny lot w trybie przetrwania
 xat.config.abilities.climbing=Wspinaczka
 xat.config.abilities.climbing.tooltip=Potrafi wspinać się po blokach
 xat.config.abilities.climbing.blocks=Bloki, na które można się wspinać
-xat.config.abilities.climbing.blocks.tooltip=Lista bloków, na które można się wspiąć
+xat.config.abilities.climbing.blocks.tooltip=Lista bloków, na które można się wspiąć\nJSON: {"block":"minecraft:stone"}
 xat.config.abilities.mending_bloom=Naprawianie Blooma
 xat.config.abilities.mending_bloom.tooltip=Rzuca Naprawczy Rozkwit w wybranym miejscu
 xat.config.abilities.mending_bloom.radius=Promień
@@ -897,7 +896,7 @@ xat.config.abilities.skilled_miner.fortune.tooltip=Podczas wydobywania znajdzies
 xat.config.abilities.skilled_miner.fortune.stacks=Stosy fortuny
 xat.config.abilities.skilled_miner.fortune.stacks.tooltip=Czy Naturalna Fortuna kumuluje się z Zaklęciem Fortuny?
 xat.config.abilities.skilled_miner.fortune.whitelist=Biała lista Natural Fortune
-xat.config.abilities.skilled_miner.fortune.whitelist.tooltip=Bloki, na których działa Natural Fortune
+xat.config.abilities.skilled_miner.fortune.whitelist.tooltip=Bloki, na których działa Natural Fortune\nJSON: {"block":"minecraft:coal_ore"}
 xat.config.abilities.skilled_miner.pick=Obniżone wymagania
 xat.config.abilities.skilled_miner.pick.tooltip=Czy krasnoludy powinny obniżyć wymagany poziom wydobycia dla kilofów? Na przykład żelazny kilof będzie mógł rozbić obsydian.
 xat.config.abilities.skilled_miner.speed=Górnictwo statyczne
@@ -909,11 +908,11 @@ xat.config.abilities.skilled_miner.xp.min.tooltip=
 xat.config.abilities.skilled_miner.xp.max=Maksymalna premia
 xat.config.abilities.skilled_miner.xp.max.tooltip=
 xat.config.abilities.skilled_miner.xp.whitelist=Biała lista XP dla górnictwa
-xat.config.abilities.skilled_miner.xp.whitelist.tooltip=
+xat.config.abilities.skilled_miner.xp.whitelist.tooltip=Bonus experience block selector JSON, for example {"block":"minecraft:iron_ore"}. Optional metadata.
 xat.config.abilities.skilled_miner.xp.alt.min=Minimalny przyrost XP
 xat.config.abilities.skilled_miner.xp.alt.min.tooltip=Czy niektóre bloki powinny dawać co najmniej 1 XP
 xat.config.abilities.skilled_miner.xp.alt.min.whitelist=Biała lista minimalnego przyrostu XP
-xat.config.abilities.skilled_miner.xp.alt.min.whitelist.tooltip=Bloki na tej Liście zawsze dają 1 PD, gdy zostaną zniszczone
+xat.config.abilities.skilled_miner.xp.alt.min.whitelist.tooltip=Bloki na tej Liście zawsze dają 1 PD, gdy zostaną zniszczone\nJSON: {"block":"minecraft:stone"}
 xat.config.abilities.skilled_archer=Uzdolniony łucznik
 xat.config.abilities.skilled_archer.tooltip=
 xat.config.abilities.skilled_swimmer=Utalentowany pływak
@@ -927,11 +926,13 @@ xat.config.abilities.large_hands.tooltip=Duże dłonie
 xat.config.abilities.large_hands.mining=Wydobywanie obszarowe
 xat.config.abilities.large_hands.mining.tooltip=Jeśli ta opcja jest włączona, gracz będzie mógł wydobywać obszar 3x3
 xat.config.abilities.large_hands.mining.blacklist=Czarna lista górnictwa obszarowego
-xat.config.abilities.large_hands.mining.blacklist.tooltip=Lista bloków, które mają ignorować konflikt lub powodować problemy.
+xat.config.abilities.large_hands.mining.blacklist.tooltip=Lista bloków, które mają ignorować konflikt lub powodować problemy.\nJSON: {"block":"dynamictrees:*"}
 xat.config.abilities.heavy=Ciężki
-xat.config.abilities.heavy.tooltip=
+# TODO translate: xat.config.abilities.heavy.tooltip
+xat.config.abilities.heavy.tooltip=Make the ability holder sink in fluids.
 xat.config.abilities.heavy.trample=Deptać
-xat.config.abilities.heavy.trample.tooltip=
+# TODO translate: xat.config.abilities.heavy.trample.tooltip
+xat.config.abilities.heavy.trample.tooltip=Allow the ability holder to trample farmland.
 xat.config.abilities.greedy_eyes=Chciwe oczy
 xat.config.abilities.greedy_eyes.tooltip=
 xat.config.abilities.greedy_eyes.blocks=Skarb
@@ -1115,7 +1116,7 @@ xat.config.races.faelis.milk.buff.list.tooltip=Lista skutków spożywania mleka
 xat.config.races.faelis.milk.buff.list.duration=Czas trwania premii mlecznej
 xat.config.races.faelis.milk.buff.list.duration.tooltip=Jak długo powinny wystarczyć buffy mleczne
 xat.config.races.faelis.milk.list=Mleko
-xat.config.races.faelis.milk.list.tooltip=Lista przedmiotów, które liczą się jako mleko za premię mleczną
+xat.config.races.faelis.milk.list.tooltip=Lista przedmiotów, które liczą się jako mleko za premię mleczną\nJSON: {"item":"minecraft:milk_bucket","amplifier":0,"duration":600}
 xat.config.races.faelis.heavy=Ciężki
 xat.config.races.faelis.heavy.tooltip=Czy zbroja powinna dawać karę do ruchu podczas używania wyposażenia
 xat.config.races.faelis.heavy.list=Ciężki sprzęt
@@ -1231,7 +1232,7 @@ xat.config.potions.water.tooltip=Czy mikstury powinny dawać wodę, jeśli zains
 xat.config.potions.survival.water=Mikstury dają wodę
 xat.config.potions.survival.water.tooltip=Czy mikstury powinny dawać wodę, jeśli zainstalowany jest mod przetrwania?
 xat.config.potions.catalyst=Katalizator
-xat.config.potions.catalyst.tooltip=Przedmiot używany jako katalizator do warzenia tej mikstury
+xat.config.potions.catalyst.tooltip=Przedmiot używany jako katalizator do warzenia tej mikstury\nJSON: {"item":"minecraft:golden_apple","metadata":0}
 xat.config.potions.resistance=Mikstury odporności
 xat.config.potions.resistance.tooltip=Konfiguracja mikstur odporności
 xat.config.potions.resistance.ice=Mikstura odporności na lód
@@ -1267,11 +1268,9 @@ xat.config.potions.race.titan.tooltip=
 xat.config.misc=Różne
 xat.config.misc.tooltip=Różne ustawienia
 xat.config.misc.depth=Stosy Striderów Głębinowych
-xat.config.misc.depth.tooltip=Czy Depth Strider łączy się z atrybutami prędkości pływania?
+xat.config.misc.depth.tooltip=Pozwala bez ograniczeń łączyć Depth Strider z premiami akcesoriów do prędkości pływania. Po wyłączeniu Depth Strider jest uwzględniany w limicie dodatkowej premii akcesorium.
 xat.config.misc.sme.underwaterstrider=Podwodne stosy Striderów
-xat.config.misc.sme.underwaterstrider.tooltip=Czy Underwater Strider z „Tak wiele zaklęć Rin” kumuluje się z atrybutami szybkości pływania?
-xat.config.misc.movement=Zapobiegaj ruchowi podczas transformacji
-xat.config.misc.movement.tooltip=Jeśli ta opcja jest włączona, gracz nie będzie mógł się poruszać podczas transformacji z jednej rasy do drugiej
+xat.config.misc.sme.underwaterstrider.tooltip=Pozwala bez ograniczeń łączyć Underwater Strider z premiami akcesoriów do prędkości pływania. Jeśli opcja jest wyłączona i zaklęcie jest na założonym wyposażeniu, zmniejszamy lub pomijamy naszą dodatnią premię, gdy istniejące premie są już wysokie.
 xat.config.misc.interaction.fix=Dotrzyj do poprawki interakcji
 xat.config.misc.interaction.fix.tooltip=Vanilla MC nie obsługuje poprawnie interakcji ze zwiększonym zasięgiem, to naprawia
 xat.config.misc.vip=Włączono VIP-a
@@ -1308,6 +1307,15 @@ xat.config.defiledlands=Zbezczeszczone Ziemie
 xat.config.defiledlands.tooltip=Konfiguracja dla zbezczeszczonych ziem
 xat.config.lycanitesmobs=Moby Likanitów
 xat.config.lycanitesmobs.tooltip=Konfiguracja dla mobów Lycanites
+# Older-release swimming compatibility entries (English fallbacks).
+# TODO translate: xat.config.compat.ido_swimming
+xat.config.compat.ido_swimming=Ido
+# TODO translate: xat.config.compat.ido_swimming.tooltip
+xat.config.compat.ido_swimming.tooltip=Let Ido control player swimming and temporary swimming dimensions.
+# TODO translate: xat.config.compat.tropicraft_swimming
+xat.config.compat.tropicraft_swimming=Tropicraft
+# TODO translate: xat.config.compat.tropicraft_swimming.tooltip
+xat.config.compat.tropicraft_swimming.tooltip=Let Tropicraft control player swimming and temporary swimming dimensions.
 xat.config.compat.survival=Przetrwanie
 xat.config.compat.survival.tooltip=Konfiguracja modów przetrwania, prosta, trudna, twarda jak gwoździe itp.
 xat.config.compat.survival.heat=Ciepło
@@ -1325,3 +1333,1068 @@ advancement.xat.refined_radiance=Udoskonalony blask
 advancement.xat.refined_radiance.description=Zdobądź Świecącą sztabkę
 advancement.xat.patchouli_guide=Przewodnik polowy Trinkets
 advancement.xat.patchouli_guide.description=Przewodnik można stworzyć z Księgi i pióra oraz Świecącego proszku
+
+# added in 0.34
+
+# Mana effects (English fallback; translation pending)
+
+# TODO translate: xat.effect.mana_suppression
+xat.effect.mana_suppression=Mana Suppression
+# TODO translate: xat.effect.mana_drain
+xat.effect.mana_drain=Mana Drain
+
+# Cosmetic items
+item.cosmetic.17.name=Ogon Faelis
+
+# English fallback: Wizardry wand recharge (translation pending)
+xat.config.magic.compat.ebwizardry.recharge.enabled=Recharge Wands from Player Mana
+xat.config.magic.compat.ebwizardry.recharge.enabled.tooltip=Automatically transfer T&B player mana into an idle held wand. Enabled by default; no Mixins required. Main hand takes priority. In Survival, 1 MP restores 1 wand mana without affinity adjustments. Skipped while the wand casts directly from player mana. Requires global Wizardry compatibility.
+xat.config.magic.compat.ebwizardry.recharge.amount=MP Transferred Per Recharge
+xat.config.magic.compat.ebwizardry.recharge.amount.tooltip=Maximum player MP transferred into one held wand each recharge. In Survival, 1 MP restores 1 wand mana. Limited by available MP and empty wand capacity. Default: 1.
+xat.config.magic.compat.ebwizardry.recharge.ticks=Time Between Recharges (Ticks)
+xat.config.magic.compat.ebwizardry.recharge.ticks.tooltip=Time between wand recharge attempts. 20 ticks is one second at normal server speed. This is separate from player MP regeneration. Default: 20 ticks.
+
+# Rule feedback: English fallback until translated
+xat.tooltip.damage.item_properties=Item combat properties
+xat.config.damage.entity_elements=Entity Elements
+# TODO translate: xat.config.damage.entity_elements.tooltip
+xat.config.damage.entity_elements.tooltip=Assign a primary element to each listed entity. Used by element conditions, not attack classification.
+xat.config.compat.ebwizardry=Electroblob's Wizardry
+xat.config.compat.ebwizardry.tooltip=Compatibility with Electroblob's Wizardry. The global Compatibility Settings toggle controls all integration and defaults to on when the mod is installed. Mana settings are under Server Settings > Magic Settings > Compatibility; damage settings are under Server Settings > Damage Properties > Compatibility.
+# TODO: Translate the following new damage/potion configuration keys (English fallback).
+xat.config.damage.potion_labels=Potion Labels
+# TODO translate: xat.config.damage.potion_labels.tooltip
+xat.config.damage.potion_labels.tooltip=Assign labels to potion effects so potion rules can match them.
+xat.config.damage.potion_protection=Potion Protection
+# TODO translate: xat.config.damage.potion_protection.tooltip
+xat.config.damage.potion_protection.tooltip=Block potion effects that match these rules. Applies to all living entities and does not remove existing effects.
+xat.config.damage.wizardry_damage=Wizardry Damage Classification
+# TODO translate: xat.config.damage.wizardry_damage.tooltip
+xat.config.damage.wizardry_damage.tooltip=Classify Wizardry attacks using the Wizardry Types mappings.
+xat.config.damage.wizardry_types=Wizardry Types
+xat.config.damage.wizardry_types.tooltip=Assign damage labels, shares or bonuses to each Wizardry damage type.
+
+# Entries marked TODO use English fallback text, not completed translations.
+# Remove the TODO comment after translating; preserve tokens and formatting.
+
+
+# General tooltips
+# TODO translate: xat.tooltip.magic
+xat.tooltip.magic=Magic
+
+# Race selection, profile screens, and HUD
+# TODO translate: gui.xat.profile.lore.unavailable
+gui.xat.profile.lore.unavailable=Race lore will appear here.
+# TODO translate: gui.xat.profile.skills.unavailable
+gui.xat.profile.skills.unavailable=Race skills will appear here.
+# TODO translate: gui.xat.profile.stats.damage.increased
+gui.xat.profile.stats.damage.increased=%s: %s%% more damage
+# TODO translate: gui.xat.profile.stats.damage.reduced
+gui.xat.profile.stats.damage.reduced=%s: %s%% less damage
+# TODO translate: gui.xat.profile.stats.empty
+gui.xat.profile.stats.empty=No additional properties.
+gui.xat.race.gender.normal=Nieokreślona
+# TODO translate: gui.xat.race.properties.effects
+gui.xat.race.properties.effects=Potion Effects
+# TODO translate: gui.xat.race.properties.resistances
+gui.xat.race.properties.resistances=Potion Resistances
+# TODO translate: gui.xat.race.selection.natural_flight
+gui.xat.race.selection.natural_flight=Natural Flight
+# TODO translate: gui.xat.race.selection.no_abilities
+gui.xat.race.selection.no_abilities=No abilities are available for this selection.
+# TODO translate: xat.ability.linked_vitality.hud.health
+xat.ability.linked_vitality.hud.health=Health: %s / %s
+
+# Races and elements
+xat.element.wood.name=§2Drewno
+# TODO translate: xat.race.slime.name
+xat.race.slime.name=Slime
+# TODO translate: xat.race.slime.tooltip1
+xat.race.slime.tooltip1=You're a Slime of the $element: Element.
+
+# Items and potions
+# TODO translate: item.linking_locket.name
+item.linking_locket.name=Linking Locket
+# TODO translate: item.linking_locket.tooltip.partner
+item.linking_locket.tooltip.partner=Bound Partner: %s
+# TODO translate: item.slime_jelly.food.name
+item.slime_jelly.food.name=Slime Jelly
+# TODO translate: item.slime_jelly.food.tooltip1
+item.slime_jelly.food.tooltip1=§6Transform into a Slime
+# TODO translate: item.slime_ring.name
+item.slime_ring.name=§6Ring of the Slimes
+# TODO translate: item.slime_ring.tooltip1
+item.slime_ring.tooltip1=§6Entity size $rsize: of normal
+# TODO translate: lingering_potion.effect.xat.slime
+lingering_potion.effect.xat.slime=Lingering Potion of Slime Transformation
+# TODO translate: potion.effect.xat.slime
+potion.effect.xat.slime=Potion of Slime Transformation
+# TODO translate: splash_potion.effect.xat.slime
+splash_potion.effect.xat.slime=Splash Potion of Slime Transformation
+# TODO translate: tipped_arrow.effect.xat.slime
+tipped_arrow.effect.xat.slime=Tipped Arrow of Slime Transformation
+# TODO translate: xat.effect.slime
+xat.effect.slime=Slime
+
+# Abilities
+# TODO translate: xat.ability.bouncy.name
+xat.ability.bouncy.name=§aBouncy
+# TODO translate: xat.ability.bouncy.tooltip1
+xat.ability.bouncy.tooltip1=§6Bounce after hard landings
+# TODO translate: xat.ability.bouncy.tooltip2
+xat.ability.bouncy.tooltip2=$gui:§6Sneak while landing to stop bouncing
+# TODO translate: xat.ability.breath_light.name
+xat.ability.breath_light.name=§eLight Breath
+# TODO translate: xat.ability.breath_light.tooltip1
+xat.ability.breath_light.tooltip1=$gui:§6Grants a charged §eLight §6Breath
+# TODO translate: xat.ability.breath_light.tooltip2
+xat.ability.breath_light.tooltip2=§6Hold §r<§e*breathkb:§r>§6 to charge a piercing beam of §elight§6 that ignites struck targets
+# TODO translate: xat.ability.gritless_vision.name
+xat.ability.gritless_vision.name=Gritless Vision
+# TODO translate: xat.ability.gritless_vision.tooltip1
+xat.ability.gritless_vision.tooltip1=$gui:Removes Enhanced Visuals on-screen fire and smoke effects
+# TODO translate: xat.ability.immunity_air.name
+xat.ability.immunity_air.name=§fAir §6Immunity
+# TODO translate: xat.ability.immunity_air.tooltip1
+xat.ability.immunity_air.tooltip1=$absolute:§6Cannot be harmed by most §fAir§6-based attacks
+# TODO translate: xat.ability.immunity_earth.name
+xat.ability.immunity_earth.name=§2Earth §6Immunity
+# TODO translate: xat.ability.immunity_earth.tooltip1
+xat.ability.immunity_earth.tooltip1=$absolute:§6Cannot be harmed by most §2Earth§6-based attacks
+# TODO translate: xat.ability.immunity_light.name
+xat.ability.immunity_light.name=§eLight §6Immunity
+# TODO translate: xat.ability.immunity_light.tooltip1
+xat.ability.immunity_light.tooltip1=$absolute:§6Cannot be harmed by most §eLight§6-based attacks
+# TODO translate: xat.ability.immunity_lightning.tooltip2
+xat.ability.immunity_lightning.tooltip2=$gui:$absolute:§6Cannot be harmed by most §dLightning§6-based attacks
+# TODO translate: xat.ability.immunity_void.name
+xat.ability.immunity_void.name=§5Void §6Immunity
+# TODO translate: xat.ability.immunity_void.tooltip1
+xat.ability.immunity_void.tooltip1=$absolute:§6Cannot be harmed by most §5Void§6-based attacks
+# TODO translate: xat.ability.linked_vitality.direct_received
+xat.ability.linked_vitality.direct_received=§dShared vitality received from §f%s
+# TODO translate: xat.ability.linked_vitality.direct_share
+xat.ability.linked_vitality.direct_share=§dShared vitality with §f%s
+# TODO translate: xat.ability.linked_vitality.name
+xat.ability.linked_vitality.name=Linked Vitality
+# TODO translate: xat.ability.linked_vitality.tooltip1
+xat.ability.linked_vitality.tooltip1=$damageanydistance:§6Shares §3$damageshare:§6 of incoming damage with your bound partner
+# TODO translate: xat.ability.linked_vitality.tooltip2
+xat.ability.linked_vitality.tooltip2=$damagenearby:§6Shares §3$damageshare:§6 of incoming damage with your nearby bound partner
+# TODO translate: xat.ability.linked_vitality.tooltip3
+xat.ability.linked_vitality.tooltip3=$balancehealth:§6Balances health with your bound partner
+# TODO translate: xat.ability.linked_vitality.tooltip4
+xat.ability.linked_vitality.tooltip4=§6Earn §a+$partnerxp: Exp§6 while near your bound partner
+# TODO translate: xat.ability.linked_vitality.tooltip5
+xat.ability.linked_vitality.tooltip5=$hardcore:§cYour partner's death also deals overwhelming damage to you
+# TODO translate: xat.ability.summon_slime.name
+xat.ability.summon_slime.name=§aSummon Slime
+# TODO translate: xat.ability.summon_slime.tooltip1
+xat.ability.summon_slime.tooltip1=§6Press §r<§e*racekb:§r>§6 to summon a Slime companion
+# TODO translate: xat.ability.summon_slime.tooltip2
+xat.ability.summon_slime.tooltip2=§cCosts §f$healthcost:% §cof your maximum health
+# TODO translate: xat.ability.summon_slime.tooltip3
+xat.ability.summon_slime.tooltip3=§6Hold §r<§e*auxkb:§r>§6 and press §r<§e*racekb:§r>§6 to dismiss your Slime companions
+# TODO translate: xat.ability.summon_slime.tooltip4
+xat.ability.summon_slime.tooltip4=§6Can retain §3$summonlimit: §6Slime companions
+# TODO translate: xat.ability.summon_slime.tooltip5
+xat.ability.summon_slime.tooltip5=§6Summoned Slimes: §3$activesummons:
+# TODO translate: xat.ability.summon_slime.tooltip6
+xat.ability.summon_slime.tooltip6=§6Slimes gain §3$healthperkill: §6health per kill, up to §3$maximumhealth:
+# TODO translate: xat.ability.summon_slime.tooltip7
+xat.ability.summon_slime.tooltip7=§6Feeding restores §3$foodhealing: §6health
+# TODO translate: xat.ability.wolf_rider.tooltip1
+xat.ability.wolf_rider.tooltip1=§6Press §r<§e*racekb:§r>§6 while targeting your tamed adult Wolf to ride it
+# TODO translate: xat.ability.wolf_rider.tooltip2
+xat.ability.wolf_rider.tooltip2=$gui:§6Press §r<§e*racekb:§r>§6 while riding to command your Wolf to attack
+
+# Configuration - general, camera, rendering, and compatibility
+xat.config.camera.smoothing=Wygładzanie kamery
+xat.config.camera.smoothing.tooltip=Wygładza zmiany wysokości kamery w widoku pierwszoosobowym. Wyłącz, jeśli kamera szarpie podczas patrzenia w górę lub w dół przy skradaniu.
+# TODO translate: xat.config.compat.aqua_acrobatics
+xat.config.compat.aqua_acrobatics=Aqua Acrobatics
+# TODO translate: xat.config.compat.aqua_acrobatics.tooltip
+xat.config.compat.aqua_acrobatics.tooltip=Let Aqua Acrobatics control player movement and temporary player dimensions.
+# TODO translate: xat.config.experimental_mixins
+xat.config.experimental_mixins=Experimental Mixins
+# TODO translate: xat.config.experimental_mixins.arrow_item_access
+xat.config.experimental_mixins.arrow_item_access=Arrow Item Access
+# TODO translate: xat.config.experimental_mixins.arrow_item_access.tooltip
+xat.config.experimental_mixins.arrow_item_access.tooltip=Let Trinkets read the ammunition item represented by vanilla arrows. Requires Mixin 0.7/0.8 and restart.
+# TODO translate: xat.config.experimental_mixins.race_scaled_player_dimensions
+xat.config.experimental_mixins.race_scaled_player_dimensions=Race-Scaled Player Dimensions
+# TODO translate: xat.config.experimental_mixins.race_scaled_player_dimensions.tooltip
+xat.config.experimental_mixins.race_scaled_player_dimensions.tooltip=Apply race-adjusted player dimensions through the Player Size Mixin, including collision and bounding boxes. Requires restart.
+# TODO translate: xat.config.experimental_mixins.race_scaled_player_shadows
+xat.config.experimental_mixins.race_scaled_player_shadows=Race-Scaled Player Shadows
+# TODO translate: xat.config.experimental_mixins.race_scaled_player_shadows.tooltip
+xat.config.experimental_mixins.race_scaled_player_shadows.tooltip=Scale player shadows to the current race-adjusted width. Requires restart.
+# TODO translate: xat.config.experimental_mixins.aqua_acrobatics_player_size
+xat.config.experimental_mixins.aqua_acrobatics_player_size=Aqua Acrobatics Player Size
+# TODO translate: xat.config.experimental_mixins.aqua_acrobatics_player_size.tooltip
+xat.config.experimental_mixins.aqua_acrobatics_player_size.tooltip=Extend Aqua Acrobatics pose dimensions and eye height with independent race sizing. Disable to use its public-API compatibility fallback. Requires restart.
+# TODO translate: xat.config.experimental_mixins.fire_resistance
+xat.config.experimental_mixins.fire_resistance=Fire Resistance
+# TODO translate: xat.config.experimental_mixins.lycanites_split_attacks
+xat.config.experimental_mixins.lycanites_split_attacks=Lycanites Split Attacks
+# TODO translate: xat.config.experimental_mixins.lycanites_split_attacks.tooltip
+xat.config.experimental_mixins.lycanites_split_attacks.tooltip=Share one Ender Crown and Shield of Honor reaction across a Lycanites creature's ranged damage components. Separate projectiles and pulses remain independent. Requires Mixin 0.7/0.8 and restart.
+# TODO translate: xat.config.experimental_mixins.wolf_armor_hooks
+xat.config.experimental_mixins.wolf_armor_hooks=Wolf Armor Hooks
+# TODO translate: xat.config.experimental_mixins.wolf_armor_hooks.tooltip
+xat.config.experimental_mixins.wolf_armor_hooks.tooltip=Enable optional Wolf Armor and Storage compatibility Mixins. Turning this off also disables the Alpha Wolf display and Mo' Bends bridge Mixins. Requires Mixin 0.7/0.8 and restart.
+# TODO translate: xat.config.experimental_mixins.alpha_wolf_armor
+xat.config.experimental_mixins.alpha_wolf_armor=Alpha Wolf Armor
+# TODO translate: xat.config.experimental_mixins.alpha_wolf_armor.tooltip
+xat.config.experimental_mixins.alpha_wolf_armor.tooltip=Render the original wolf's armor and backpack on Alpha Wolves. Display only; no inventory access and disabling this does not change armor protection. Requires Wolf Armor and Storage, Mixin 0.7/0.8 and restart.
+# TODO translate: xat.config.experimental_mixins.race_scaled_camera_distance
+xat.config.experimental_mixins.race_scaled_camera_distance=Race-Scaled Camera Distance
+# TODO translate: xat.config.experimental_mixins.race_scaled_camera_distance.tooltip
+xat.config.experimental_mixins.race_scaled_camera_distance.tooltip=Scale third-person camera distance before vanilla obstruction checks. Disable to use the existing camera-event fallback. Requires Mixin 0.7/0.8 and restart.
+# TODO translate: xat.config.experimental_mixins.race_scaled_camera_bobbing
+xat.config.experimental_mixins.race_scaled_camera_bobbing=Race-Scaled Camera Bobbing
+# TODO translate: xat.config.experimental_mixins.race_scaled_camera_bobbing.tooltip
+xat.config.experimental_mixins.race_scaled_camera_bobbing.tooltip=Scale camera and hand bobbing translation to player width/height. Slow the bobbing cycle for taller players without speeding up small players. Preserve vanilla rotation strength and the View Bobbing option. Requires Mixin 0.7/0.8 and restart.
+# TODO translate: xat.config.experimental_mixins.race_scaled_first_person_camera
+xat.config.experimental_mixins.race_scaled_first_person_camera=Race-Scaled First-Person Camera
+# TODO translate: xat.config.experimental_mixins.race_scaled_first_person_camera.tooltip
+xat.config.experimental_mixins.race_scaled_first_person_camera.tooltip=Use the optional Mixin to scale first-person forward offset and world near clipping distance for smaller and larger bodies, using actual collision dimensions. When off or unavailable, the separate Near-plane fix option controls the public-event fallback. Leaves FOV, physical eyes, reach and third-person views unchanged. Changing this Mixin option requires restart.
+# TODO translate: xat.config.experimental_mixins.fire_resistance.tooltip
+xat.config.experimental_mixins.fire_resistance.tooltip=Make Fire Resistance provide 100% base resistance to native fire damage. Weaknesses can reduce that protection; a fully resisted attack is canceled. Fire damage flags remain unchanged. Fire Resistance Tiers retains control when installed. Requires restart.
+# TODO translate: xat.config.experimental_mixins.tooltip
+xat.config.experimental_mixins.tooltip=Optional Mixin-based behavior changes. All options require a game restart.
+# TODO translate: xat.config.misc.swimming
+xat.config.misc.swimming=Swimming
+# TODO translate: xat.config.misc.swimming.tooltip
+xat.config.misc.swimming.tooltip=Enable Trinkets sprint-swimming, including the swimming pose, size, buoyancy, and movement. Disable when another mod owns swimming.
+# TODO translate: xat.config.render.gliding_pose
+xat.config.render.gliding_pose=Gliding Pose
+# TODO translate: xat.config.render.gliding_pose.tooltip
+xat.config.render.gliding_pose.tooltip=Rotate the player model and suppress walking animation while Trinkets gliding. Disable if another mod supplies the pose.
+# TODO translate: xat.config.render.swimming_pose
+xat.config.render.swimming_pose=Swimming Pose
+# TODO translate: xat.config.render.swimming_pose.tooltip
+xat.config.render.swimming_pose.tooltip=Rotate the player model and suppress walking animation while Trinkets swimming. Does not disable swimming movement or size.
+
+# Configuration - races and elements
+xat.config.elements.wood=Drewno
+xat.config.elements.wood.damage=Rodzaje obrażeń drewna
+xat.config.elements.wood.damage.tooltip=
+xat.config.elements.wood.tooltip=
+# TODO translate: xat.config.races.default_human
+xat.config.races.default_human=Default Human
+# TODO translate: xat.config.races.default_human.tooltip
+xat.config.races.default_human.tooltip=Sets Human as the original race for new players. Requires restart.
+
+# TODO translate: xat.config.races.equipment.weight
+xat.config.races.equipment.weight=Equipment Weight
+# TODO translate: xat.config.races.equipment.weight.enabled
+xat.config.races.equipment.weight.enabled=Enabled
+# TODO translate: xat.config.races.equipment.weight.enabled.tooltip
+xat.config.races.equipment.weight.enabled.tooltip=Apply movement and jump penalties from equipment weight to this race.
+# TODO translate: xat.config.races.equipment.weight.list
+xat.config.races.equipment.weight.list=Weighted Equipment
+# TODO translate: xat.config.races.equipment.weight.list.tooltip
+xat.config.races.equipment.weight.list.tooltip=List of equipment entries and their weight values.
+# TODO translate: xat.config.races.equipment.weight.tooltip
+xat.config.races.equipment.weight.tooltip=Configure movement and jump penalties from weighted equipment for this race.
+# TODO translate: xat.config.races.menu.element_blacklist
+xat.config.races.menu.element_blacklist=Element Selection Blacklist
+# TODO translate: xat.config.races.menu.element_blacklist.tooltip
+xat.config.races.menu.element_blacklist.tooltip=Race/element pairs unavailable in Race Selection; Race=Fairy;Ele=Fire, with * for any race or element
+# TODO translate: xat.config.races.size.female_offset
+xat.config.races.size.female_offset=Female Size Offset
+# TODO translate: xat.config.races.size.female_offset.tooltip
+xat.config.races.size.female_offset.tooltip=Percent change to this race's configured height and width for Female.
+# TODO translate: xat.config.races.size.male_offset
+xat.config.races.size.male_offset=Male Size Offset
+# TODO translate: xat.config.races.size.male_offset.tooltip
+xat.config.races.size.male_offset.tooltip=Percent change to this race's configured height and width for Male.
+# TODO translate: xat.config.races.slime
+xat.config.races.slime=Slime
+# TODO translate: xat.config.races.slime.size.health
+xat.config.races.slime.size.health=Scale Size With Health
+# TODO translate: xat.config.races.slime.size.health.tooltip
+xat.config.races.slime.size.health.tooltip=Scale the Slime's configured size from 25% at 10% health or lower to 100% at full health.
+xat.config.races.slime.tooltip=
+
+# Configuration - abilities
+# TODO translate: xat.config.abilities.breath.breath_light
+xat.config.abilities.breath.breath_light=Light Breath
+xat.config.abilities.breath.breath_light.tooltip=
+# TODO translate: xat.config.abilities.immunity_air
+xat.config.abilities.immunity_air=Air Immunity
+xat.config.abilities.immunity_air.tooltip=
+# TODO translate: xat.config.abilities.immunity_earth
+xat.config.abilities.immunity_earth=Earth Immunity
+xat.config.abilities.immunity_earth.tooltip=
+# TODO translate: xat.config.abilities.immunity_light
+xat.config.abilities.immunity_light=Light Immunity
+xat.config.abilities.immunity_light.tooltip=
+# TODO translate: xat.config.abilities.immunity_void
+xat.config.abilities.immunity_void=Void Immunity
+xat.config.abilities.immunity_void.tooltip=
+# TODO translate: xat.config.abilities.linked_vitality
+xat.config.abilities.linked_vitality=Linked Vitality
+# TODO translate: xat.config.abilities.linked_vitality.tooltip
+xat.config.abilities.linked_vitality.tooltip=Configure how bound partners share damage, health, and nearby experience.
+# TODO translate: xat.config.abilities.linked_vitality.balance_health
+xat.config.abilities.linked_vitality.balance_health=Balance Health
+# TODO translate: xat.config.abilities.linked_vitality.balance_health.tooltip
+xat.config.abilities.linked_vitality.balance_health.tooltip=Continuously transfers health from the healthier linked partner until their health matches or the lower-health partner is full.
+# TODO translate: xat.config.abilities.linked_vitality.damage_share
+xat.config.abilities.linked_vitality.damage_share=Partner Damage Share
+# TODO translate: xat.config.abilities.linked_vitality.damage_share.tooltip
+xat.config.abilities.linked_vitality.damage_share.tooltip=The percentage of incoming damage transferred to the linked partner.
+# TODO translate: xat.config.abilities.linked_vitality.direct_damage
+xat.config.abilities.linked_vitality.direct_damage=Direct Partner Damage
+# TODO translate: xat.config.abilities.linked_vitality.direct_damage.tooltip
+xat.config.abilities.linked_vitality.direct_damage.tooltip=Deduct shared damage directly from the linked partner's health to avoid damage-triggered effects. Lethal shared damage still uses the normal damage path for death and Totem handling.
+# TODO translate: xat.config.abilities.linked_vitality.direct_heal
+xat.config.abilities.linked_vitality.direct_heal=Direct Partner Healing
+# TODO translate: xat.config.abilities.linked_vitality.direct_heal.tooltip
+xat.config.abilities.linked_vitality.direct_heal.tooltip=Apply shared healing directly to the linked partner instead of using the normal healing-event path.
+# TODO translate: xat.config.abilities.linked_vitality.experience_bonus
+xat.config.abilities.linked_vitality.experience_bonus=Nearby Experience Bonus
+# TODO translate: xat.config.abilities.linked_vitality.experience_bonus.tooltip
+xat.config.abilities.linked_vitality.experience_bonus.tooltip=Additional experience earned from kills while your bound partner is within 32 blocks. Set to 0 to disable.
+# TODO translate: xat.config.abilities.linked_vitality.heal_share
+xat.config.abilities.linked_vitality.heal_share=Partner Healing Share
+# TODO translate: xat.config.abilities.linked_vitality.heal_share.tooltip
+xat.config.abilities.linked_vitality.heal_share.tooltip=The percentage of received healing redirected to the linked partner.
+# TODO translate: xat.config.abilities.linked_vitality.partner_damage_multiplier
+xat.config.abilities.linked_vitality.partner_damage_multiplier=Partner Damage Multiplier
+# TODO translate: xat.config.abilities.linked_vitality.partner_damage_multiplier.tooltip
+xat.config.abilities.linked_vitality.partner_damage_multiplier.tooltip=Multiply the linked partner's share of incoming damage. The wearer still receives the remaining original damage.
+# TODO translate: xat.config.abilities.linked_vitality.protect_partner
+xat.config.abilities.linked_vitality.protect_partner=Protect Linked Partner
+# TODO translate: xat.config.abilities.linked_vitality.protect_partner.tooltip
+xat.config.abilities.linked_vitality.protect_partner.tooltip=Limit transferred damage to leave the partner at least 1 health. Any original damage they cannot safely receive stays with the wearer before the partner multiplier is applied, even if it kills the wearer. This does not prevent hardcore death-link damage.
+# TODO translate: xat.config.abilities.linked_vitality.require_nearby_partner
+xat.config.abilities.linked_vitality.require_nearby_partner=Require Nearby Partner
+# TODO translate: xat.config.abilities.linked_vitality.require_nearby_partner.tooltip
+xat.config.abilities.linked_vitality.require_nearby_partner.tooltip=Require the linked partner to be within 32 blocks in the same world before sharing damage or balancing health.
+# TODO translate: xat.config.abilities.linked_vitality.share_healing
+xat.config.abilities.linked_vitality.share_healing=Share Healing
+# TODO translate: xat.config.abilities.linked_vitality.share_healing.tooltip
+xat.config.abilities.linked_vitality.share_healing.tooltip=Split healing between linked partners. Any portion the partner cannot receive remains with the original recipient.
+# TODO translate: xat.config.abilities.linked_vitality.hardcore
+xat.config.abilities.linked_vitality.hardcore=Hardcore Death Link
+# TODO translate: xat.config.abilities.linked_vitality.hardcore.tooltip
+xat.config.abilities.linked_vitality.hardcore.tooltip=When an actively linked partner dies, deal one Float.MAX_VALUE hit to the surviving partner, bypassing armor and ordinary damage reductions. Ignores Partner Protection and the sharing cooldown, but respects Require Nearby Partner. Offline partners are not queued. Other mods may still block the hit or save the survivor.
+
+# Configuration - items and potions
+# TODO translate: xat.config.items.linking_locket
+xat.config.items.linking_locket=Linking Locket
+xat.config.items.linking_locket.tooltip=
+# TODO translate: xat.config.potions.race.enabled
+xat.config.potions.race.enabled=Race Potions Registry
+# TODO translate: xat.config.potions.race.enabled.tooltip
+xat.config.potions.race.enabled.tooltip=Register race transformation potions; base and resistance potions are unaffected. Requires restart.
+# TODO translate: xat.config.potions.race.slime
+xat.config.potions.race.slime=Slime Potion
+xat.config.potions.race.slime.tooltip=
+
+# Damage classification and messages
+# TODO translate: death.attack.xat.damagetype.linked_vitality
+death.attack.xat.damagetype.linked_vitality=%1$s shared vitality with a partner
+# TODO translate: death.attack.xat.damagetype.linked_vitality_death
+death.attack.xat.damagetype.linked_vitality_death=%1$s could not live without their bound partner
+# TODO translate: xat.config.damage_properties
+xat.config.damage_properties=Damage Properties
+# TODO translate: xat.config.damage_properties.tooltip
+xat.config.damage_properties.tooltip=Damage classification and equipment/potion rules. Entries starting with # are inactive examples.
+# TODO translate: xat.damagetype.damage_air
+xat.damagetype.damage_air=air
+# TODO translate: xat.damagetype.damage_air.attack
+xat.damagetype.damage_air.attack=%1$s was swept away by %2$s's air
+# TODO translate: xat.damagetype.damage_dark
+xat.damagetype.damage_dark=darkness
+# TODO translate: xat.damagetype.damage_dark.attack
+xat.damagetype.damage_dark.attack=%1$s was consumed by %2$s's darkness
+# TODO translate: xat.damagetype.damage_earth
+xat.damagetype.damage_earth=earth
+# TODO translate: xat.damagetype.damage_earth.attack
+xat.damagetype.damage_earth.attack=%1$s was crushed by %2$s's earth
+# TODO translate: xat.damagetype.damage_fire
+xat.damagetype.damage_fire=fire
+# TODO translate: xat.damagetype.damage_fire.attack
+xat.damagetype.damage_fire.attack=%1$s was burned by %2$s's fire
+# TODO translate: xat.damagetype.damage_ice
+xat.damagetype.damage_ice=ice
+# TODO translate: xat.damagetype.damage_ice.attack
+xat.damagetype.damage_ice.attack=%1$s froze beneath %2$s's ice
+# TODO translate: xat.damagetype.damage_light
+xat.damagetype.damage_light=light
+# TODO translate: xat.damagetype.damage_light.attack
+xat.damagetype.damage_light.attack=%1$s was burned by %2$s's searing light
+# TODO translate: xat.damagetype.damage_lightning
+xat.damagetype.damage_lightning=lightning
+# TODO translate: xat.damagetype.damage_lightning.attack
+xat.damagetype.damage_lightning.attack=%1$s was struck by %2$s's lightning
+# TODO translate: xat.damagetype.damage_void
+xat.damagetype.damage_void=void
+# TODO translate: xat.damagetype.damage_void.attack
+xat.damagetype.damage_void.attack=%1$s vanished into %2$s's void
+# TODO translate: xat.damagetype.damage_wood
+xat.damagetype.damage_wood=wood
+# TODO translate: xat.damagetype.damage_wood.attack
+xat.damagetype.damage_wood.attack=%1$s was struck by %2$s's wood damage
+
+# Configuration - Slime abilities
+# TODO translate: xat.config.abilities.bouncy
+xat.config.abilities.bouncy=Bouncy
+# TODO translate: xat.config.abilities.bouncy.tooltip
+xat.config.abilities.bouncy.tooltip=Settings for landing bounces.
+# TODO translate: xat.config.abilities.bouncy.bounce_multiplier
+xat.config.abilities.bouncy.bounce_multiplier=Bounce Multiplier
+# TODO translate: xat.config.abilities.bouncy.bounce_multiplier.tooltip
+xat.config.abilities.bouncy.bounce_multiplier.tooltip=Multiplier applied to landing velocity when bouncing. Lower values make each bounce decay faster.
+# TODO translate: xat.config.abilities.bouncy.fall_distance_multiplier
+xat.config.abilities.bouncy.fall_distance_multiplier=Fall Distance Multiplier
+# TODO translate: xat.config.abilities.bouncy.fall_distance_multiplier.tooltip
+xat.config.abilities.bouncy.fall_distance_multiplier.tooltip=Minimum bounce velocity gained per block of fall distance when landing velocity is unavailable.
+# TODO translate: xat.config.abilities.bouncy.max_bounce_velocity
+xat.config.abilities.bouncy.max_bounce_velocity=Maximum Bounce Velocity
+# TODO translate: xat.config.abilities.bouncy.max_bounce_velocity.tooltip
+xat.config.abilities.bouncy.max_bounce_velocity.tooltip=Maximum upward velocity a bounce can apply.
+# TODO translate: xat.config.abilities.bouncy.minimum_repeat_bounce_velocity
+xat.config.abilities.bouncy.minimum_repeat_bounce_velocity=Minimum Repeat Bounce Velocity
+# TODO translate: xat.config.abilities.bouncy.minimum_repeat_bounce_velocity.tooltip
+xat.config.abilities.bouncy.minimum_repeat_bounce_velocity.tooltip=A bounce weaker than this will not trigger another bounce when it lands.
+# TODO translate: xat.config.abilities.bouncy.minimum_fall_distance
+xat.config.abilities.bouncy.minimum_fall_distance=Minimum Fall Distance
+# TODO translate: xat.config.abilities.bouncy.minimum_fall_distance.tooltip
+xat.config.abilities.bouncy.minimum_fall_distance.tooltip=Bounce only begins after falling farther than this distance.
+# TODO translate: xat.config.abilities.bouncy.fall_damage_multiplier
+xat.config.abilities.bouncy.fall_damage_multiplier=Bounce Fall Damage Multiplier
+# TODO translate: xat.config.abilities.bouncy.fall_damage_multiplier.tooltip
+xat.config.abilities.bouncy.fall_damage_multiplier.tooltip=The fraction of normal fall damage taken when a landing triggers a bounce. Set to 0 to prevent fall damage.
+# TODO translate: xat.config.abilities.summon_slime
+xat.config.abilities.summon_slime=Summon Slime
+# TODO translate: xat.config.abilities.summon_slime.tooltip
+xat.config.abilities.summon_slime.tooltip=Settings for the Slime race's summoned Slime companion.
+# TODO translate: xat.config.abilities.summon_slime.health_cost_percentage
+xat.config.abilities.summon_slime.health_cost_percentage=Health Cost Fraction
+# TODO translate: xat.config.abilities.summon_slime.health_cost_percentage.tooltip
+xat.config.abilities.summon_slime.health_cost_percentage.tooltip=Fraction of the summoner's maximum health paid when summoning a Slime. 0.25 costs 25%.
+# TODO translate: xat.config.abilities.summon_slime.shoulder_dismount_mode
+xat.config.abilities.summon_slime.shoulder_dismount_mode=Shoulder Dismount Mode
+# TODO translate: xat.config.abilities.summon_slime.shoulder_dismount_mode.tooltip
+xat.config.abilities.summon_slime.shoulder_dismount_mode.tooltip=How a perched Slime summon dismounts. SNEAK releases while sneaking; VANILLA releases after a fall, in water, while riding, or while flying.
+# TODO translate: xat.config.abilities.summon_slime.health_per_kill
+xat.config.abilities.summon_slime.health_per_kill=Health Per Kill
+# TODO translate: xat.config.abilities.summon_slime.health_per_kill.tooltip
+xat.config.abilities.summon_slime.health_per_kill.tooltip=Maximum and current health gained when the Slime summon deals a killing blow.
+# TODO translate: xat.config.abilities.summon_slime.maximum_summon_health
+xat.config.abilities.summon_slime.maximum_summon_health=Maximum Summon Health
+# TODO translate: xat.config.abilities.summon_slime.maximum_summon_health.tooltip
+xat.config.abilities.summon_slime.maximum_summon_health.tooltip=Maximum health the Slime summon can reach through direct kills.
+# TODO translate: xat.config.abilities.summon_slime.follow_teleport_distance
+xat.config.abilities.summon_slime.follow_teleport_distance=Follow Teleport Distance
+# TODO translate: xat.config.abilities.summon_slime.follow_teleport_distance.tooltip
+xat.config.abilities.summon_slime.follow_teleport_distance.tooltip=Distance in blocks at which a Slime summon safely teleports near its summoner.
+# TODO translate: xat.config.abilities.summon_slime.kill_regeneration_duration
+xat.config.abilities.summon_slime.kill_regeneration_duration=Kill Regeneration Duration
+# TODO translate: xat.config.abilities.summon_slime.kill_regeneration_duration.tooltip
+xat.config.abilities.summon_slime.kill_regeneration_duration.tooltip=Regeneration duration in ticks granted after a Slime summon deals a killing blow.
+# TODO translate: xat.config.abilities.summon_slime.slimeball_healing
+xat.config.abilities.summon_slime.slimeball_healing=Feeding Healing
+# TODO translate: xat.config.abilities.summon_slime.slimeball_healing.tooltip
+xat.config.abilities.summon_slime.slimeball_healing.tooltip=Health restored when feeding the Slime summon its configured food item.
+# TODO translate: xat.config.abilities.summon_slime.maximum_active_summons
+xat.config.abilities.summon_slime.maximum_active_summons=Maximum Retained Summons
+# TODO translate: xat.config.abilities.summon_slime.maximum_active_summons.tooltip
+xat.config.abilities.summon_slime.maximum_active_summons.tooltip=Maximum number of Slime summons a player may retain, whether active or unsummoned. A Slime that dies frees its slot.
+# TODO translate: xat.config.abilities.summon_slime.summon_food_item
+xat.config.abilities.summon_slime.summon_food_item=Summon Food Item
+# TODO translate: xat.config.abilities.summon_slime.summon_food_item.tooltip
+xat.config.abilities.summon_slime.summon_food_item.tooltip=Item selector JSON used to heal the Slime summon, for example {"item":"minecraft:slime_ball"}. Optional metadata; omitted metadata matches all.
+
+# Configuration - Water and Dark Affinity
+# TODO translate: xat.config.abilities.affinity_water.bubbles
+xat.config.abilities.affinity_water.bubbles=Bubbles
+# TODO translate: xat.config.abilities.affinity_water.bubbles.tooltip
+xat.config.abilities.affinity_water.bubbles.tooltip=Minimum oxygen bubbles maintained while underwater. Set to 0 to disable underwater breathing, including the Water Breathing effect.
+# TODO translate: xat.config.abilities.affinity_water.mining
+xat.config.abilities.affinity_water.mining=Underwater Mining
+# TODO translate: xat.config.abilities.affinity_water.mining.tooltip
+xat.config.abilities.affinity_water.mining.tooltip=Remove underwater mining speed penalties when Aqua Affinity is not already active.
+# TODO translate: xat.config.abilities.affinity_water.vanilla
+xat.config.abilities.affinity_water.vanilla=Use Water Breathing
+# TODO translate: xat.config.abilities.affinity_water.vanilla.tooltip
+xat.config.abilities.affinity_water.vanilla.tooltip=Use the Water Breathing effect instead of maintaining the entity's oxygen directly. Better Diving compatibility also uses this effect. Requires Bubbles greater than 0.
+# TODO translate: xat.config.abilities.affinity_dark.leech
+xat.config.abilities.affinity_dark.leech=True Leeching
+# TODO translate: xat.config.abilities.affinity_dark.leech.tooltip
+xat.config.abilities.affinity_dark.leech.tooltip=Heal for the damage dealt to a withered target instead of using the Leech Amount limit. Leeching has a one-second cooldown.
+# TODO translate: xat.config.abilities.affinity_dark.leech.amount
+xat.config.abilities.affinity_dark.leech.amount=Leech Amount
+# TODO translate: xat.config.abilities.affinity_dark.leech.amount.tooltip
+xat.config.abilities.affinity_dark.leech.amount.tooltip=Maximum health points restored per hit against a withered target when True Leeching is disabled, capped by the hit damage. Leeching has a one-second cooldown.
+# TODO translate: xat.config.abilities.affinity_dark.chance
+xat.config.abilities.affinity_dark.chance=Wither Chance
+# TODO translate: xat.config.abilities.affinity_dark.chance.tooltip
+xat.config.abilities.affinity_dark.chance.tooltip=1 in X chance to apply Wither when attacking a target that is not already withered. Set to 0 to disable.
+# TODO translate: xat.config.abilities.affinity_dark.duration
+xat.config.abilities.affinity_dark.duration=Wither Duration
+# TODO translate: xat.config.abilities.affinity_dark.duration.tooltip
+xat.config.abilities.affinity_dark.duration.tooltip=Wither duration in ticks. 20 ticks is one second at normal server speed.
+
+# Configuration - Skilled Archer
+# TODO translate: xat.config.abilities.skilled_archer.cost
+xat.config.abilities.skilled_archer.cost=Charge Shot Cost
+# TODO translate: xat.config.abilities.skilled_archer.cost.tooltip
+xat.config.abilities.skilled_archer.cost.tooltip=Initial mana cost of a charged shot.
+# TODO translate: xat.config.abilities.skilled_archer.explode
+xat.config.abilities.skilled_archer.explode=Full Charge Explodes
+# TODO translate: xat.config.abilities.skilled_archer.explode.tooltip
+xat.config.abilities.skilled_archer.explode.tooltip=Make fully charged shots explode on impact, dealing splash damage.
+# TODO translate: xat.config.abilities.skilled_archer.scaling.mode
+xat.config.abilities.skilled_archer.scaling.mode=Scaling Mode
+# TODO translate: xat.config.abilities.skilled_archer.scaling.mode.tooltip
+xat.config.abilities.skilled_archer.scaling.mode.tooltip=How charged-shot damage is calculated.
+# TODO translate: xat.config.abilities.skilled_archer.max.draw
+xat.config.abilities.skilled_archer.max.draw=Draw Time
+# TODO translate: xat.config.abilities.skilled_archer.max.draw.tooltip
+xat.config.abilities.skilled_archer.max.draw.tooltip=Ticks needed to fully draw the bow, adjusted by draw weight. 20 ticks is one second at normal game speed.
+# TODO translate: xat.config.abilities.skilled_archer.base.multiplier
+xat.config.abilities.skilled_archer.base.multiplier=Damage Multiplier
+# TODO translate: xat.config.abilities.skilled_archer.base.multiplier.tooltip
+xat.config.abilities.skilled_archer.base.multiplier.tooltip=Base damage multiplier used by charged shots.
+# TODO translate: xat.config.abilities.skilled_archer.minimum.damage.multiplier
+xat.config.abilities.skilled_archer.minimum.damage.multiplier=Minimum Damage Multiplier
+# TODO translate: xat.config.abilities.skilled_archer.minimum.damage.multiplier.tooltip
+xat.config.abilities.skilled_archer.minimum.damage.multiplier.tooltip=Lower limit for the charged-shot damage multiplier.
+# TODO translate: xat.config.abilities.skilled_archer.mana.damage.multiplier
+xat.config.abilities.skilled_archer.mana.damage.multiplier=Mana Usage Bonus
+# TODO translate: xat.config.abilities.skilled_archer.mana.damage.multiplier.tooltip
+xat.config.abilities.skilled_archer.mana.damage.multiplier.tooltip=Additional damage multiplier when the shot uses its full mana cost.
+# TODO translate: xat.config.abilities.skilled_archer.bow.weights.default
+xat.config.abilities.skilled_archer.bow.weights.default=Default Bow Weight
+# TODO translate: xat.config.abilities.skilled_archer.bow.weights.default.tooltip
+# TODO review: xat.config.abilities.skilled_archer.bow.weights.default.tooltip
+xat.config.abilities.skilled_archer.bow.weights.default.tooltip=Fallback draw weight for bows without a matching configured weight.
+# TODO translate: xat.config.abilities.skilled_archer.bow.blacklist
+xat.config.abilities.skilled_archer.bow.blacklist=Bow Blacklist
+# TODO translate: xat.config.abilities.skilled_archer.bow.blacklist.tooltip
+xat.config.abilities.skilled_archer.bow.blacklist.tooltip=Items that do not count as bows for this ability.\nJSON: {"item":"*:*crossbow*"}; metadata is optional.
+# TODO translate: xat.config.abilities.skilled_archer.bow.weights
+xat.config.abilities.skilled_archer.bow.weights=Bow Weights
+# TODO translate: xat.config.abilities.skilled_archer.bow.weights.tooltip
+xat.config.abilities.skilled_archer.bow.weights.tooltip=Bow weights used to determine damage. Format: namespace:item;metadata;weight.
+
+# Configuration - flight and external abilities
+# TODO translate: xat.config.abilities.elytra_flight.collision_damage
+xat.config.abilities.elytra_flight.collision_damage=Enable Collision Damage
+# TODO translate: xat.config.abilities.elytra_flight.collision_damage.tooltip
+xat.config.abilities.elytra_flight.collision_damage.tooltip=Applies vanilla-style wall collision damage while custom Elytra flight is active. Disable when another mod handles collision damage.
+# TODO translate: xat.config.abilities.gritless_vision
+xat.config.abilities.gritless_vision=Gritless Vision
+# TODO translate: xat.config.abilities.gritless_vision.tooltip
+xat.config.abilities.gritless_vision.tooltip=Removes Enhanced Visuals on-screen fire and smoke effects.
+# TODO translate: xat.config.abilities.immunity_heat
+xat.config.abilities.immunity_heat=Immune to Heat
+# TODO translate: xat.config.abilities.immunity_heat.tooltip
+xat.config.abilities.immunity_heat.tooltip=Should the player be immune to Heat
+# TODO translate: xat.config.abilities.immunity_cold
+xat.config.abilities.immunity_cold=Immune to Cold
+# TODO translate: xat.config.abilities.immunity_cold.tooltip
+xat.config.abilities.immunity_cold.tooltip=Should the player be immune to Cold
+# TODO translate: xat.config.abilities.immunity_thirst
+xat.config.abilities.immunity_thirst=Immune to Thirst Poisoning
+# TODO translate: xat.config.abilities.immunity_thirst.tooltip
+xat.config.abilities.immunity_thirst.tooltip=Prevent thirst poisoning from supported survival mods.
+# TODO translate: xat.config.abilities.immunity_parasites
+xat.config.abilities.immunity_parasites=Immune to Parasites
+# TODO translate: xat.config.abilities.immunity_parasites.tooltip
+xat.config.abilities.immunity_parasites.tooltip=Prevent parasites from drinking tainted water in supported survival mods.
+
+# Configuration - shared item settings
+# TODO translate: xat.config.baubles.type
+xat.config.baubles.type=Bauble Type
+# TODO translate: xat.config.baubles.type.tooltip
+xat.config.baubles.type.tooltip=If Baubles is installed, selects the equipment slot. Available types: Trinket, Any, All; Amulet, Necklace, Pendant; Ring, Rings; Belt; Head, Hat; Body, Chest; Charm.
+# TODO translate: xat.config.baubles.multiple
+xat.config.baubles.multiple=Equip Multiple
+xat.config.baubles.multiple.tooltip=
+# TODO translate: xat.config.abilities.climbing.blocks.list
+xat.config.abilities.climbing.blocks.list=Climbable Blocks
+# TODO translate: xat.config.abilities.climbing.blocks.list.tooltip
+xat.config.abilities.climbing.blocks.list.tooltip=Block registry IDs allowed for climbing.
+
+# Configuration - debug and root category
+# TODO translate: xat.config.debug.materials
+xat.config.debug.materials=Show Armor Materials
+xat.config.debug.materials.tooltip=
+# TODO translate: xat.config.debug.slots
+xat.config.debug.slots=Show Item Slot IDs
+xat.config.debug.slots.tooltip=
+# TODO translate: xat.config.debug.oredict
+xat.config.debug.oredict=Show OreDict Entries
+xat.config.debug.oredict.tooltip=
+# TODO translate: xat.config.debug.speed
+xat.config.debug.speed=Show Movement Speed
+xat.config.debug.speed.tooltip=
+# TODO translate: xat.config.debug.damagetype
+xat.config.debug.damagetype=Show Damage Types
+xat.config.debug.damagetype.tooltip=
+xat.config.title.tooltip=
+
+# Elemental ability protection (0.34)
+# TODO translate: xat.ability.elemental_protection.immunity
+xat.ability.elemental_protection.immunity=§6Immune to %1$s§6 damage
+# TODO translate: xat.ability.elemental_protection.resistance
+xat.ability.elemental_protection.resistance=§6%1$s§6 Resistance: §3%2$s%%
+# TODO translate: xat.ability.elemental_protection.resistance_with_overheal
+xat.ability.elemental_protection.resistance_with_overheal=§6%1$s§6 Resistance: §3%2$s%% §a(excess heals)
+# TODO translate: xat.config.abilities.elemental_protection
+xat.config.abilities.elemental_protection=Protection
+# TODO translate: xat.config.abilities.elemental_protection.tooltip
+xat.config.abilities.elemental_protection.tooltip=Choose how this ability protects against its damage type.
+# TODO translate: xat.config.abilities.elemental_protection.mode
+xat.config.abilities.elemental_protection.mode=Protection Mode
+# TODO translate: xat.config.abilities.elemental_protection.mode.tooltip
+xat.config.abilities.elemental_protection.mode.tooltip=IMMUNITY blocks this damage type. RESISTANCE reduces it. RESISTANCE_WITH_OVERHEAL also lets excess resistance restore health. CONVERSION turns a share of this damage into healing instead.
+# TODO translate: xat.config.abilities.elemental_protection.amount
+xat.config.abilities.elemental_protection.amount=Protection Percentage
+# TODO translate: xat.config.abilities.elemental_protection.amount.tooltip
+xat.config.abilities.elemental_protection.amount.tooltip=How much resistance this ability provides, or the percentage of damage turned into healing in CONVERSION mode (up to 100%). IMMUNITY ignores this setting.
+
+# Damage classification
+# TODO translate: xat.config.damage.sources
+xat.config.damage.sources=Damage Sources
+# TODO translate: xat.config.damage.sources.tooltip
+xat.config.damage.sources.tooltip=Classify damage sources and run matching actions. The first matching entry wins.
+# TODO translate: xat.config.damage.immunity_overheal
+xat.config.damage.immunity_overheal=Healing on Immune Hits
+# TODO translate: xat.config.damage.immunity_overheal.tooltip
+xat.config.damage.immunity_overheal.tooltip=Controls excess-resistance healing on hits blocked by immunity. OFF: no excess healing on immune hits. NUMERIC: use resistance only. INCLUDE_IMMUNITY: also count immunity as full resistance.
+
+# Diagnostic logging
+# TODO translate: xat.config.debug.logging
+xat.config.debug.logging=Debug Logging
+# TODO translate: xat.config.debug.logging.tooltip
+xat.config.debug.logging.tooltip=Optional diagnostic messages in latest.log. OFF disables them; INFO, WARN and ERROR select only that severity; ALL enables all three. Local to this game or server process, not synchronized. Ordinary warnings and errors are unaffected. Turn OFF after testing.
+
+# Race damage resistance display
+# TODO translate: gui.xat.race.properties.damage.stage.0
+gui.xat.race.properties.damage.stage.0=Attack
+# TODO translate: gui.xat.race.properties.damage.stage.1
+gui.xat.race.properties.damage.stage.1=Hurt
+# TODO translate: gui.xat.race.properties.damage.stage.2
+gui.xat.race.properties.damage.stage.2=Damage
+# TODO translate: gui.xat.race.properties.damage.overheal
+gui.xat.race.properties.damage.overheal=Overheal
+# TODO translate: gui.xat.race.properties.damage.overheal.enabled
+gui.xat.race.properties.damage.overheal.enabled=Overheal enabled
+# TODO translate: gui.xat.race.properties.damage.conversion
+gui.xat.race.properties.damage.conversion=Conversion %s%%
+# TODO translate: xat.ability.elemental_protection.conversion
+xat.ability.elemental_protection.conversion=§6Converts §3%2$s%%§6 of %1$s§6 damage into healing
+# TODO translate: xat.ability.elemental_protection.healing_basis.armor
+xat.ability.elemental_protection.healing_basis.armor=§6Overheal basis: §3armor-adjusted (read-only estimate)
+# TODO translate: xat.ability.elemental_protection.healing_basis.incoming
+xat.ability.elemental_protection.healing_basis.incoming=§6Overheal basis: §3incoming damage
+# TODO translate: xat.config.abilities.elemental_protection.overheal_basis
+xat.config.abilities.elemental_protection.overheal_basis=Overheal Calculation
+# TODO translate: xat.config.abilities.elemental_protection.overheal_basis.tooltip
+xat.config.abilities.elemental_protection.overheal_basis.tooltip=ARMOR: armor reduces healing from excess resistance. INCOMING: armor does not reduce it. Only affects RESISTANCE_WITH_OVERHEAL; conversion always uses incoming damage.
+
+# Breath and lightning damage sources
+# TODO translate: xat.damagetype.fire_dragon_breath
+xat.damagetype.fire_dragon_breath=fire dragon breath
+# TODO translate: xat.damagetype.fire_dragon_breath.attack
+xat.damagetype.fire_dragon_breath.attack=%1$s was roasted by %2$s
+# TODO translate: xat.damagetype.ice_dragon_breath
+xat.damagetype.ice_dragon_breath=ice dragon breath
+# TODO translate: xat.damagetype.ice_dragon_breath.attack
+xat.damagetype.ice_dragon_breath.attack=%1$s was frozen solid by %2$s
+# TODO translate: xat.damagetype.light_dragon_breath
+xat.damagetype.light_dragon_breath=light dragon breath
+# TODO translate: xat.damagetype.light_dragon_breath.attack
+xat.damagetype.light_dragon_breath.attack=%1$s was seared by %2$s
+# TODO translate: xat.damagetype.lightning_dragon_breath
+xat.damagetype.lightning_dragon_breath=lightning dragon breath
+# TODO translate: xat.damagetype.lightning_dragon_breath.attack
+xat.damagetype.lightning_dragon_breath.attack=%1$s was electrocuted by %2$s
+# TODO translate: xat.damagetype.lightningBolt
+xat.damagetype.lightningBolt=lightning
+# TODO translate: xat.damagetype.lightningBolt.attack
+xat.damagetype.lightningBolt.attack=%1$s was electrocuted by %2$s
+# TODO translate: xat.damagetype.dragonBreath
+xat.damagetype.dragonBreath=dragon breath
+# TODO translate: xat.damagetype.dragonBreath.attack
+xat.damagetype.dragonBreath.attack=%1$s was engulfed by %2$s
+
+# DDD compatibility
+# TODO translate: xat.config.compat.distinct_damage_descriptions
+xat.config.compat.distinct_damage_descriptions=Distinct Damage Descriptions
+# TODO translate: xat.config.compat.distinct_damage_descriptions.tooltip
+xat.config.compat.distinct_damage_descriptions.tooltip=Enable compatibility with Distinct Damage Descriptions when the mod is installed.
+
+# DDD compatibility
+# TODO translate: xat.config.compat.ddd
+xat.config.compat.ddd=Distinct Damage Descriptions
+# TODO translate: xat.config.compat.ddd.tooltip
+xat.config.compat.ddd.tooltip=Configure damage types, resistances and immunities supplied to Distinct Damage Descriptions (DDD).
+# TODO translate: xat.config.compat.ddd.mode
+xat.config.compat.ddd.mode=Attack operation
+# TODO translate: xat.config.compat.ddd.mode.tooltip
+xat.config.compat.ddd.mode.tooltip=ADD adds the listed damage to the hit. REPLACE uses the listed damage instead.
+# TODO translate: xat.config.compat.ddd.basic
+xat.config.compat.ddd.basic=Empty-Handed Attacks Only
+# TODO translate: xat.config.compat.ddd.basic.tooltip
+xat.config.compat.ddd.basic.tooltip=Restrict outgoing damage contributions to direct melee attacks with both hands empty.
+# TODO translate: xat.config.compat.ddd.damage
+xat.config.compat.ddd.damage=Attack damage
+# TODO translate: xat.config.compat.ddd.damage.tooltip
+xat.config.compat.ddd.damage.tooltip=Outgoing damage by DDD type. Percentages use the original hit amount; plain values are damage points.
+# TODO translate: xat.config.compat.ddd.resistances
+xat.config.compat.ddd.resistances=Resistances
+# TODO translate: xat.config.compat.ddd.resistances.tooltip
+xat.config.compat.ddd.resistances.tooltip=Adds to existing DDD resistance. Entries use registered_type=value, where value is a percentage or fraction. Negative values add weakness.
+# TODO translate: xat.config.compat.ddd.immunities
+xat.config.compat.ddd.immunities=Immunities
+# TODO translate: xat.config.compat.ddd.immunities.tooltip
+xat.config.compat.ddd.immunities.tooltip=DDD immunity to the listed damage types, independent of numeric resistance.
+# TODO translate: xat.config.compat.ddd.melee
+xat.config.compat.ddd.melee=Direct melee attacks only
+# TODO translate: xat.config.compat.ddd.melee.tooltip
+xat.config.compat.ddd.melee.tooltip=Restrict outgoing damage contributions to direct melee attacks. Held weapons are allowed.
+
+# Native weapon/armor classification
+# TODO translate: xat.config.damage_properties.custom_labels
+xat.config.damage_properties.custom_labels=Custom Labels
+# TODO translate: xat.config.damage_properties.custom_labels.tooltip
+xat.config.damage_properties.custom_labels.tooltip=Additional labels available to damage rules. One unique name per entry; built-in labels are already provided.
+# TODO translate: xat.config.damage_properties.weapons
+xat.config.damage_properties.weapons=Weapons
+# TODO translate: xat.config.damage_properties.weapons.tooltip
+xat.config.damage_properties.weapons.tooltip=Classify direct melee attacks by the main-hand item. The first matching entry wins.
+# TODO translate: xat.config.damage_properties.armor
+xat.config.damage_properties.armor=Armor
+# TODO translate: xat.config.damage_properties.armor.tooltip
+xat.config.damage_properties.armor.tooltip=Add resistance or weakness while matching armor is worn. All matching entries contribute.
+# Accessory damage rules - English fallback pending translation.
+xat.config.damage_properties.accessory_attacks=Accessory Attacks
+xat.config.damage_properties.accessory_attacks.tooltip=Add damage labels, shares or bonuses while matching accessories are equipped. Applies to direct melee attacks, including empty-handed attacks.
+xat.config.damage_properties.accessory_defenses=Accessory Defenses
+xat.config.damage_properties.accessory_defenses.tooltip=Add resistance or weakness while matching accessories are equipped. All matching entries contribute.
+# Projectile configuration and equipment damage labels
+# TODO translate: xat.config.damage_properties.projectiles
+xat.config.damage_properties.projectiles=Projectiles
+# TODO translate: xat.config.damage_properties.projectiles.tooltip
+xat.config.damage_properties.projectiles.tooltip=Classify attacks by the projectile entity or ammunition item. The first matching entry wins.
+# TODO translate: xat.tooltip.damage.melee
+xat.tooltip.damage.melee=Melee: %s
+# TODO translate: xat.tooltip.damage.projectile
+xat.tooltip.damage.projectile=Projectile: %s
+# TODO translate: xat.tooltip.damage.accessory_attack
+xat.tooltip.damage.accessory_attack=Melee (%1$s): %2$s
+# TODO translate: xat.tooltip.damage.armor
+xat.tooltip.damage.armor=Armor (%1$s): %2$s
+# TODO translate: xat.tooltip.damage.accessory_defense
+xat.tooltip.damage.accessory_defense=Defense (%1$s): %2$s
+# TODO translate: xat.tooltip.damage.portion
+xat.tooltip.damage.portion=%2$s §3%1$s%%§r
+# TODO translate: xat.tooltip.damage.bonus
+xat.tooltip.damage.bonus=%2$s §3+%1$s%%§r
+# TODO translate: xat.tooltip.damage.bonus_damage
+xat.tooltip.damage.bonus_damage=Damage §3+%s%%§r
+# TODO translate: xat.tooltip.damage.resist
+xat.tooltip.damage.resist=§a%2$s%%§r %1$s resistance
+# TODO translate: xat.tooltip.damage.weak
+xat.tooltip.damage.weak=§c%2$s%%§r %1$s weakness
+# TODO translate: xat.tooltip.damage.configured
+xat.tooltip.damage.configured=Configured contribution; source portions take priority.
+xat.tooltip.damage.flat_bonus=%2$s §3+%1$s§r
+xat.tooltip.damage.flat_bonus_damage=Damage §3+%s§r
+gui.xat.race.properties.damage.delegated_ddd=Handled by Distinct Damage Descriptions
+# TODO translate: xat.damage_label.Slashing
+xat.damage_label.Slashing=Slashing
+# TODO translate: xat.damage_label.Blunt
+xat.damage_label.Blunt=Blunt
+# TODO translate: xat.damage_label.Piercing
+xat.damage_label.Piercing=Piercing
+
+# Collision-aware resizing
+death.attack.xat.damagetype.crushing=%1$s został zmiażdżony podczas rośnięcia w ciasnym miejscu
+
+# Camera compatibility
+# TODO translate: xat.config.camera.near_plane_fix
+xat.config.camera.near_plane_fix=Near-plane fix
+# TODO translate: xat.config.camera.near_plane_fix.tooltip
+xat.config.camera.near_plane_fix.tooltip=Scale first-person near clipping distance and forward offset to the player's actual size when the camera Mixin is off or unavailable. Disable this fallback if it conflicts with another camera or rendering mod. Does not disable the separately configured camera Mixin, change eye height or affect third-person views.
+
+# Wizardry direct casting
+# TODO translate: xat.config.experimental_mixins.wizardry
+xat.config.experimental_mixins.wizardry=Electroblob's Wizardry
+# TODO translate: xat.config.experimental_mixins.wizardry.tooltip
+xat.config.experimental_mixins.wizardry.tooltip=Install wand casting hooks for Electroblob's Wizardry. Enabled by default. Requires an installed Mixin runtime and a client/server restart. Cast Spells with Player Mana is configured under Server Settings > Magic Settings > Compatibility > Electroblob's Wizardry. Wand recharging and damage classification do not require these hooks.
+# TODO translate: Wizardry player-mana setting
+xat.config.magic.compat.ebwizardry.player_mana=Cast Spells with Player Mana
+xat.config.magic.compat.ebwizardry.player_mana.tooltip=Pay wand spell costs with T&B player mana instead of wand charge. Affinity adjusts the cost. Enabled by default. Requires global Wizardry compatibility and the Electroblob's Wizardry Mixin hooks on both client and server, followed by restart. When active, wand recharging is skipped; otherwise normal wand charge is used.
+
+# Global magic defaults
+# TODO translate: xat.config.magic.default_max_mp
+xat.config.magic.default_max_mp=Default Max MP
+# TODO translate: xat.config.magic.default_max_mp.tooltip
+xat.config.magic.default_max_mp.tooltip=Base maximum MP before race, equipment and permanent bonuses. Applied when living entities join a server world. Changing this shifts every race's baseline. Requires world restart.
+# TODO translate: xat.config.magic.default_affinity
+xat.config.magic.default_affinity=Default Affinity
+# TODO translate: xat.config.magic.default_affinity.tooltip
+xat.config.magic.default_affinity.tooltip=Base Magic Affinity before modifiers. 1.0 gives normal mana costs. Applied when living entities join a server world. Changing this shifts every race's baseline. Requires world restart.
+
+
+# Equipment hand labels
+# TODO translate: xat.tooltip.mainhand
+xat.tooltip.mainhand=Mainhand
+# TODO translate: xat.tooltip.offhand
+xat.tooltip.offhand=Offhand
+
+# Shared UI and equipment labels
+# TODO translate: xat.tooltip.element
+xat.tooltip.element=Element
+# TODO translate: xat.tooltip.lore
+xat.tooltip.lore=Lore
+# TODO translate: xat.tooltip.skills
+xat.tooltip.skills=Skills
+# TODO translate: xat.tooltip.damage.all
+xat.tooltip.damage.all=All damage
+# TODO translate: xat.tooltip.gender
+xat.tooltip.gender=Gender
+# TODO translate: xat.tooltip.female
+xat.tooltip.female=Female
+# TODO translate: xat.tooltip.male
+xat.tooltip.male=Male
+# TODO translate: xat.tooltip.immune
+xat.tooltip.immune=Immune
+# TODO translate: xat.tooltip.overview
+xat.tooltip.overview=Overview
+# TODO translate: xat.tooltip.properties
+xat.tooltip.properties=Properties
+# TODO translate: xat.tooltip.requires
+xat.tooltip.requires=Requires
+# TODO translate: xat.tooltip.stats
+xat.tooltip.stats=Stats
+# TODO translate: xat.tooltip.slot.head
+xat.tooltip.slot.head=head
+# TODO translate: xat.tooltip.slot.chest
+xat.tooltip.slot.chest=chest
+# TODO translate: xat.tooltip.slot.legs
+xat.tooltip.slot.legs=legs
+# TODO translate: xat.tooltip.slot.feet
+xat.tooltip.slot.feet=feet
+# TODO translate: xat.tooltip.slot.armor
+xat.tooltip.slot.armor=any armor slot
+# TODO translate: xat.tooltip.slot.accessory
+xat.tooltip.slot.accessory=Trinkets/Baubles
+# TODO translate: xat.tooltip.slot.trinkets
+xat.tooltip.slot.trinkets=Trinkets
+# TODO translate: xat.tooltip.slot.baubles
+xat.tooltip.slot.baubles=Baubles
+# TODO translate: xat.tooltip.melee
+xat.tooltip.melee=Melee
+# TODO translate: xat.tooltip.projectile
+xat.tooltip.projectile=Projectile
+# TODO translate: xat.tooltip.explosion
+xat.tooltip.explosion=Explosion
+
+# English fallback — player stats inspector; translation pending
+
+
+xat.gui.stats.base=Base: %s
+xat.gui.stats.current=Current: %s
+xat.gui.stats.modifiers=Modifiers
+xat.gui.stats.no_modifiers=No modifiers applied.
+xat.gui.stats.operation.flat=Flat addition
+xat.gui.stats.operation.base=Additive scaling
+xat.gui.stats.operation.total=Multiplicative scaling
+xat.gui.stats.mana_cost=Affinity cost multiplier: %s%% of base cost.
+xat.gui.stats.description_missing=No description is available for this attribute.
+xat.gui.stats.race_source=Race: %s
+xat.gui.stats.source_fallback=Source not identified: %s
+# TODO translate: xat.gui.stats.rule_source
+xat.gui.stats.rule_source=T&B damage rules (combined)
+# TODO translate: xat.gui.stats.ability_source
+xat.gui.stats.ability_source=T&B resistance abilities (combined)
+# TODO translate: xat.gui.stats.named_ability
+xat.gui.stats.named_ability=Ability: %s
+# TODO translate: xat.gui.stats.condition.all
+xat.gui.stats.condition.all=and
+# TODO translate: xat.gui.stats.condition.any
+xat.gui.stats.condition.any=or
+# TODO translate: xat.gui.stats.condition.not
+xat.gui.stats.condition.not=Not
+# TODO translate: xat.gui.stats.condition.exists
+xat.gui.stats.condition.exists=exists
+# TODO translate: xat.gui.stats.condition.absent
+xat.gui.stats.condition.absent=absent
+# TODO translate: xat.gui.stats.condition.biome
+xat.gui.stats.condition.biome=Biome
+# TODO translate: xat.gui.stats.condition.biomeType
+xat.gui.stats.condition.biomeType=Biome type
+# TODO translate: xat.gui.stats.condition.dimension
+xat.gui.stats.condition.dimension=Dimension
+# TODO translate: xat.gui.stats.condition.y
+xat.gui.stats.condition.y=Y level
+# TODO translate: xat.gui.stats.condition.attribute
+xat.gui.stats.condition.attribute=Attribute
+# TODO translate: xat.gui.stats.condition.health
+xat.gui.stats.condition.health=Health
+# TODO translate: xat.gui.stats.condition.food
+xat.gui.stats.condition.food=Food
+# TODO translate: xat.gui.stats.condition.water
+xat.gui.stats.condition.water=Water
+# TODO translate: xat.gui.stats.condition.mana
+xat.gui.stats.condition.mana=Mana
+# TODO translate: xat.gui.stats.condition.potion
+xat.gui.stats.condition.potion=Potion effect
+# TODO translate: xat.gui.stats.condition.state
+xat.gui.stats.condition.state=State
+# TODO translate: xat.gui.stats.condition.season
+xat.gui.stats.condition.season=Season
+# TODO translate: xat.gui.stats.condition.temperature
+xat.gui.stats.condition.temperature=Temperature
+# TODO translate: xat.gui.stats.condition.oxygen
+xat.gui.stats.condition.oxygen=Oxygen
+# TODO translate: xat.gui.stats.condition.race
+xat.gui.stats.condition.race=Race
+# TODO translate: xat.gui.stats.condition.level
+xat.gui.stats.condition.level=Level
+# TODO translate: xat.gui.stats.condition.fallDistance
+xat.gui.stats.condition.fallDistance=Fall distance
+# TODO translate: xat.gui.stats.condition.light
+xat.gui.stats.condition.light=Light level
+# TODO translate: xat.gui.stats.condition.timeOfDay
+xat.gui.stats.condition.timeOfDay=Time of day (ticks)
+# TODO translate: xat.gui.stats.condition.equipmentWeight
+xat.gui.stats.condition.equipmentWeight=Equipment weight
+# TODO translate: xat.gui.stats.condition.weather
+xat.gui.stats.condition.weather=Weather
+# TODO translate: xat.gui.stats.condition.equipment
+xat.gui.stats.condition.equipment=Equipment
+# TODO translate: xat.gui.stats.condition.element
+xat.gui.stats.condition.element=Element
+# TODO translate: xat.gui.stats.condition.id
+xat.gui.stats.condition.id=Registry ID
+# TODO translate: xat.gui.stats.condition.count
+xat.gui.stats.condition.count=Count
+# TODO translate: xat.gui.stats.condition.metadata
+xat.gui.stats.condition.metadata=Metadata
+# TODO translate: xat.gui.stats.condition.nbt
+xat.gui.stats.condition.nbt=NBT
+# TODO translate: xat.gui.stats.condition.subject.entity:attacker
+xat.gui.stats.condition.subject.entity:attacker=Attacker
+# TODO translate: xat.gui.stats.condition.subject.entity:immediate
+xat.gui.stats.condition.subject.entity:immediate=Immediate source
+xat.gui.stats.description.generic.maxHealth=Maximum health, not current health. Two health points make one heart.
+xat.gui.stats.description.generic.movementSpeed=Base movement speed. Walking, sprinting and other movement mechanics also affect actual travel speed.
+xat.gui.stats.description.generic.attackDamage=Attack damage attribute. Weapons, attack strength and combat effects can change the damage dealt by a hit.
+xat.gui.stats.description.generic.attackSpeed=Attack speed controls how quickly a melee attack recovers its full strength.
+xat.gui.stats.description.generic.armor=Armor reduces incoming damage. Its effectiveness depends on the hit and armor toughness.
+xat.gui.stats.description.generic.armorToughness=Helps armor retain its protection against stronger hits.
+xat.gui.stats.description.generic.knockbackResistance=Resistance to ordinary knockback. Higher values resist more knockback.
+xat.gui.stats.description.generic.luck=Luck used by loot tables that support it. Not every drop is affected.
+xat.gui.stats.description.generic.followRange=Range used by creature AI when finding and following targets. Not a player reach value.
+xat.gui.stats.description.xat.entityMagic.affinity=Mana cost is divided by total affinity. 1 = normal cost; 2 = half cost.
+xat.gui.stats.description.xat.entityMagic.maxMana=Maximum MP available before spending mana. This is capacity, not your current MP.
+xat.gui.stats.description.xat.entityMagic.damage=Additional magic-damage attribute used by supported T&B mechanics.
+xat.gui.stats.description.xat.entityMagic.regen=Mana regeneration attribute. Actual recovery also depends on the regeneration settings and delay.
+xat.gui.stats.description.xat.entityMagic.regen.cooldown=Mana regeneration delay attribute. Affects when recovery resumes after mana use.
+xat.gui.stats.size_baseline=Actual collision dimensions in blocks. 100% is your unmodified player size, before race, gender and posture changes.
+xat.gui.stats.modifier_count=%s modifiers applied.
+xat.gui.stats.client_values=Live client values, including synchronized modifiers. Server-only attributes or unsynchronized changes may be unavailable.
+xat.gui.stats.operation_order=OP 0 adds flat values first. OP 1 adds its combined percentage of that subtotal. OP 2 then multiplies each factor separately. The attribute may also have value limits.
+xat.gui.stats.resistance_description=Protection contributed by this attribute. Conditional rules and external combat systems may change the result for each hit.
+xat.gui.stats.description.xat.jump=Jump-strength multiplier. 1 is the ordinary jumping baseline, not a height in blocks.
+xat.gui.stats.description.xat.stepheight=Step height in blocks: how high an obstacle can be stepped over without jumping.
+xat.gui.stats.description.xat.flyspeed=Flying movement attribute used by supported T&B flight mechanics. Not a speed in blocks per second.
+attribute.name.xat.entityMagic.damage=Magic Damage
+
+# Stats / Elements tabs
+# TODO translate: xat.gui.stats.elements
+xat.gui.stats.elements=Elements
+# TODO translate: xat.gui.stats.core
+xat.gui.stats.core=Player attributes
+# TODO translate: xat.gui.stats.other
+xat.gui.stats.other=Other attributes (%s)
+# TODO translate: xat.gui.stats.resistances
+xat.gui.stats.resistances=Resistances
+# TODO translate: xat.gui.stats.no_resistances
+xat.gui.stats.no_resistances=No active resistances.
+# TODO translate: xat.gui.stats.rules
+xat.gui.stats.rules=Combat rules / Effects
+# TODO translate: xat.gui.stats.rule_details
+xat.gui.stats.rule_details=Rules and effects
+# TODO translate: xat.gui.stats.rules_description
+xat.gui.stats.rules_description=These combat properties can depend on damage type and conditions. They are not unconditional attribute bonuses.
+# TODO translate: xat.gui.stats.no_rules
+xat.gui.stats.no_rules=No combat properties listed.
+# TODO translate: xat.gui.stats.show_inactive
+xat.gui.stats.show_inactive=Show inactive attributes
+# TODO translate: xat.gui.stats.hide_inactive
+xat.gui.stats.hide_inactive=Hide inactive attributes
+# TODO translate: xat.gui.stats.color_legend
+xat.gui.stats.color_legend=Green: beneficial. Red: detrimental. Aqua: modified with a neutral or unknown effect. Gray: unchanged.
+
+# Gender elixirs
+item.gender_candy.food.blue.name=§9Niebieski eliksir
+item.gender_candy.food.blue.tooltip1=§6Zmienia płeć postaci na męską.
+item.gender_candy.food.pink.name=§dRóżowy eliksir
+item.gender_candy.food.pink.tooltip1=§6Zmienia płeć postaci na żeńską.
+item.gender_candy.food.grey.name=§7Szary eliksir
+item.gender_candy.food.grey.tooltip1=§6Resetuje wybraną płeć
+
+# Ability mana policy and independent Ender Chest action
+# TODO translate: xat.config.magic.cost.affinity
+xat.config.magic.cost.affinity=Affected by Magic Affinity
+# TODO translate: xat.config.magic.cost.affinity.tooltip
+xat.config.magic.cost.affinity.tooltip=Apply Magic Affinity to this ability's mana cost. Disable to pay the configured base cost without affinity scaling.
+# TODO translate: key.xat.ender_chest.desc
+key.xat.ender_chest.desc=Ender Crown: Open Ender Chest
+# TODO translate: xat.ability.ender_chest.name
+xat.ability.ender_chest.name=§5Remote Ender Chest
+# TODO translate: xat.ability.ender_chest.tooltip1
+xat.ability.ender_chest.tooltip1=§6Open your Ender Chest: §r<§e*chestkey:§r> §7(set in Controls).
+xat.ability.ender_chest.tooltip2=@cost:
+xat.ability.ender_chest.tooltip3=@affinity:
+xat.ability.ender_chest.tooltip4=@fixed:
+
+# Shared ability mana costs and feedback
+# TODO translate: xat.tooltip.magic.cost
+xat.tooltip.magic.cost=§3Base cost: $cost: §7(MP, or a percentage of maximum MP).
+# TODO translate: xat.tooltip.magic.affinity
+xat.tooltip.magic.affinity=$affinity:§7Magic Affinity affects this cost.
+# TODO translate: xat.tooltip.magic.fixed
+xat.tooltip.magic.fixed=$fixed:§7Magic Affinity does not affect this cost.
+# TODO translate: xat.ability.no_mana
+xat.ability.no_mana=%1$s requires %2$s MP; you have %3$s MP.
+# TODO translate: xat.ability.invalid_cost
+xat.ability.invalid_cost=%1$s cost is invalid. Check its configuration.
+# TODO translate: xat.ability.no_affinity
+xat.ability.no_affinity=Your current Magic Affinity prevents using %1$s.
+# TODO translate: xat.config.magic.cost.hurt
+xat.config.magic.cost.hurt=Mana Cost on Hurt
+# TODO translate: xat.config.magic.cost.hurt.tooltip
+xat.config.magic.cost.hurt.tooltip=Mana cost when this ability reacts to incoming damage.
+
+# Recovery potion configuration
+# TODO translate: xat.config.potions.sparkling
+xat.config.potions.sparkling=Sparkling Potion
+xat.config.potions.sparkling.tooltip=
+# TODO translate: xat.config.potions.glittering
+xat.config.potions.glittering=Glittering Potion
+xat.config.potions.glittering.tooltip=
+# TODO translate: xat.config.potions.glowing
+xat.config.potions.glowing=Glowing Potion
+xat.config.potions.glowing.tooltip=
+# TODO translate: xat.config.potions.health_recovery
+xat.config.potions.health_recovery=Health Recovery
+# TODO translate: xat.config.potions.health_recovery.tooltip
+xat.config.potions.health_recovery.tooltip=Health restored as a percentage of maximum health. Set to 0 to disable health recovery.
+# TODO translate: xat.config.potions.mana_recovery
+xat.config.potions.mana_recovery=Mana Recovery
+# TODO translate: xat.config.potions.mana_recovery.tooltip
+xat.config.potions.mana_recovery.tooltip=Mana restored as a percentage of maximum mana. Set to 0 to disable mana recovery.

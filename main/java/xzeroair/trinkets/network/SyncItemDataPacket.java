@@ -21,7 +21,8 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class SyncItemDataPacket extends ThreadSafePacket {
-    // A default constructor is always required
+
+    // Forge needs a no-argument constructor to decode this packet.
     public SyncItemDataPacket() {
     }
 
@@ -53,7 +54,6 @@ public class SyncItemDataPacket extends ThreadSafePacket {
 
     @Override
     public void toBytes(ByteBuf buf) {
-        // Writes the int into the buf
         buf.writeInt(this.slot);
         buf.writeInt(this.handler);
         buf.writeInt(this.entityID);

@@ -1,8 +1,6 @@
 package xzeroair.trinkets.items.trinkets;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ModelBakery;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.entity.RenderPlayer;
@@ -15,6 +13,7 @@ import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.client.renderLayers.TrinketsRenderLayer;
 import xzeroair.trinkets.init.Elements;
 import xzeroair.trinkets.items.base.AccessoryBase;
 import xzeroair.trinkets.traits.abilities.AbilitySafeGuard;
@@ -26,6 +25,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.compat.enhancedvisuals.EnhancedVisualsCompat;
 import xzeroair.trinkets.util.compat.firstaid.FirstAidCompat;
 import xzeroair.trinkets.util.config.ClientConfig.ClientConfigItems.ClientConfigDamageShield;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.trinkets.ConfigDamageShield;
 
 import javax.annotation.Nonnull;
@@ -94,7 +94,7 @@ public class TrinketDamageShield extends AccessoryBase {
         }
         final float bS = 3f;
         GlStateManager.scale(scale * bS, scale * bS, scale * bS);
-        Minecraft.getMinecraft().getRenderItem().renderItem(stack, ItemCameraTransforms.TransformType.NONE);
+        TrinketsRenderLayer.renderItem(stack, this.getWornModel(stack, player));
         GlStateManager.popMatrix();
     }
 
@@ -102,11 +102,16 @@ public class TrinketDamageShield extends AccessoryBase {
     @SideOnly(Side.CLIENT)
     public void registerModels() {
         final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName().toString(), "inventory");
-        final ModelResourceLocation bro = new ModelResourceLocation(this.getRegistryName().toString() + "_bro", "inventory");
-        final ModelResourceLocation panda = new ModelResourceLocation(this.getRegistryName().toString() + "_panda", "inventory");
-        final ModelResourceLocation vip = new ModelResourceLocation(this.getRegistryName().toString() + "_vip", "inventory");
-        final ModelResourceLocation artsy = new ModelResourceLocation(this.getRegistryName().toString() + "_artsy", "inventory");
-        final ModelResourceLocation twilight = new ModelResourceLocation(this.getRegistryName().toString() + "_twilight", "inventory");
+        final ModelResourceLocation bro = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_bro", "inventory");
+        final ModelResourceLocation panda = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_panda", "inventory");
+        final ModelResourceLocation vip = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_vip", "inventory");
+        final ModelResourceLocation artsy = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_artsy", "inventory");
+        final ModelResourceLocation twilight = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_twilight", "inventory");
         ModelBakery.registerItemVariants(this, normal, bro, panda, vip, artsy, twilight);
         ModelLoader.setCustomMeshDefinition(this, stack -> {
             int variant = Capabilities.getTrinketProperties(stack, 0, (prop, var) -> prop.getVariant());
@@ -140,6 +145,11 @@ public class TrinketDamageShield extends AccessoryBase {
     @Override
     public String[] getEffectsToAdd() {
         return this.CONFIG.EFFECTS_TO_ADD;
+    }
+
+    @Override
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        return this.CONFIG.COMPAT.DDD;
     }
 
     @Override

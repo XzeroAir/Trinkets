@@ -22,11 +22,11 @@ import java.util.List;
 public class ParticleSmell extends Particle {
 
     private static final VertexFormat VERTEX_FORMAT = (new VertexFormat()).addElement(DefaultVertexFormats.POSITION_3F)
-                                                                          .addElement(DefaultVertexFormats.TEX_2F)
-                                                                          .addElement(DefaultVertexFormats.COLOR_4UB)
-                                                                          .addElement(DefaultVertexFormats.TEX_2S)
-                                                                          .addElement(DefaultVertexFormats.NORMAL_3B)
-                                                                          .addElement(DefaultVertexFormats.PADDING_1B);
+            .addElement(DefaultVertexFormats.TEX_2F)
+            .addElement(DefaultVertexFormats.COLOR_4UB)
+            .addElement(DefaultVertexFormats.TEX_2S)
+            .addElement(DefaultVertexFormats.NORMAL_3B)
+            .addElement(DefaultVertexFormats.PADDING_1B);
 
     private Vec3d start;
     private Vec3d end;
@@ -95,20 +95,13 @@ public class ParticleSmell extends Particle {
     @Override
     public void renderParticle(BufferBuilder buffer, Entity entityIn, float partialTicks, float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
 
-        //		float r = 1f;//particleRed;
-        //		float g = 0f;//particleGreen;
-        //		float b = 0f;//particleBlue;
-        //		float a = 1F;//particleAlpha;
         float r = this.particleRed;
         float g = this.particleGreen;
         float b = this.particleBlue;
-        float a = this.particleAlpha;//MathHelper.clamp(particleAlpha, 0.11F, Float.MAX_VALUE);
+        float a = this.particleAlpha;
 
         if (this.depth) {
-            //			GlStateManager.enableBlend();
         }
-        //		if (!depth) {
-        //		}
 
         final int i = (int) (((this.particleAge + partialTicks) * 15.0F) / this.particleMaxAge);
 
@@ -118,8 +111,8 @@ public class ParticleSmell extends Particle {
             final float f1 = f + 0.0625f;
             final float f2 = i / 16 / 16.0F;
             final float f3 = f2 + 0.0625f;
-            //float f4 effects size/scale
-            final float f4 = 0.25f;//2.0F * this.size;
+            // f4 controls particle size.
+            final float f4 = 0.25f;
             final float f5 = (float) ((this.prevPosX + ((this.posX - this.prevPosX) * 0.5)) - interpPosX);
             final float f6 = (float) ((this.prevPosY + ((this.posY - this.prevPosY) * 0.5)) - interpPosY);
             final float f7 = (float) ((this.prevPosZ + ((this.posZ - this.prevPosZ) * 0.5)) - interpPosZ);

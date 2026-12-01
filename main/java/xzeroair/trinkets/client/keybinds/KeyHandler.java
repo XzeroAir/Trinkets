@@ -63,24 +63,6 @@ public class KeyHandler {
         return this.handler(keyDown, ignored -> onState.apply(this), ignored -> onState.apply(this), ignored -> onState.apply(this));
     }
 
-    public boolean updateKeyState(boolean keyDown) {
-        return this.handler(keyDown, ACCEPT, ACCEPT, ACCEPT);
-    }
-
-    //
-    public <T> boolean Pressed(T target, boolean keyDown, Function<T, Boolean> onPress) {
-        return this.handler(target, keyDown, onPress, null, null);
-    }
-
-    //
-    //	public <T> boolean HeldDown(T target, boolean keyDown, Function<T, Boolean> onHeld) {
-    //		return this.handler(target, keyDown, null, onHeld, null);
-    //	}
-    //
-    //	public <T> boolean Released(T target, boolean keyDown, Function<T, Boolean> onRelease) {
-    //		return this.handler(target, keyDown, null, null, onRelease);
-    //	}
-    //
     public <T> boolean handler(T target, boolean keyDown, Function<T, Boolean> onPress, Function<T, Boolean> onDown, Function<T, Boolean> onRelease) {
         this.keyDown = keyDown;
         this.state = -1;
@@ -151,20 +133,20 @@ public class KeyHandler {
             } else {
                 if (!this.isReleased) {
                     if (this.isPressed && (onDown != null)) {
-                        // Only Runs this if Press is Not cancel and is held
+                        // Continue the accepted key press while the key remains held.
                         this.state = 1;
                         this.continueInput = onDown.apply(target);
                         this.isReleased = !this.continueInput;
                     }
                 } else {
                     if (!this.isPressed && (onRelease != null)) {
-                        // Runs this if Held is Canceled but is still held
+                        // Release after held input was canceled.
                         this.state = 2;
                         this.continueInput = onRelease.apply(target);
                         this.isReleased = true;
                     } else {
                         if (!this.forceRelease) {
-                            // Runs this if Press is Canceled but still held
+                            // Force a release when the press was canceled.
                             this.state = 2;
                             this.continueInput = onRelease.apply(target);
                             this.forceRelease = this.continueInput;
@@ -177,7 +159,7 @@ public class KeyHandler {
             if (!this.isReleased) {
                 if ((onRelease != null)) {
                     if (!this.forceRelease) {
-                        // Runs this if Held is Not Canceled and key is let go
+                        // Release the input when the physical key is let go.
                         this.state = 2;
                         this.continueInput = onRelease.apply(target);
                         this.forceRelease = this.continueInput;
@@ -187,6 +169,14 @@ public class KeyHandler {
             this.reset();
             return false;
         }
+    }
+
+    public boolean updateKeyState(boolean keyDown) {
+        return this.handler(keyDown, ACCEPT, ACCEPT, ACCEPT);
+    }
+
+    public <T> boolean Pressed(T target, boolean keyDown, Function<T, Boolean> onPress) {
+        return this.handler(target, keyDown, onPress, null, null);
     }
 
 

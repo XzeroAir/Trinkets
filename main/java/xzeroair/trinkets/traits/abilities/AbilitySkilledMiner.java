@@ -20,6 +20,7 @@ import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.ConfigHelper.ConfigObject;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilitySkilledMiner;
 import xzeroair.trinkets.util.helpers.BlockHelperUtil;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
 public class AbilitySkilledMiner extends Ability implements IMiningAbility {
@@ -103,7 +104,7 @@ public class AbilitySkilledMiner extends Ability implements IMiningAbility {
     }
 
     /*
-     * Future Natural Fortune HarvestDropsEvent path.
+     * TODO: Revisit the Natural Fortune HarvestDropsEvent path.
      * This was compiled successfully, but is intentionally disabled until the drop/config structure is ready.
      * @Override
      * public float blockDrops(EntityLivingBase entity, World world, IBlockState state, BlockPos pos, java.util.List<ItemStack> drops, float dropChance, boolean silkTouching, int fortuneLevel) {
@@ -169,7 +170,7 @@ public class AbilitySkilledMiner extends Ability implements IMiningAbility {
     }
 
     private int getAdditionalMiningXp(World world, IBlockState state, boolean silkTouching) {
-        if (world.isRemote || silkTouching) {
+        if (!EntityHelper.isServerWorld(world) || silkTouching) {
             return 0;
         }
 
@@ -208,7 +209,7 @@ public class AbilitySkilledMiner extends Ability implements IMiningAbility {
     }
 
     /*
-     * Future Natural Fortune drop-diff helpers.
+     * TODO: Revisit the Natural Fortune drop-diff helpers.
      * This was compiled successfully, but is intentionally disabled until the drop/config structure is ready.
      * private void addAdditionalFortuneDrops(java.util.List<ItemStack> drops, java.util.List<ItemStack> normalDrops, java.util.List<ItemStack> naturalFortuneDrops) {
      *     for (ItemStack naturalFortuneDrop : naturalFortuneDrops) {

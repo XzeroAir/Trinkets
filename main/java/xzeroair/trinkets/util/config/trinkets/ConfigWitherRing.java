@@ -4,8 +4,10 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityAffinityDark;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityDark;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 import xzeroair.trinkets.util.config.trinkets.shared.BaubleCompat;
+import xzeroair.trinkets.util.damage.DamageRulePool.ProtectionMode;
 
 public class ConfigWitherRing {
 
@@ -26,7 +28,7 @@ public class ConfigWitherRing {
         @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_IMMUNITY_DARK_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_IMMUNITY_DARK_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_IMMUNITY_DARK)
-        public ConfigAbilityImmunityDark IMMUNITY_DARK = new ConfigAbilityImmunityDark();
+        public ConfigAbilityImmunityDark IMMUNITY_DARK = new ConfigAbilityImmunityDark(true, ProtectionMode.CONVERSION, 100D);
 
     }
 
@@ -45,9 +47,7 @@ public class ConfigWitherRing {
     @Config.Comment(ConstantsConfigLang.CONFIG_RESISTANCES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RESISTANCES)
     public String[] EFFECTS_TO_REMOVE = {
-            //@formatter:off
-			"minecraft:nausea"
-			//@formatter:on
+            "{\"potion\":{\"id\":\"minecraft:nausea\"}}"
     };
 
     @Config.Name("03. " + ConstantsConfigLang.CONFIG_DAMAGE_TYPES_NAME)
@@ -74,20 +74,23 @@ public class ConfigWitherRing {
 
         @Config.Name(ConstantsConfigLang.CONFIG_BAUBLES_NAME)
         @Config.Comment({
-                //@formatter:off
-				"If the mod Baubles is installed what bauble slot should it use",
-				"Available Types:",
-				"Trinket, Any, All",
-				"Amulet, Necklace, Pendant",
-				"Ring, Rings",
-				"Belt",
-				"Head, Hat",
-				"Body, Chest",
-				"Charm"
-				//@formatter:on
+                "If the mod Baubles is installed what bauble slot should it use",
+                "Available Types:",
+                "Trinket, Any, All",
+                "Amulet, Necklace, Pendant",
+                "Ring, Rings",
+                "Belt",
+                "Head, Hat",
+                "Body, Chest",
+                "Charm"
         })
         @Config.LangKey(ConstantsConfigLang.CONFIG_BAUBLES)
         public BaubleCompat BAUBLES = new BaubleCompat("ring");
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{"ddd_necrotic=10%"}, new String[]{"ddd_necrotic=100%"}, new String[]{});
+
     }
 
 }

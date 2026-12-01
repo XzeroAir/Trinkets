@@ -2,15 +2,9 @@ package xzeroair.trinkets.races.elf;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
-import net.minecraftforge.common.BiomeDictionary;
-import net.minecraftforge.common.BiomeDictionary.Type;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import xzeroair.trinkets.attributes.JumpAttribute;
-import xzeroair.trinkets.attributes.UpdatingAttribute;
 import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.capabilities.race.RaceCache;
 import xzeroair.trinkets.client.races.IRenderRaceHandler;
@@ -33,32 +27,24 @@ import xzeroair.trinkets.traits.abilities.elements.water.AbilityWaterImmunity;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.Utils;
-import xzeroair.trinkets.util.helpers.AttributeHelper;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
+import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.damage.DamageTypeConfigParser;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper;
 
 import javax.annotation.Nonnull;
-import java.util.Set;
-import java.util.UUID;
 
 public class RaceElf extends EntityRacePropertiesHandler {
 
     private final ElfConfig CONFIG = TrinketsConfig.SERVER.RACES.ELF;
 
-    protected final UpdatingAttribute bonusSpeed, bonusAtkSpeed, jump;
-
     public RaceElf(@Nonnull EntityLivingBase e, @Nonnull EntityProperties properties) {
         super(e, properties, new RaceCache(EntityRaces.elf));
-        this.bonusSpeed = new UpdatingAttribute(UUID.fromString("628dedc0-5f63-4b45-bccb-ecb0fe881b49"), SharedMonsterAttributes.MOVEMENT_SPEED).setSavedInNBT(false);
-        this.bonusAtkSpeed = new UpdatingAttribute(UUID.fromString("628dedc0-5f63-4b45-bccb-ecb0fe881b49"), SharedMonsterAttributes.ATTACK_SPEED).setSavedInNBT(false);
-        this.jump = new UpdatingAttribute(UUID.fromString("628dedc0-5f63-4b45-bccb-ecb0fe881b49"), JumpAttribute.Jump).setSavedInNBT(false);
     }
 
     public RaceElf(@Nonnull EntityLivingBase e, @Nonnull EntityProperties properties, @Nonnull RaceCache raceCache) {
         super(e, properties, raceCache);
-        this.bonusSpeed = new UpdatingAttribute(UUID.fromString("628dedc0-5f63-4b45-bccb-ecb0fe881b49"), SharedMonsterAttributes.MOVEMENT_SPEED).setSavedInNBT(false);
-        this.bonusAtkSpeed = new UpdatingAttribute(UUID.fromString("628dedc0-5f63-4b45-bccb-ecb0fe881b49"), SharedMonsterAttributes.ATTACK_SPEED).setSavedInNBT(false);
-        this.jump = new UpdatingAttribute(UUID.fromString("628dedc0-5f63-4b45-bccb-ecb0fe881b49"), JumpAttribute.Jump).setSavedInNBT(false);
     }
 
     @Override
@@ -128,8 +114,23 @@ public class RaceElf extends EntityRacePropertiesHandler {
     }
 
     @Override
+    protected void addWoodAbilities(Element element) {
+        this.addSurvivalAbilities(this.CONFIG.ELEMENTS.WOOD.COMPAT.SURVIVAL, element);
+    }
+
+    @Override
     protected void addNeutralAbilities() {
         this.addSurvivalAbilities(this.CONFIG.COMPAT.SURVIVAL);
+    }
+
+    @Override
+    public double getEquipmentWeight() {
+        return this.getEquipmentWeight(this.CONFIG.EQUIPMENT_WEIGHT.ENABLED, this.CONFIG.EQUIPMENT_WEIGHT.EQUIPMENT);
+    }
+
+    @Override
+    public ConfigRaceEquipmentWeight getEquipmentWeightConfig() {
+        return this.CONFIG.EQUIPMENT_WEIGHT;
     }
 
     @Override
@@ -153,6 +154,8 @@ public class RaceElf extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.ATTRIBUTES;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.ATTRIBUTES;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.ATTRIBUTES;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.ATTRIBUTES;
         }
@@ -180,6 +183,8 @@ public class RaceElf extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.EFFECTS_TO_ADD;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.EFFECTS_TO_ADD;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.EFFECTS_TO_ADD;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.EFFECTS_TO_ADD;
         }
@@ -207,10 +212,41 @@ public class RaceElf extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.EFFECTS_TO_REMOVE;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.EFFECTS_TO_REMOVE;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.EFFECTS_TO_REMOVE;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.EFFECTS_TO_REMOVE;
         }
         return this.CONFIG.EFFECTS_TO_REMOVE;
+    }
+
+    @Override
+    public ConfigDDD getDDDConfig() {
+        Element element = this.getRaceCache().getPrimaryElement();
+        if (element == Elements.AIR) {
+            return this.CONFIG.ELEMENTS.AIR.COMPAT.DDD;
+        } else if (element == Elements.DARK) {
+            return this.CONFIG.ELEMENTS.DARK.COMPAT.DDD;
+        } else if (element == Elements.EARTH) {
+            return this.CONFIG.ELEMENTS.EARTH.COMPAT.DDD;
+        } else if (element == Elements.FIRE) {
+            return this.CONFIG.ELEMENTS.FIRE.COMPAT.DDD;
+        } else if (element == Elements.ICE) {
+            return this.CONFIG.ELEMENTS.ICE.COMPAT.DDD;
+        } else if (element == Elements.LIGHT) {
+            return this.CONFIG.ELEMENTS.LIGHT.COMPAT.DDD;
+        } else if (element == Elements.LIGHTNING) {
+            return this.CONFIG.ELEMENTS.LIGHTNING.COMPAT.DDD;
+        } else if (element == Elements.POISON) {
+            return this.CONFIG.ELEMENTS.POISON.COMPAT.DDD;
+        } else if (element == Elements.VOID) {
+            return this.CONFIG.ELEMENTS.VOID.COMPAT.DDD;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.COMPAT.DDD;
+        } else if (element == Elements.WATER) {
+            return this.CONFIG.ELEMENTS.WATER.COMPAT.DDD;
+        }
+        return this.CONFIG.COMPAT.DDD;
     }
 
     @Override
@@ -234,6 +270,8 @@ public class RaceElf extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.DAMAGE_TYPES_TO_IGNORE;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.DAMAGE_TYPES_TO_IGNORE;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.DAMAGE_TYPES_TO_IGNORE;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.DAMAGE_TYPES_TO_IGNORE;
         }
@@ -243,41 +281,17 @@ public class RaceElf extends EntityRacePropertiesHandler {
     @Override
     public void whileTransformed() {
         super.whileTransformed();
-        this.applyEquipmentWeight(this.CONFIG.EQUIPMENT_WEIGHT.ENABLED, this.CONFIG.EQUIPMENT_WEIGHT.EQUIPMENT, false);
-        PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getElementEffectsToRemove());
-        PotionHelper.addAllPotionEffectsFromConfig(this.getEntity(), true, this.getElementEffectsToAdd());
         this.checkMount();
-        if (this.getEntity().world.isRemote) {
-            return;
-        }
-        try {
-            if (this.getEntity().world.getBiome(this.getEntity().getPosition()) != null) {
-                final Set<Type> biomeType = BiomeDictionary.getTypes(this.getEntity().world.getBiome(this.getEntity()
-                        .getPosition()));
-                if (biomeType.contains(Type.FOREST)) {
-                    this.bonusSpeed.addModifier(this.getEntity(), 0.2, 2);
-                    this.bonusAtkSpeed.addModifier(this.getEntity(), 0.5, 2);
-                    this.jump.addModifier(this.getEntity(), 0.2, 2);
-                } else {
-                    this.bonusSpeed.removeModifier(this.getEntity());
-                    this.bonusAtkSpeed.removeModifier(this.getEntity());
-                    this.jump.removeModifier(this.getEntity());
-                }
-            }
-        } catch (final Exception e) {
-        }
     }
 
     @Override
     public void endTransformation() {
-        this.clearEquipmentWeight();
         PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getElementEffectsToAdd());
-        AttributeHelper.removeAttributes(this.getEntity(), UUID.fromString("628dedc0-5f63-4b45-bccb-ecb0fe881b49"));
     }
 
     @Override
     public boolean isAttacked(DamageSource source, float dmg) {
-        if (!this.getEntity().world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getEntity())) {
             boolean result = DamageTypeConfigParser.parseDamageTypeConfig(0, source, dmg, this.raceCache.getPrimaryElement(), this.getElementDamageTypesToIgnore())
                     .getFirst();
             return !result;
@@ -297,10 +311,6 @@ public class RaceElf extends EntityRacePropertiesHandler {
         return dmg * output.getSecond();
     }
 
-    @Override
-    public boolean potionBeingApplied(PotionEffect effect) {
-        return PotionHelper.isPotionEffect(effect, this.getElementEffectsToRemove());
-    }
 
     @Override
     public boolean mountEntity(Entity mount) {

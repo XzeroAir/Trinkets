@@ -19,20 +19,18 @@ import xzeroair.trinkets.traits.AbilityHandler.AbilityHolder;
 import xzeroair.trinkets.traits.abilities.interfaces.*;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
+import xzeroair.trinkets.util.config.ConfigHelper.TrinketConfigStorage;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityRepel;
 import xzeroair.trinkets.util.handlers.Counter;
-import xzeroair.trinkets.util.helpers.Kinetics;
-import xzeroair.trinkets.util.helpers.StringUtils;
-import xzeroair.trinkets.util.helpers.TargetingPredicates;
-import xzeroair.trinkets.util.helpers.TranslationHelper;
+import xzeroair.trinkets.util.helpers.*;
 import xzeroair.trinkets.util.helpers.TranslationHelper.KeyBindEntry;
 import xzeroair.trinkets.util.helpers.TranslationHelper.KeyEntry;
 import xzeroair.trinkets.util.helpers.TranslationHelper.LangEntry;
 import xzeroair.trinkets.util.helpers.TranslationHelper.OptionEntry;
 
 import javax.annotation.Nonnull;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 public class AbilityRepel extends Ability implements ITickableAbility, IHeldAbility, ITickableInventoryAbility, IToggleAbility, IKeyBindInterface {
 
@@ -105,15 +103,15 @@ public class AbilityRepel extends Ability implements ITickableAbility, IHeldAbil
             if (this.COST > 0F) {
                 final MagicStats magic = Capabilities.getMagicStats(entity);
                 if (magic != null) {
-                    if (!magic.canSpendMana(this.COST)) {
-                        this.toggleAbility(false);
+                    if (!magic.canSpendMana(this.COST, this.CONFIG.USE_AFFINITY)) {
+                        this.turnOff(entity);
                         return;
                     }
                     this.tickHandler.addCounter("repel.ticks", this.CONFIG.FREQUENCY, false, true, false);
                     final Counter counter = this.tickHandler.getCounter("repel.ticks");
                     if ((counter != null) && counter.Tick()) {
-                        if (!magic.spendMana(this.COST)) {
-                            this.toggleAbility(false);
+                        if (!magic.spendMana(this.COST, this.CONFIG.USE_AFFINITY)) {
+                            this.turnOff(entity);
                             return;
                         }
                     }
@@ -121,8 +119,11 @@ public class AbilityRepel extends Ability implements ITickableAbility, IHeldAbil
             }
             try {
                 final AxisAlignedBB bBox = entity.getEntityBoundingBox();
-                final List<String> cfg = Arrays.asList(this.CONFIG.WHITELIST);
-                final Predicate<Entity> Targets = ent -> TargetingPredicates.isAiTarget(ent) && !(ent instanceof EntityPlayer) && (EntityRegistry.getEntry(ent.getClass()) != null) && (EntityRegistry.getEntry(ent.getClass()).getRegistryName() != null) && cfg.contains(EntityRegistry.getEntry(ent.getClass()).getRegistryName().toString());
+                final Set<String> cfg = TrinketConfigStorage.getRepelWhitelist(this.CONFIG.WHITELIST);
+                final Predicate<Entity> Targets = ent -> TargetingPredicates.isAiTarget(ent) && !(ent instanceof EntityPlayer) && (EntityRegistry.getEntry(ent.getClass()) != null) && (EntityRegistry.getEntry(ent.getClass())
+                        .getRegistryName() != null) && cfg.contains(EntityRegistry.getEntry(ent.getClass())
+                        .getRegistryName()
+                        .toString());
                 final List<Entity> entityList = entity.world.getEntitiesWithinAABB(Entity.class, bBox.grow(this.CONFIG.RANGE.RANGE_HORIZONTAL, this.CONFIG.RANGE.RANGE_VERTICAL, this.CONFIG.RANGE.RANGE_HORIZONTAL), Targets);
                 for (final Entity repelledEntity : entityList) {
                     Kinetics.applyForce(entity, repelledEntity, false, this.FORCE, 0.8D, 0.85D);
@@ -131,6 +132,23 @@ public class AbilityRepel extends Ability implements ITickableAbility, IHeldAbil
                 e.printStackTrace();
             }
         }
+    }
+
+    protected void turnOff(EntityLivingBase entity) {
+        if (!EntityHelper.isServerWorld(entity) || !this.isAbilityToggled()) {
+            return;
+        }
+        this.toggleAbility(false);
+        final ItemStack stack = this.getAbilityHolder().getInfo().getStackFromHandler(entity);
+        if (!stack.isEmpty() && stack.getItem() instanceof TrinketPolarized) {
+            Capabilities.getTrinketProperties(stack, prop -> {
+                prop.toggleAltAbility(false);
+                if (entity instanceof EntityPlayer) {
+                    prop.sendInformationToPlayer((EntityPlayer) entity);
+                }
+            });
+        }
+        this.sendMessageToPlayer(entity);
     }
 
     @Override
@@ -163,8 +181,7 @@ public class AbilityRepel extends Ability implements ITickableAbility, IHeldAbil
 
     @Override
     public boolean sendMessageToPlayer(@Nonnull Entity entity) {
-        final boolean client = entity.world.isRemote;
-        if (!client && (entity instanceof EntityPlayer)) {
+        if (EntityHelper.isServerWorld(entity) && (entity instanceof EntityPlayer)) {
             final TranslationHelper helper = TranslationHelper.INSTANCE;
             final String repelMode = new TextComponentTranslation(this.getTranslationKey() + ".repelmode").getFormattedText();
             final KeyEntry key = new OptionEntry("repeltoggle", this.CONFIG.ENABLED, helper.toggleCheckTranslation(this.isAbilityToggled()));

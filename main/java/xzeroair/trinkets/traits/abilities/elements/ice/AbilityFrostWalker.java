@@ -16,6 +16,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityFrostWalker;
 import xzeroair.trinkets.util.helpers.BlockHelperUtil;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 import javax.annotation.Nonnull;
 
@@ -45,7 +46,7 @@ public class AbilityFrostWalker extends Ability implements ITickableAbility, IAt
     @Override
     public void tickAbility(@Nonnull EntityLivingBase entity) {
         final World world = entity.getEntityWorld();
-        if (!world.isRemote && !this.isSpectator(entity)) {
+        if (EntityHelper.isServerWorld(world) && !this.isSpectator(entity)) {
             if (EnchantmentHelper.getMaxEnchantmentLevel(Enchantments.DEPTH_STRIDER, entity) > 0) {
                 return;
             }
@@ -53,7 +54,6 @@ public class AbilityFrostWalker extends Ability implements ITickableAbility, IAt
                 final BlockPos prev = Capabilities.getEntityProperties(entity, entity.getPosition(), (prop, pos) -> prop.getPrevBlockpos());
                 if (!Objects.equal(prev, entity.getPosition())) {
                     int lvl = EnchantmentHelper.getMaxEnchantmentLevel(Enchantments.FROST_WALKER, entity);
-//                EnchantmentFrostWalker.freezeNearby(entity, world, entity.getPosition(), lvl + 1);
                     if (this.getAbilityHolder().getHandler().getParentProperties().isGrounded()) {
                         BlockHelperUtil.freezeWater(world, entity.posX, entity.posY, entity.posZ, lvl + 1, 1.0D);
                         BlockHelperUtil.freezeLava(world, entity.posX, entity.posY, entity.posZ, lvl + 1, 1.0D);

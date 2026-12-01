@@ -6,6 +6,7 @@ import net.minecraftforge.event.world.BlockEvent.BreakEvent;
 import net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xzeroair.trinkets.Trinkets;
+import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.traits.AbilityHandler.AbilityHolder;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
@@ -17,6 +18,8 @@ import java.util.Map.Entry;
 public class BlockBreakEvents extends EventBaseHandler {
 
     public static final BlockBreakEvents instance = new BlockBreakEvents();
+
+    // TODO: Review this HarvestCheck sketch and its original event-coverage assumptions before using it.
 
     /**
      * Only Fires with an Empty Hand Apparently actually, it fires only if using an
@@ -38,10 +41,10 @@ public class BlockBreakEvents extends EventBaseHandler {
     //		((IMiningAbility) null).canHarvest(event.getEntityLiving(), event.getTargetBlock(), event.canHarvest());
     //	}
     @SubscribeEvent
-    public void BreakSpeed(BreakSpeed event) {
+    public void onBreakSpeed(BreakSpeed event) {
         Capabilities.getEntityProperties(event.getEntityLiving(), prop -> {
             prop.getRaceHandler().breakingBlock(event);
-            if (!event.isCanceled()) {
+            if (!this.isEventCanceled(event)) {
                 final float newOriginal = event.getNewSpeed();
                 float newSpeed = event.getNewSpeed();
                 Map<String, AbilityHolder> abilities = prop.getAbilityHandler().getActiveAbilities();
@@ -70,14 +73,18 @@ public class BlockBreakEvents extends EventBaseHandler {
                 }
             }
         });
+        if (!this.isEventCanceled(event)) {
+            final EntityPlayer player = event.getEntityPlayer();
+            TrinketHelper.forEachAccessory(player, (stack, item) -> item.eventBreakSpeed(stack, player, event));
+        }
     }
 
     @SubscribeEvent
-    public void breakEvent(BreakEvent event) {
+    public void onBlockBreak(BreakEvent event) {
         final EntityPlayer player = event.getPlayer();
         Capabilities.getEntityProperties(player, prop -> {
             prop.getRaceHandler().blockBroken(event);
-            if (!event.isCanceled()) {
+            if (!this.isEventCanceled(event)) {
                 final int defaultExp = event.getExpToDrop();
                 int exp = event.getExpToDrop();
                 Map<String, AbilityHolder> abilities = prop.getAbilityHandler().getActiveAbilities();
@@ -110,13 +117,16 @@ public class BlockBreakEvents extends EventBaseHandler {
                 }
             }
         });
+        if (!this.isEventCanceled(event)) {
+            TrinketHelper.forEachAccessory(player, (stack, item) -> item.eventBlockBreak(stack, player, event));
+        }
     }
 
     @SubscribeEvent
-    public void blockDrops(HarvestDropsEvent event) {
+    public void onBlockDrops(HarvestDropsEvent event) {
         Capabilities.getEntityProperties(event.getHarvester(), prop -> {
             prop.getRaceHandler().blockDrops(event);
-            if (!event.isCanceled()) {
+            if (!this.isEventCanceled(event)) {
                 final float defaultChance = event.getDropChance();
                 float dropChance = event.getDropChance();
                 Map<String, AbilityHolder> abilities = prop.getAbilityHandler().getActiveAbilities();
@@ -145,5 +155,7 @@ public class BlockBreakEvents extends EventBaseHandler {
                 }
             }
         });
+        final EntityPlayer player = event.getHarvester();
+        TrinketHelper.forEachAccessory(player, (stack, item) -> item.eventBlockDrops(stack, player, event));
     }
 }

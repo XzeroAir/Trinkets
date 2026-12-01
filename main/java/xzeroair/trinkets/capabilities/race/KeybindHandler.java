@@ -1,10 +1,10 @@
 package xzeroair.trinkets.capabilities.race;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.Entity;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.Trinkets;
@@ -18,7 +18,6 @@ import xzeroair.trinkets.traits.abilities.interfaces.IKeyBindInterface;
 import xzeroair.trinkets.traits.abilities.interfaces.IMovementAbility;
 
 import javax.annotation.Nullable;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -27,7 +26,13 @@ public class KeybindHandler {
 
     public enum keyEnum {
 
-        LEFT("Left"), RIGHT("Right"), FORWARD("Forward"), BACK("Backward"), JUMP("Jump"), SNEAK("Sneak"), NONE("None");
+        LEFT("Left"),
+        RIGHT("Right"),
+        FORWARD("Forward"),
+        BACK("Backward"),
+        JUMP("Jump"),
+        SNEAK("Sneak"),
+        NONE("None");
 
         private final String name;
 
@@ -58,7 +63,7 @@ public class KeybindHandler {
 
     private final EntityProperties parent;
     private final Map<String, KeyHandler> storage;
-    private boolean movementSnapshotSent;
+    private boolean movementInputSent;
 
     public KeybindHandler(EntityProperties parent) {
         this.parent = parent;
@@ -99,10 +104,7 @@ public class KeybindHandler {
         return this.getKeyHandler(key.getName()).isKeyDown();
     }
 
-    /**
-     * The event layer calls this once per client tick. Movement transitions are sampled before
-     * abilities are visited, so one ability receives its primary and movement input coherently.
-     */
+    /** Samples movement changes once per client tick, before sending each ability its key and movement input. */
     @SideOnly(Side.CLIENT)
     public void handleClientInput() {
         this.initializeMovementSnapshot();
@@ -110,7 +112,7 @@ public class KeybindHandler {
         if (movementStates != null) {
             this.updateMovementInput(movementStates);
         }
-        this.movementSnapshotSent = false;
+        this.movementInputSent = false;
         final Entity entity = this.parent.getObject();
         for (Entry<String, AbilityHolder> entry : this.parent.getAbilityHandler().getActiveAbilities().entrySet()) {
             final String abilityKey = entry.getKey();
@@ -127,7 +129,7 @@ public class KeybindHandler {
                 e.printStackTrace();
             }
         }
-        if ((movementStates != null) && !this.movementSnapshotSent) {
+        if ((movementStates != null) && !this.movementInputSent) {
             NetworkHandler.sendToServer(new KeybindPacket(movementStates));
         }
     }
@@ -178,10 +180,11 @@ public class KeybindHandler {
             }
         }
         final boolean primaryContinues = (primaryHandler == null) || (primaryState < 0) || primaryHandler.loadState(primaryState, keyHandler -> keybind.onKeyState(entity, keyHandler, auxiliaryDown));
+        final boolean sendPrimary = primaryState >= 0 && (primaryState != 1 || keybind.shouldSendHeldInput(primaryHandler.heldDuration()));
         if (movementStates != null) {
-            this.movementSnapshotSent = true;
-            NetworkHandler.sendToServer(new KeybindPacket(abilityKey, handlerKey, primaryState, primaryDown, auxiliaryDown, movementStates, payload));
-        } else if (primaryState >= 0) {
+            this.movementInputSent = true;
+            NetworkHandler.sendToServer(new KeybindPacket(abilityKey, handlerKey, sendPrimary ? primaryState : -1, primaryDown, auxiliaryDown, movementStates, payload));
+        } else if (sendPrimary) {
             NetworkHandler.sendToServer(new KeybindPacket(abilityKey, handlerKey, primaryState, auxiliaryDown));
         }
         return primaryContinues;
@@ -235,6 +238,7 @@ public class KeybindHandler {
 
     @SideOnly(Side.CLIENT)
     private boolean isKeyDown(String key) {
-        return (key != null) && !key.replace(" ", "").isEmpty() && ModKeyBindings.isKeyDownFromName(key.replace(" ", ""));
+        return (key != null) && !key.replace(" ", "")
+                .isEmpty() && ModKeyBindings.isKeyDownFromName(key.replace(" ", ""));
     }
 }

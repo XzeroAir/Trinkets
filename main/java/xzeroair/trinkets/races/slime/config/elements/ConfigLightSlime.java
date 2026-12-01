@@ -3,6 +3,7 @@ package xzeroair.trinkets.races.slime.config.elements;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityLight;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 
 public class ConfigLightSlime {
@@ -34,27 +35,27 @@ public class ConfigLightSlime {
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
     public String[] DAMAGE_TYPES_TO_IGNORE = {
-            "onHurt:*;isLight",
-            "onHurt:*;isDark;2.00",
-            "onHurt:*;isMagic;0.85",
-            "onHurt:*;isAir;0.85",
-            "onHurt:*;isDark;0.85",
-            "onHurt:*;isEarth;0.85",
-            "onHurt:*;isFire;0.85",
-            "onHurt:*;isIce;0.85",
-            "onHurt:*;isLight;0.85",
-            "onHurt:*;isLightning;0.85",
-            "onHurt:*;isPoison;0.85",
-            "onHurt:*;isVoid;0.85",
-            "onHurt:*;isWater;0.85",
-            "onHurt:*;*;0.45"
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Light\"]}},\"effect\":{\"type\":\"heal\",\"percent\":100.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Dark\"]}},\"effect\":{\"type\":\"weak\",\"percent\":100.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Magic\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Air\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Earth\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Fire\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Ice\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Lightning\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Poison\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Void\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Water\"]}},\"effect\":{\"type\":\"resist\",\"percent\":15.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Neutral\"]}},\"effect\":{\"type\":\"resist\",\"percent\":20.0}"
     };
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            "Name:generic.knockbackResistance; Amount:0.2; Operation:1"
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":1.0,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":0,\"operation\":0}",
+            "{\"attribute\":\"generic.knockbackResistance\",\"amount\":0.2,\"operation\":1}"
     };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
@@ -68,5 +69,25 @@ public class ConfigLightSlime {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{
+                "ddd_radiant=115%",
+                "ddd_necrotic=-85%",
+                "ddd_acid=15%",
+                "ddd_cold=30%",
+                "ddd_fire=30%",
+                "ddd_force=15%",
+                "ddd_lightning=30%",
+                "ddd_poison=30%",
+                "ddd_psychic=15%",
+                "ddd_thunder=15%",
+                "ddd_bludgeoning=20%",
+                "ddd_piercing=20%",
+                "ddd_slashing=20%",
+                "ddd_normal=20%"
+        }, new String[]{});
+
     }
 }

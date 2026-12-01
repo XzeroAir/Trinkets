@@ -18,6 +18,7 @@ import xzeroair.trinkets.races.IRaceProvider;
 import xzeroair.trinkets.races.RaceDefaultInformationWrapper;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.Reference;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.trinkets.shared.TransformationRingConfig;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper.KeyEntry;
@@ -48,6 +49,11 @@ public class TrinketRaceBase extends AccessoryBase implements IRaceProvider {
     @Override
     public void getSubItems(@Nonnull CreativeTabs tab, @Nonnull NonNullList<ItemStack> items) {
         super.getSubItems(tab, items);
+    }
+
+    @Override
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        return null;
     }
 
     @Override
@@ -98,10 +104,14 @@ public class TrinketRaceBase extends AccessoryBase implements IRaceProvider {
     @Override
     public void registerModels() {
         if (this.getRegistryName().toString().equals("xat:dragon_ring")) {
-            final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName().toString(), "inventory");
-            final ModelResourceLocation iceVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_ice", "inventory");
-            final ModelResourceLocation lightningVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_lightning", "inventory");
-            final ModelResourceLocation fireVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_fire", "inventory");
+            final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName()
+                    .toString(), "inventory");
+            final ModelResourceLocation iceVariant = new ModelResourceLocation(this.getRegistryName()
+                    .toString() + "_ice", "inventory");
+            final ModelResourceLocation lightningVariant = new ModelResourceLocation(this.getRegistryName()
+                    .toString() + "_lightning", "inventory");
+            final ModelResourceLocation fireVariant = new ModelResourceLocation(this.getRegistryName()
+                    .toString() + "_fire", "inventory");
             ModelBakery.registerItemVariants(this, normal, fireVariant, iceVariant, lightningVariant);
             ModelLoader.setCustomMeshDefinition(this, stack -> {
                 Element element = this.getPrimaryElement(stack);

@@ -3,6 +3,7 @@ package xzeroair.trinkets.util.config.trinkets.dragoneye;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityFire;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 
 public class ConfigFireDragonsEye {
@@ -32,12 +33,12 @@ public class ConfigFireDragonsEye {
     @Config.Name("02. " + ConstantsConfigLang.CONFIG_RESISTANCES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RESISTANCES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RESISTANCES)
-    public String[] EFFECTS_TO_REMOVE = {"lycanitesmobs:smouldering"};
+    public String[] EFFECTS_TO_REMOVE = {"{\"potion\":{\"id\":\"lycanitesmobs:smouldering\"}}"};
 
     @Config.Name("03. " + ConstantsConfigLang.CONFIG_DAMAGE_TYPES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
-    public String[] DAMAGE_TYPES_TO_IGNORE = {"*;isFire"};
+    public String[] DAMAGE_TYPES_TO_IGNORE = {};
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
@@ -55,6 +56,11 @@ public class ConfigFireDragonsEye {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat().setImmuneToHeat();
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{}, new String[]{"ddd_fire=100%"}, new String[]{});
+
     }
 
 }

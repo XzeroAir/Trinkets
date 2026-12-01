@@ -16,6 +16,7 @@ import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.handlers.Counter;
 import xzeroair.trinkets.util.helpers.BlockHelperUtil;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 import java.util.List;
 import java.util.Random;
@@ -70,7 +71,7 @@ public class TileEntityProperties extends CapabilityTileEntityBase<TileEntityPro
     private void updateEssence() {
         final World world = this.getTileEntity().getWorld();
         final BlockPos tePos = this.getTileEntity().getPos();
-        if ((world == null) || world.isRemote) {
+        if (!EntityHelper.isServerWorld(world)) {
             return;
         }
 
@@ -92,12 +93,14 @@ public class TileEntityProperties extends CapabilityTileEntityBase<TileEntityPro
         if (skip) {
             return;
         }
-        final List<EntityLivingBase> entities = world.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(this.getTileEntity().getPos()).grow(4));
+        final List<EntityLivingBase> entities = world.getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(this.getTileEntity()
+                .getPos()).grow(4));
         if (!entities.isEmpty()) {
             for (final EntityLivingBase e : entities) {
                 Capabilities.getMagicStats(e, prop -> {
                     if (e.isSneaking()) {
-                        final Counter counter = this.getTickHandler().getCounter("absorb.cooldown", TrinketsConfig.SERVER.BLOCKS.MOON_ROSE.essence_cooldown, false, true, true, false);
+                        final Counter counter = this.getTickHandler()
+                                .getCounter("absorb.cooldown", TrinketsConfig.SERVER.BLOCKS.MOON_ROSE.essence_cooldown, false, true, true, false);
                         if (counter.Tick()) {
                             final double currentBonus = prop.getBonusMana();
                             double addedAmount = 1;

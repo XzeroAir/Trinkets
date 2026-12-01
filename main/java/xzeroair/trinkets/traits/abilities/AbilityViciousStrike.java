@@ -52,11 +52,14 @@ public class AbilityViciousStrike extends Ability implements IAttackAbility {
 
     @Override
     public float hurtEntity(EntityLivingBase target, DamageSource source, float dmg) {
-        if (!this.isAbilityEnabled() || this.isIndirectDamage(source)) return dmg;
+        if (!this.isAbilityEnabled() || this.isIndirectDamage(source)) {
+            return dmg;
+        }
         int chance = this.CHANCE > 0 ? this.random.nextInt(this.CHANCE) : 0;
         if (chance == 0) {
             int max = 3;
-            int amplifier = Capabilities.getEntityProperties(source.getTrueSource(), 0, (prop, rtn) -> prop.getCurrentRaceCache().compareRace(EntityRaces.faelis) ? 1 : rtn);
+            int amplifier = Capabilities.getEntityProperties(source.getTrueSource(), 0, (prop, rtn) -> prop.getCurrentRaceCache()
+                                                                                                               .compareRace(EntityRaces.faelis) ? 1 : rtn);
             final int duration = (amplifier > 0 ? this.DURATION : this.DURATION / 3);
             final Potion potion = CompatDefiledLands.getPotionBleeding();
             if (potion != null && this.CONFIG.COMPAT.DEFILED_LANDS.BLEED) {

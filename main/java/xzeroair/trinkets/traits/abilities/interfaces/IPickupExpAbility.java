@@ -5,6 +5,6 @@ import net.minecraft.entity.player.EntityPlayer;
 
 public interface IPickupExpAbility extends IAbilityInterface {
 
-	void onPickup(EntityPlayer player, EntityXPOrb orb);
+    void onPickup(EntityPlayer player, EntityXPOrb orb);
 
 }

@@ -2,11 +2,7 @@ package xzeroair.trinkets.util;
 
 public class TrinketsRegistryNames {
 
-    public static final TrinketsRegistryNames INSTANCE = new TrinketsRegistryNames();
     public static final String MODID = Reference.MODID;
-
-    public TrinketsRegistryNames() {
-    }
 
     public static class ModElements {
 
@@ -23,9 +19,11 @@ public class TrinketsRegistryNames {
         public static final String LIGHT                            = "light";
         public static final String DARK                             = "dark";
         public static final String VOID                             = "void";
+        public static final String WOOD                             = "wood";
         //@formatter:on
 
         public static class ModElementsReg {
+
             /// REG NAMES
             //@formatter:off
             public static final String REG_NEUTRAL                      = MODID + ":" + NEUTRAL;
@@ -39,6 +37,7 @@ public class TrinketsRegistryNames {
             public static final String REG_LIGHT                        = MODID + ":" + LIGHT;
             public static final String REG_DARK                         = MODID + ":" + DARK;
             public static final String REG_VOID                         = MODID + ":" + VOID;
+            public static final String REG_WOOD                         = MODID + ":" + WOOD;
             //@formatter:on
         }
 
@@ -49,18 +48,19 @@ public class TrinketsRegistryNames {
         /// LITERALS
         //@formatter:off
         public static final String HUMAN                            = "human";
-        public static final String ELF                              = "elf";    /// 1
-        public static final String FAIRY                            = "fairy";  /// 2
-        public static final String DWARF                            = "dwarf";  /// 3
-        public static final String GOBLIN                           = "goblin"; /// 4
-        public static final String TITAN                            = "titan";  /// 5
-        public static final String FAELIS                           = "faelis"; /// 6
-        public static final String DRAGON                           = "dragon"; /// 7
+        public static final String ELF                              = "elf";
+        public static final String FAIRY                            = "fairy";
+        public static final String DWARF                            = "dwarf";
+        public static final String GOBLIN                           = "goblin";
+        public static final String TITAN                            = "titan";
+        public static final String FAELIS                           = "faelis";
+        public static final String DRAGON                           = "dragon";
         public static final String SLIME                            = "slime";
-        public static final String TAURUS                           = "taurus"; /// 8
+        public static final String TAURUS                           = "taurus";
         //@formatter:on
 
         public static class ModRacesReg {
+
             /// REG NAMES
             //@formatter:off
             public static final String REG_HUMAN                        = MODID + ":" + HUMAN;
@@ -78,6 +78,7 @@ public class TrinketsRegistryNames {
     }
 
     public static class ModAbilities {
+        public static final String ENDER_CHEST = "ender_chest";
 
         //@formatter:off
         public static final String BREATH_VOID					="breath_" + ModElements.VOID;
@@ -205,6 +206,7 @@ public class TrinketsRegistryNames {
         //@formatter:on
 
         public static class ModItemsReg {
+
             /// REG NAMES
             //@formatter:off
             public static final String REG_GLOW_RING                    = MODID + ":" + GLOW_RING;
@@ -268,8 +270,11 @@ public class TrinketsRegistryNames {
         public static final String FOOD_TITAN                   = ModRaces.TITAN + "_spirit";
         public static final String FOOD_DRAGON                  = ModRaces.DRAGON + "_gem";
         public static final String FOOD_TAURUS                  = ModRaces.TAURUS + "_tea";
+        public static final String FOOD_SLIME                   = ModRaces.SLIME + "_jelly";
 
         public static final String FOOD_MANA_CANDY              = "mana_candy";
+        // Preserve the saved item ID from the original candy implementation.
+        public static final String FOOD_GENDER_ELIXIR           = "gender_candy";
         public static final String FOOD_MANA_CRYSTAL            = "mana_crystal";
         public static final String FOOD_MANA_REAGENT            = "mana_reagent";
 
@@ -291,18 +296,25 @@ public class TrinketsRegistryNames {
     public static class ModDamageTypes {
 
         //@formatter:off
-        public static final String AIR                          = "damage_air";
-        public static final String DARK                         = "damage_dark";
-        public static final String EARTH                        = "damage_earth";
-        public static final String FIRE                         = "damage_fire";
-        public static final String ICE                          = "damage_ice";
-        public static final String LIGHT                        = "damage_light";
-        public static final String LIGHTNING                    = "damage_lightning";
-        public static final String POISON                       = "damage_poison";
-        public static final String VOID                         = "damage_void";
-        public static final String WATER                        = "damage_water";
-        public static final String BLEED                        = "damage_bleed";
-        public static final String LINKED_VITALITY              = "linked_vitality";
+        public static final String AIR                          = MODID + ".damagetype.damage_air";
+        public static final String DARK                         = MODID + ".damagetype.damage_dark";
+        public static final String EARTH                        = MODID + ".damagetype.damage_earth";
+        public static final String FIRE                         = MODID + ".damagetype.damage_fire";
+        public static final String ICE                          = MODID + ".damagetype.damage_ice";
+        public static final String LIGHT                        = MODID + ".damagetype.damage_light";
+        public static final String LIGHTNING                    = MODID + ".damagetype.damage_lightning";
+        public static final String POISON                       = MODID + ".damagetype.damage_poison";
+        public static final String VOID                         = MODID + ".damagetype.damage_void";
+        public static final String WOOD                         = MODID + ".damagetype.damage_wood";
+        public static final String WATER                        = MODID + ".damagetype.damage_water";
+        public static final String BLEED                        = MODID + ".damagetype.damage_bleed";
+        public static final String FIRE_DRAGON_BREATH            = MODID + ".damagetype.fire_dragon_breath";
+        public static final String ICE_DRAGON_BREATH             = MODID + ".damagetype.ice_dragon_breath";
+        public static final String LIGHT_DRAGON_BREATH           = MODID + ".damagetype.light_dragon_breath";
+        public static final String LIGHTNING_DRAGON_BREATH       = MODID + ".damagetype.lightning_dragon_breath";
+        public static final String LINKED_VITALITY              = MODID + ".damagetype.linked_vitality";
+        public static final String LINKED_VITALITY_DEATH        = MODID + ".damagetype.linked_vitality_death";
+        public static final String CRUSHING                     = MODID + ".damagetype.crushing";
         //@formatter:on
 
     }
@@ -339,6 +351,8 @@ public class TrinketsRegistryNames {
     public static class ModSounds {
 
         //@formatter:off
+        public static final String ICE_BREATH                   = "ice_breath";
+        public static final String LIGHTNING_BREATH             = "lightning_breath";
         public static final String ARA_ARA                      = "ara_ara";
         public static final String UWU                          = "uwu";
         public static final String REG_ARA_ARA                  = MODID + ":" + ARA_ARA;

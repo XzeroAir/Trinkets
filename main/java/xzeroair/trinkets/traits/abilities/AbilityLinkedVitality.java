@@ -7,6 +7,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.capabilities.Capabilities;
@@ -15,6 +16,7 @@ import xzeroair.trinkets.init.TrinketsDamageSource;
 import xzeroair.trinkets.traits.abilities.interfaces.*;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityLinkedVitality;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
@@ -27,9 +29,9 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
     private static final String PARTNER_NAME_TAG = "LinkedPartnerName";
     private static final String PARTNER_HEALTH_TAG = "LinkedPartnerHealth";
     private static final String PARTNER_MAXIMUM_HEALTH_TAG = "LinkedPartnerMaximumHealth";
-    private static final double NEARBY_PARTNER_RANGE = 32D;
-    private static final int DIRECT_TRANSFER_FEEDBACK_INTERVAL = 20;
-    private static final int LINK_COOLDOWN_TICKS = 20 * 10;
+    protected static double NEARBY_PARTNER_RANGE = 32D;
+    protected static int DIRECT_TRANSFER_FEEDBACK_INTERVAL = 20;
+    protected static int LINK_COOLDOWN_TICKS = 20 * 10;
 
     protected final ConfigAbilityLinkedVitality CONFIG;
     protected UUID linkedPartnerUUID;
@@ -42,6 +44,7 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
     protected int lastDirectTransferFeedbackTick = -1;
     protected int linkCooldownTicks;
     protected boolean sharingHealing;
+    protected LivingDeathEvent pendingPartnerDeath;
 
     public AbilityLinkedVitality(ConfigAbilityLinkedVitality config) {
         super(TrinketsRegistryNames.ModAbilities.LINKED_VITALITY);
@@ -59,7 +62,8 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
         final TranslationHelper.OptionEntry nearbyDamageEntry = new TranslationHelper.OptionEntry("damagenearby", this.CONFIG.REQUIRE_NEARBY_PARTNER, "");
         final TranslationHelper.OptionEntry healthBalanceEntry = new TranslationHelper.OptionEntry("balancehealth", this.CONFIG.BALANCE_HEALTH, "");
         final TranslationHelper.OptionEntry experienceEntry = new TranslationHelper.OptionEntry("partnerxp", experiencePercentage > 0, experiencePercentage + "%");
-        return helper.formatAddVariables(key, renderID, damageShareEntry, anyDistanceDamageEntry, nearbyDamageEntry, healthBalanceEntry, experienceEntry);
+        final TranslationHelper.OptionEntry hardcoreEntry = new TranslationHelper.OptionEntry("hardcore", this.CONFIG.HARDCORE, "");
+        return helper.formatAddVariables(key, renderID, damageShareEntry, anyDistanceDamageEntry, nearbyDamageEntry, healthBalanceEntry, experienceEntry, hardcoreEntry);
     }
 
     @Override
@@ -99,6 +103,7 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
     @Override
     public void onLogout(EntityLivingBase entity) {
         final EntityLivingBase partner = this.linkedPartner;
+        this.pendingPartnerDeath = null;
         this.linkedPartner = null;
         this.syncLinkedPartnerInfo(entity);
         if (partner != null) {
@@ -112,7 +117,7 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
 
     @Override
     public float damaged(EntityLivingBase attacked, DamageSource source, float damage) {
-        if (attacked.world.isRemote || this.isLinkedVitalityDamage(source) || this.isLinkCooldownActive()) {
+        if (!EntityHelper.isServerWorld(attacked) || this.isLinkedVitalityDamage(source) || this.isLinkCooldownActive()) {
             return damage;
         }
         final EntityLivingBase partner = this.linkedPartner;
@@ -126,14 +131,10 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
         if (partnerAbility == null || partnerAbility.isLinkCooldownActive()) {
             return damage;
         }
-        float wearerSharedDamage = damage * this.getPartnerDamageShare();
-        float partnerDamage = wearerSharedDamage * this.getPartnerDamageMultiplier();
-        float wearerDamage = damage - wearerSharedDamage;
         final float safePartnerDamage = this.getSafeDamageCapacity(partner);
-        if (this.CONFIG.PROTECT_PARTNER && this.getPartnerDamageMultiplier() == 1F && partnerDamage > safePartnerDamage && attacked.getHealth() > damage - safePartnerDamage) {
-            partnerDamage = safePartnerDamage;
-            wearerDamage = damage - partnerDamage;
-        }
+        final float wearerSharedDamage = this.getSharedDamage(damage, safePartnerDamage);
+        final float partnerDamage = this.CONFIG.PROTECT_PARTNER ? Math.min(wearerSharedDamage * this.getPartnerDamageMultiplier(), safePartnerDamage) : wearerSharedDamage * this.getPartnerDamageMultiplier();
+        final float wearerDamage = damage - wearerSharedDamage;
         if (partnerDamage <= 0F || this.transferPartnerDamage(attacked, partner, partnerDamage)) {
             this.syncPartnerInfo(attacked);
             return wearerDamage;
@@ -142,8 +143,45 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
     }
 
     @Override
+    public boolean died(EntityLivingBase entity, LivingDeathEvent event, boolean cancel) {
+        if (cancel || event.isCanceled() || !EntityHelper.isServerWorld(entity) || !this.CONFIG.HARDCORE || event.getSource() == TrinketsDamageSource.linkedVitalityDeath) {
+            return cancel;
+        }
+        final EntityLivingBase partner = this.linkedPartner;
+        if (partner == null || !partner.isEntityAlive() || !this.linkedPartnerHasAbility(entity, partner) || this.CONFIG.REQUIRE_NEARBY_PARTNER && !this.isPartnerNearby(entity)) {
+            return cancel;
+        }
+        final AbilityLinkedVitality partnerAbility = this.getLinkedVitalityAbility(partner);
+        if (partnerAbility != null) {
+            // Wait for the death to finish; another death-event handler may save them.
+            partnerAbility.pendingPartnerDeath = event;
+        }
+        return cancel;
+    }
+
+    protected void checkPartnerDeath(EntityLivingBase entity) {
+        final LivingDeathEvent event = this.pendingPartnerDeath;
+        if (event == null) {
+            return;
+        }
+        final EntityLivingBase partner = event.getEntityLiving();
+        if (event.isCanceled() || !this.CONFIG.HARDCORE || partner.isEntityAlive() || !partner.getUniqueID()
+                .equals(this.linkedPartnerUUID) || !this.linkedPartnerHasAbility(entity, partner) || this.CONFIG.REQUIRE_NEARBY_PARTNER && (entity.world != partner.world || entity.getDistanceSq(partner) > NEARBY_PARTNER_RANGE * NEARBY_PARTNER_RANGE)) {
+            this.pendingPartnerDeath = null;
+            return;
+        }
+        if (!partner.isDead && partner.deathTime <= 0) {
+            return;
+        }
+        this.pendingPartnerDeath = null;
+        if (entity.isEntityAlive()) {
+            entity.attackEntityFrom(TrinketsDamageSource.linkedVitalityDeath, Float.MAX_VALUE);
+        }
+    }
+
+    @Override
     public float onHeal(EntityLivingBase entity, float healAmount) {
-        if (entity.world.isRemote || this.isLinkCooldownActive() || this.sharingHealing || !this.CONFIG.SHARE_HEALING || healAmount <= 0F) {
+        if (!EntityHelper.isServerWorld(entity) || this.isLinkCooldownActive() || this.sharingHealing || !this.CONFIG.SHARE_HEALING || healAmount <= 0F) {
             return healAmount;
         }
         final EntityLivingBase partner = this.linkedPartner;
@@ -176,15 +214,19 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
+            return;
+        }
+        this.checkPartnerDeath(entity);
+        if (!entity.isEntityAlive()) {
             return;
         }
         if (this.delayedPartnerInfoSync > 0 && --this.delayedPartnerInfoSync == 0) {
             this.setChanged(true);
         }
-        if (this.hasChanged()) {
-            this.syncLinkedPartnerInfo(entity);
-        }
+        // Heal events fire before health is applied; a changed flag can be sent and cleared
+        // with the old value. Sample the partner on each ability tick, but send only on change.
+        this.syncLinkedPartnerInfo(entity);
         if (this.linkCooldownTicks > 0) {
             this.linkCooldownTicks--;
             return;
@@ -215,6 +257,16 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
 
     protected float getPartnerDamageMultiplier() {
         return Math.max(0F, this.CONFIG.PARTNER_DAMAGE_MULTIPLIER);
+    }
+
+    protected float getSharedDamage(float damage, float safePartnerDamage) {
+        final float sharedDamage = damage * this.getPartnerDamageShare();
+        final float multiplier = this.getPartnerDamageMultiplier();
+        if (this.CONFIG.PROTECT_PARTNER && multiplier > 0F) {
+            // Damage the partner cannot safely receive stays with the original victim.
+            return Math.min(sharedDamage, safePartnerDamage / multiplier);
+        }
+        return sharedDamage;
     }
 
     protected float getPartnerHealingShare() {
@@ -249,7 +301,7 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
     }
 
     protected boolean isLinkedVitalityDamage(DamageSource source) {
-        return source == TrinketsDamageSource.linkedVitality;
+        return source == TrinketsDamageSource.linkedVitality || source == TrinketsDamageSource.linkedVitalityDeath;
     }
 
     protected float getSafeDamageCapacity(EntityLivingBase entity) {
@@ -288,7 +340,7 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
 
     protected void refreshLinkedPartner(EntityLivingBase entity) {
         this.linkedPartner = this.getLinkedPartner(entity);
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             return;
         }
         this.syncLinkedPartnerInfo(entity);
@@ -355,8 +407,16 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
         return partner.getHealth();
     }
 
+    public float getLinkedPartnerHealth() {
+        return this.linkedPartnerHealth;
+    }
+
     protected float getLinkedPartnerMaximumHealth(EntityLivingBase partner) {
         return partner.getMaxHealth();
+    }
+
+    public float getLinkedPartnerMaximumHealth() {
+        return this.linkedPartnerMaximumHealth;
     }
 
     public UUID getLinkedPartnerUUID() {
@@ -369,14 +429,6 @@ public class AbilityLinkedVitality extends Ability implements ITickableAbility, 
 
     public String getLinkedPartnerName() {
         return this.linkedPartnerName;
-    }
-
-    public float getLinkedPartnerHealth() {
-        return this.linkedPartnerHealth;
-    }
-
-    public float getLinkedPartnerMaximumHealth() {
-        return this.linkedPartnerMaximumHealth;
     }
 
     protected boolean linkedPartnerHasAbility(EntityLivingBase wearer, EntityLivingBase partner) {

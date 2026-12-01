@@ -52,7 +52,7 @@ public class ConfigAbilityMagnetic {
     @Config.Name("06. " + ConstantsConfigLang.CONFIG_FORCE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_FORCE_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_FORCE)
-    @Config.RangeDouble(min = 0.1, max = 1)
+    @Config.RangeDouble(min = 0, max = 1)
     public double FORCE = 0.1;
 
     @Config.Ignore
@@ -66,14 +66,17 @@ public class ConfigAbilityMagnetic {
     @Config.Comment(ConstantsConfigLang.CONFIG_WHITELIST_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_WHITELIST)
     public String[] WHITELIST = new String[]{
-            //@formatter:off
-            //@formatter:on
     };
 
     @Config.Name(ConstantsConfigLang.CONFIG_RANGE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RANGE_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RANGE)
     public DetectionRange RANGE = new DetectionRange();
+
+    @Config.Name("09. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
 
     public class DetectionRange {
 

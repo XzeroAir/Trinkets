@@ -4,6 +4,7 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityFrostWalker;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityIce;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 
 public class ConfigIceDragonsEye {
@@ -43,7 +44,7 @@ public class ConfigIceDragonsEye {
     @Config.Name("03. " + ConstantsConfigLang.CONFIG_DAMAGE_TYPES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
-    public String[] DAMAGE_TYPES_TO_IGNORE = {"*;isIce"};
+    public String[] DAMAGE_TYPES_TO_IGNORE = {};
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
@@ -61,6 +62,11 @@ public class ConfigIceDragonsEye {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat().setImmuneToCold();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{}, new String[]{"ddd_cold=100%"}, new String[]{});
 
     }
 

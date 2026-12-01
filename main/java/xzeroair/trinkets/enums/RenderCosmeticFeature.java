@@ -2,7 +2,6 @@ package xzeroair.trinkets.enums;
 
 public enum RenderCosmeticFeature {
 
-    //@formatter:off
     HUMAN(0),
     FAIRY(1),
     DWARF(2),
@@ -21,8 +20,6 @@ public enum RenderCosmeticFeature {
     GENERIC_HORNS_INVERTED(15),
     DRAGON_HORNS(16),
     FAELIS_TAIL(17);
-
-    //@formatter:on
 
     private final int id;
 

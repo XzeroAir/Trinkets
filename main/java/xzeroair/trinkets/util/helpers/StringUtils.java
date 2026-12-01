@@ -2,12 +2,9 @@ package xzeroair.trinkets.util.helpers;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentString;
-import xzeroair.trinkets.network.GenericChatMessage;
-import xzeroair.trinkets.network.NetworkHandler;
 import xzeroair.trinkets.util.Reference;
 
 import javax.annotation.Nullable;
@@ -67,10 +64,7 @@ public class StringUtils {
         }
     }
 
-    /*
-     * is effectively the same as getSubString, but intended for chaining a command
-     * Could be useless
-     */
+    /** Returns the text after a case-insensitive command prefix and its following space. */
     public static String getCmdSubstring(String command, String cmdRegex) {
         final Function<String, String> getRegexCmd = cmd -> {
             final String regex = convertToRegex(cmdRegex, false);
@@ -79,9 +73,7 @@ public class StringUtils {
         return getSubstring(command, getRegexCmd.apply(cmdRegex));
     }
 
-    /*
-     * Converts a String of text into a functional regex
-     */
+    /** Builds a character-by-character regex, with optional spaces/hyphens and case matching. */
     public static String convertToRegex(String regexInput, boolean caseSensitive) {
         final Function<String, String> getRegexCmd = cmd -> {
             if (!cmd.isEmpty()) {
@@ -107,10 +99,7 @@ public class StringUtils {
         return getRegexCmd.apply(regexInput);
     }
 
-    /*
-     * String is the full text Regex is to split the text after finding the first
-     * regex marker, it returns the substring after the regex
-     */
+    /** Returns text after the first regex match, provided only spaces precede it; otherwise returns empty. */
     public static String getSubstring(String string, String regex) {
         if (!regex.isEmpty()) {
             final String[] array = string.split(regex, 2);
@@ -125,10 +114,7 @@ public class StringUtils {
         }
     }
 
-    /*
-     * Returns a Custom Class, which returns the next part of a command, and the
-     * immediate previous command entry
-     */
+    /** Splits command text into the trimmed prefix before a regex match and the remaining suffix. */
     public static StringCommand getStringVariables(String string, String regex) {
         String prefix = "";
         String suffix = "";
@@ -210,7 +196,9 @@ public class StringUtils {
     public static int getIntegerFromString(String string) {
         if (string.startsWith("i=")) {
             try {
-                return Integer.parseInt(string.replaceFirst("i=", "").replaceAll("[^.\\d]", "").replaceAll("(\\..*)", ""));
+                return Integer.parseInt(string.replaceFirst("i=", "")
+                        .replaceAll("[^.\\d]", "")
+                        .replaceAll("(\\..*)", ""));
             } catch (final Exception e) {
             }
         }
@@ -220,7 +208,6 @@ public class StringUtils {
     public static float getFloat(String string) {
         if (!string.replaceAll("[^0-9.-]", "").replace(".", "").replace("-", "").isEmpty()) {
             try {
-//            return Float.parseFloat(string.replaceAll(doubleRegex, ""));
                 return Float.parseFloat(string);
             } catch (final Exception e) {
                 e.printStackTrace();
@@ -250,18 +237,11 @@ public class StringUtils {
     }
 
     public static double getAccurateDouble(double value) {
-        return getAccurateDouble(value, value);//MathHelper.getDouble(Reference.DECIMALFORMAT.format(BigDecimal.valueOf(value)), value);
+        return getAccurateDouble(value, value);
     }
 
     public static double getAccurateDouble(double value, double defaultValue) {
         return MathHelper.getDouble(Reference.DECIMALFORMAT.format(BigDecimal.valueOf(value)), defaultValue);
-    }
-
-    public static void sendMessageToPlayer(Entity entity, String msg, boolean onScreen) {
-        if ((entity instanceof EntityPlayer) && !msg.isEmpty()) {
-            // TODO Chat Message
-            NetworkHandler.sendTo(new GenericChatMessage((EntityPlayer) entity, msg, onScreen), (EntityPlayerMP) entity);
-        }
     }
 
     public static void sendStatusMessageToPlayer(Entity entity, String msg, boolean onScreen) {

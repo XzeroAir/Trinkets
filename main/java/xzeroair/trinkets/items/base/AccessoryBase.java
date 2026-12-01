@@ -3,35 +3,28 @@ package xzeroair.trinkets.items.base;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
+import net.minecraft.util.*;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.PotionEvent;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import xzeroair.trinkets.Trinkets;
-import xzeroair.trinkets.api.TrinketHelper;
-import xzeroair.trinkets.api.TrinketHelper.SlotInformation;
 import xzeroair.trinkets.api.TrinketHelper.SlotInformation.ItemHandlerType;
+import xzeroair.trinkets.api.TrinketHelper.SlotInformation;
+import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.attributes.UpdatingAttribute;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.Trinket.TrinketProperties;
@@ -50,24 +43,25 @@ import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.Utils;
 import xzeroair.trinkets.util.compat.SurvivalCompat;
-import xzeroair.trinkets.util.config.ConfigHelper;
+import xzeroair.trinkets.util.compat.ddd.DDDConfigHelper;
 import xzeroair.trinkets.util.config.ConfigHelper.AttributeEntry;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
-import xzeroair.trinkets.util.helpers.AttributeHelper;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
-import xzeroair.trinkets.util.helpers.PotionHelper;
-import xzeroair.trinkets.util.helpers.TranslationHelper;
+import xzeroair.trinkets.util.damage.DamageTypeConfigParser;
+import xzeroair.trinkets.util.helpers.*;
 import xzeroair.trinkets.util.interfaces.*;
+import xzeroair.trinkets.util.rules.AttributeRule;
+import xzeroair.trinkets.util.rules.RuleEffects;
+import xzeroair.trinkets.util.rules.RuleEntity;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 public abstract class AccessoryBase extends ItemBase implements IAccessoryInterface, ItemAbilityProvider, IAttributeProvider, IResistanceProvider, IImmunityProvider, IEffectsProvider {
 
     protected UUID uuid;
+    protected Map<EntityLivingBase, AttributeCache> attributeModifiers = new WeakHashMap<>();
 
     public AccessoryBase(String modid, String name) {
         super(modid, name);
@@ -89,7 +83,11 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
 
     @Override
     public void onAccessoryEquipped(ItemStack stack, @Nonnull EntityLivingBase entity) {
-        final boolean isClient = entity.world.isRemote;
+        final World world = entity.getEntityWorld();
+        if (world == null) {
+            return;
+        }
+        final boolean isClient = EntityHelper.isClientWorld(world);
         Capabilities.getTrinketProperties(stack, cap -> {
             if (!isClient) {
                 cap.itemEquipped(entity);
@@ -97,11 +95,18 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
                 entity.playSound(SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, .75F, 1.9f);
             }
         });
+        if (!isClient) {
+            Capabilities.getEntityProperties(entity, prop -> prop.getDamageRuleCache().invalidate());
+        }
     }
 
     @Override
     public void onAccessoryUnequipped(ItemStack stack, @Nonnull EntityLivingBase entity) {
-        final boolean isClient = entity.world.isRemote;
+        final World world = entity.getEntityWorld();
+        if (world == null) {
+            return;
+        }
+        final boolean isClient = EntityHelper.isClientWorld(world);
         Capabilities.getTrinketProperties(stack, cap -> {
             if (!isClient) {
                 cap.itemUnequipped(entity);
@@ -109,6 +114,9 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
                 entity.playSound(SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, .75F, 2f);
             }
         });
+        if (!isClient) {
+            Capabilities.getEntityProperties(entity, prop -> prop.getDamageRuleCache().invalidate());
+        }
         AttributeHelper.removeAttributesByUUID(entity, this.getUUID());
     }
 
@@ -172,17 +180,12 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
         Capabilities.getTrinketProperties(stack, cap -> cap.onUpdate(world, entity, itemSlot, isSelected));
     }
 
-    /*
-     * use the non player specific method for entities other than the player
-     */
+    // Vanilla calls this for players; other living entities use onEntityArmorTick.
     @Override
     public void onArmorTick(@Nonnull World world, @Nonnull EntityPlayer player, @Nonnull ItemStack stack) {
         Capabilities.getTrinketProperties(stack, cap -> cap.onArmorTick(world, player));
     }
 
-    /*
-     * Not Player Specific ArmorTick
-     */
     @Override
     public void onEntityArmorTick(World world, EntityLivingBase entity, ItemStack stack) {
         Capabilities.getTrinketProperties(stack, cap -> cap.onEntityArmorTick(world, entity));
@@ -217,40 +220,40 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
     @Override
     public void eventPlayerTick(ItemStack stack, EntityPlayer player) {
         this.initAttributes(this.getAttributeConfig(stack), player);
-        PotionHelper.removeAllPotionEffectsFromConfig(player, this.getEffectsToRemove(stack));
-        PotionHelper.addAllPotionEffectsFromConfig(player, true, this.getEffectsToAdd(stack));
         Capabilities.getTrinketProperties(stack, cap -> cap.onPlayerTick(cap.getItemStack(), player));
     }
 
-    @Override
-    public void eventLivingAttacked(@Nonnull ItemStack stack, @Nonnull EntityLivingBase attacked, @Nonnull LivingAttackEvent event) {
-        boolean result = DamageTypeConfigParser.parseDamageTypeConfig(0, event.getSource(), event.getAmount(), this.getPrimaryElement(stack), this.getDamageTypesToIgnoreConfig(stack)).getFirst();
-        if (result) {
-            event.setCanceled(true);
+    /** Select the active owner/element settings; null leaves DDD unchanged. */
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        return null;
+    }
+
+    /** Runs after the race hook. Values are resolved DDD damage; baseDamage is the original hit total. */
+    public void onDDDAttack(ItemStack stack, EntityLivingBase attacker, EntityLivingBase target, DamageSource source, float baseDamage, Map<String, Float> damage) {
+        ConfigDDD config = this.getDDDConfig(stack);
+        if (DDDConfigHelper.isAttackEligible(config, attacker, source)) {
+            DDDConfigHelper.applyAttack(config, baseDamage, damage);
         }
     }
 
-    @Override
-    public void eventLivingHurtAttacked(@Nonnull ItemStack stack, @Nonnull EntityLivingBase attacked, @Nonnull LivingHurtEvent event) {
-        Utils.TempCache<Boolean, Float> result = DamageTypeConfigParser.parseDamageTypeConfig(1, event.getSource(), event.getAmount(), this.getPrimaryElement(stack), this.getDamageTypesToIgnoreConfig(stack));
-        if (result.getFirst()) {
-            float dmg = event.getAmount();
-            event.setAmount(dmg * result.getSecond());
-        }
+    /** Adds signed DDD resistances and immunities to the defenses already collected for this hit. */
+    public void onDDDDefense(ItemStack stack, EntityLivingBase entity, DamageSource source, Map<String, Float> resistances, Set<String> immunities) {
+        DDDConfigHelper.applyDefense(this.getDDDConfig(stack), resistances, immunities);
     }
 
-    @Override
-    public void eventLivingDamageAttacked(ItemStack stack, EntityLivingBase attacked, LivingDamageEvent event) {
-        Utils.TempCache<Boolean, Float> result = DamageTypeConfigParser.parseDamageTypeConfig(2, event.getSource(), event.getAmount(), this.getPrimaryElement(stack), this.getDamageTypesToIgnoreConfig(stack));
-        if (result.getFirst()) {
-            float dmg = event.getAmount();
-            event.setAmount(dmg * result.getSecond());
-        }
+    /** Add-ons can return false to handle their damage rules in their own event hooks. */
+    public boolean providesSharedDamageRules(ItemStack stack) {
+        return true;
+    }
+
+    /** Supplies configured rules to the shared handler; item event hooks remain available for custom behavior. */
+    public Utils.TempCache<Boolean, Float> getConfiguredDamageRule(ItemStack stack, EntityLivingBase attacked, DamageSource source, float damage, int stage, boolean sharedNamedRules) {
+        return sharedNamedRules ? new Utils.TempCache<>(false, 1F) : DamageTypeConfigParser.parseDamageTypeConfig(stage, attacked, source, damage, this.getPrimaryElement(stack), this.getDamageTypesToIgnoreConfig(stack));
     }
 
     @Override
     public void eventPotionApplicable(ItemStack stack, EntityLivingBase entity, PotionEvent.PotionApplicableEvent event) {
-        if (PotionHelper.isPotionEffect(event.getPotionEffect(), this.getEffectsToRemove(stack))) {
+        if (PotionHelper.isPotionEffect(entity, event.getPotionEffect(), this.getEffectsToRemove(stack))) {
             event.setResult(Event.Result.DENY);
         }
     }
@@ -292,22 +295,11 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
 
         super.addInformation(stack, world, tooltips, flagIn);
         final TranslationHelper helper = TranslationHelper.INSTANCE;
-        //SharedMonsterAttributes.readAttributeModifierFromNBT(compound);
-        //		final String attribute = new TextComponentString("attribute.name.generic.maxHealth").getFormattedText();
-        //		tooltip.add("§6" + attribute);
-        // Add Attributes through the Capability, and get them from that, and then render them here, can do that instead of Adding them through the constructor
-        // Also allows for more dynamic attributes, can get the attributes list on equip or something
-        // Make sure not to accidentally leave attributes on the player
-        // User For Loops instead of Streams, create a For loop predicate getter?
+        String description = RuleEffects.description(this.getEffectsToAdd(stack));
+        if (description != null) {
+            tooltips.add(helper.getLangTranslation(description));
+        }
 
-//        String translationKey = stack.getTranslationKey();
-//        for (int i = 1; i <= 10; i++) {
-//            final int index = i;
-//            final String string = helper.getLangTranslation(translationKey + ".tooltip" + i, lang -> this.customItemInformation(stack, world, flagIn, index, lang));
-//            if (!helper.isStringEmpty(string)) {
-//                tooltip.add(string);
-//            }
-//        }
         EnumRenderLocation modifier = GuiScreen.isCtrlKeyDown() ? EnumRenderLocation.ITEM_CTRL : GuiScreen.isShiftKeyDown() ? EnumRenderLocation.ITEM_SHIFT : GuiScreen.isAltKeyDown() ? EnumRenderLocation.ITEM_ALT : (showAdvEnabled ? EnumRenderLocation.ITEM_ADVANCED : EnumRenderLocation.ALWAYS);
         Capabilities.getTrinketProperties(stack, (prop) -> {
             prop.initAbilitiesOnce(player);
@@ -315,7 +307,8 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
             for (IAbilityInterface ability : prop.getAbilitiesProvided().values()) {
                 if (ability.isAbilityEnabled()) {
                     final String abilityName = ability.getRegistryName().toString();
-                    final String holderSource = ability.getAbilityHolder() != null ? ability.getAbilityHolder().getSourceID() : "";
+                    final String holderSource = ability.getAbilityHolder() != null ? ability.getAbilityHolder()
+                            .getSourceID() : "";
                     boolean disabled = Capabilities.getEntityProperties(player, false, (entProp, bool) -> {
                         if (entProp.getAbilityHandler().hasKillOrder(itemSource, abilityName)) {
                             return true;
@@ -333,12 +326,12 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
             String[] attributeConfig = this.getAttributeConfig(stack);
             if ((attributeConfig != null) && (attributeConfig.length > 0)) {
                 List<AttributeEntry> attributes = new ArrayList<>();
-                for (String entry : attributeConfig) {
-                    AttributeEntry attributeShell = ConfigHelper.getAttributeEntry(entry);
+                RuleEntity input = new RuleEntity(player);
+                for (AttributeEntry attributeShell : AttributeRule.prepare(attributeConfig)) {
                     if ((attributeShell != null)) {
-                        final double amount = attributeShell.getAmount();
-                        if (amount != 0) {
-                            attributes.add(attributeShell);
+                        final double amount = attributeShell.getAmount(input);
+                        if (amount != 0 && Double.isFinite(amount)) {
+                            attributes.add(attributeShell.isConditional() ? new AttributeEntry(attributeShell.getAttribute(), amount, attributeShell.getOperation(), attributeShell.isSaved()) : attributeShell);
                         }
                     }
                 }
@@ -361,20 +354,17 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
                                 if (flag) {
                                     final TextComponentTranslation never = new TextComponentTranslation("attribute.modifier.equals." + operation, Reference.DECIMALFORMAT.format(d1), AttrName.getFormattedText());
                                     tooltips.add(" " + never.getFormattedText());
-                                    //I18n.translateToLocalFormatted("attribute.modifier.equals." + operation, DECIMALFORMAT.format(d1), I18n.translateToLocal("attribute.name." + name)));
                                 } else if (amount > 0.0D) {
                                     final TextComponentTranslation addition = new TextComponentTranslation("attribute.modifier.plus." + operation, Reference.DECIMALFORMAT.format(d1), AttrName.getFormattedText());
                                     addition.getStyle().setColor(TextFormatting.BLUE);
                                     String s = addition.getFormattedText();
                                     tooltips.add(" " + s);
-                                    // I18n.translateToLocalFormatted("attribute.modifier.plus." + operation, DECIMALFORMAT.format(d1), I18n.translateToLocal("attribute.name." + name)));
                                 } else if (amount < 0.0D) {
                                     d1 = d1 * -1.0D;
                                     final TextComponentTranslation subtraction = new TextComponentTranslation("attribute.modifier.take." + operation, Reference.DECIMALFORMAT.format(d1), AttrName.getFormattedText());
                                     subtraction.getStyle().setColor(TextFormatting.RED);
                                     String s = subtraction.getFormattedText();
                                     tooltips.add(" " + s);
-                                    //I18n.translateToLocalFormatted("attribute.modifier.take." + operation, DECIMALFORMAT.format(d1), I18n.translateToLocal("attribute.name." + name)));
                                 }
                             }
                         }
@@ -399,7 +389,6 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
         }
     }
 
-    // ITrinketInterface
 
     @Override
     public int getSlot(ItemStack stack) {
@@ -409,7 +398,8 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
     @Nullable
     @Override
     public String getItemHandler(ItemStack stack) {
-        return Capabilities.getTrinketProperties(stack, ItemHandlerType.NONE.getName(), (prop, slot) -> prop.getSlotInfo().getHandler());
+        return Capabilities.getTrinketProperties(stack, ItemHandlerType.NONE.getName(), (prop, slot) -> prop.getSlotInfo()
+                .getHandler());
     }
 
     @Override
@@ -471,54 +461,66 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
 
     @Override
     public void initAttributes(String[] attributeConfig, EntityLivingBase entity) {
-        if (attributeConfig != null && !entity.world.isRemote) {
-            for (String entry : attributeConfig) {
-                AttributeEntry attributeShell = ConfigHelper.getAttributeEntry(entry);
-                if ((attributeShell != null) && (this.getUUID() != null)) {
-                    final String name = attributeShell.getAttribute();
-                    double amount = attributeShell.getAmount();
-                    final int operation = attributeShell.getOperation();
-                    final boolean isSaved = attributeShell.isSaved();
-                    if (!(this instanceof TrinketRaceBase)) {
-                        UpdatingAttribute attribute = new UpdatingAttribute(this.getTranslationKey() + "." + name, this.uuid, name).setAmount(amount).setOperation(operation).setSavedInNBT(isSaved);
-                        if (name.equalsIgnoreCase(Reference.MINECRAFT_FORGE_ATTRIBUTE_SWIM_SPEED)) {
-                            boolean skip = false;
-                            if (!TrinketsConfig.SERVER.MISC.DEPTH_STACKS) {
-                                if ((EnchantmentHelper.getDepthStriderModifier(entity) > 0)) {
-                                    skip = true;
-                                }
-                            }
-                            try {
-                                if (Trinkets.MOD_COMPAT.SoManyEnchantments && !TrinketsConfig.SERVER.MISC.STRIDER_STACKS) {
-                                    Enchantment e = Enchantment.getEnchantmentByLocation("somanyenchantments:underwaterstrider");
-                                    boolean hasUnderwaterStrider = ((e != null) && (EnchantmentHelper.getMaxEnchantmentLevel(e, entity) > 0));
-                                    if (hasUnderwaterStrider) {
-                                        skip = true;
-                                    }
-                                }
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                            }
-                            if ((entity instanceof EntityPlayer) && ((EntityPlayer) entity).capabilities.isFlying) {
-                                skip = true;
-                            }
-                            if (skip) {
-                                attribute.removeModifier(entity);
-                                continue;
-                            }
-                        }
-                        attribute.addModifier(entity, amount, operation);
-                    }
+        if (!EntityHelper.isServerWorld(entity) || this instanceof TrinketRaceBase || this.getUUID() == null) {
+            return;
+        }
+        List<AttributeEntry> entries = AttributeRule.prepare(attributeConfig);
+        AttributeCache cache = this.attributeModifiers.get(entity);
+        int version = TrinketsConfig.getConfigVersion();
+        boolean rebuild = cache == null || cache.version != version || cache.definitions != entries;
+        if (rebuild) {
+            cache = new AttributeCache();
+            cache.version = version;
+            cache.definitions = entries;
+            for (AttributeEntry entry : entries) {
+                cache.attributes.add(new UpdatingAttribute(this.getTranslationKey() + "." + entry.getAttribute(), this.uuid, entry.getAttribute()).setRule(entry));
+            }
+            this.attributeModifiers.put(entity, cache);
+        }
+        RuleEntity input = new RuleEntity(entity);
+        Map<String, UpdatingAttribute> selected = new LinkedHashMap<>();
+        for (UpdatingAttribute attribute : cache.attributes) {
+            if (Double.isFinite(attribute.getAmount(input))) {
+                // One item UUID per attribute: the last matching definition wins.
+                selected.put(attribute.attribute, attribute);
+            }
+        }
+        Set<String> active = selected.keySet();
+        for (UpdatingAttribute attribute : cache.attributes) {
+            if (!active.contains(attribute.attribute)) {
+                attribute.removeModifier(entity);
+            }
+        }
+        for (UpdatingAttribute attribute : selected.values()) {
+            String name = attribute.attribute;
+            double scale = 1D;
+            if (name.equalsIgnoreCase(Reference.MINECRAFT_FORGE_ATTRIBUTE_SWIM_SPEED)) {
+                if ((entity instanceof EntityPlayer) && ((EntityPlayer) entity).capabilities.isFlying) {
+                    attribute.removeModifier(entity);
+                    continue;
+                }
+                scale = SwimmingMotionHelper.getSwimmingScale(entity, attribute, attribute.getAmount(input));
+            }
+            attribute.addModifier(entity, input, scale, true);
+        }
+        if (rebuild) {
+            // Inspect only this owner's UUID after definitions change, never on unchanged ticks.
+            for (IAttributeInstance attribute : entity.getAttributeMap().getAllAttributes()) {
+                String name = attribute.getAttribute().getName();
+                if (attribute.getModifier(this.uuid) != null && !active.contains(name)) {
+                    new UpdatingAttribute(this.getTranslationKey() + "." + name, this.uuid, name).removeModifier(entity);
                 }
             }
         }
     }
 
-    //
+    protected static class AttributeCache {
 
-    /*
-     * Don't Edit Below this
-     */
+        protected int version;
+        protected List<AttributeEntry> definitions;
+        protected List<UpdatingAttribute> attributes = new ArrayList<>();
+    }
+
 
     @Override
     public String getTranslationKey() {
@@ -527,10 +529,12 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
 
     @Override
     public String getTranslationKey(@Nonnull ItemStack stack) {
-        // Name + Item Damage equals the Lang File Name
         final Element element = this.getPrimaryElement(stack);
         if (element != Elements.NEUTRAL) {
-            if (stack.getItem() instanceof TrinketDragonsEye || (stack.getItem() instanceof TrinketRaceBase && stack.getItem().getRegistryName().toString().compareTo("xat:dragon_ring") == 0)) {
+            if (stack.getItem() instanceof TrinketDragonsEye || (stack.getItem() instanceof TrinketRaceBase && stack.getItem()
+                    .getRegistryName()
+                    .toString()
+                    .compareTo("xat:dragon_ring") == 0)) {
                 return this.getTranslationKey() + "." + element.getName().toLowerCase();
             }
         }
@@ -539,7 +543,6 @@ public abstract class AccessoryBase extends ItemBase implements IAccessoryInterf
 
     @Override
     public EnumRarity getRarity(@Nonnull ItemStack stack) {
-        //		return super.getRarity(stack);
         return EnumRarity.RARE;
     }
 }

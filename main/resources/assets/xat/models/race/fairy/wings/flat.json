@@ -1,0 +1,44 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "wing": "xat:races/fairy/fairy_wings_model",
+    "particle": "xat:races/fairy/fairy_wings_model"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        -16,
+        0
+      ],
+      "to": [
+        16,
+        0,
+        0
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            0,
+            0,
+            10.5
+          ],
+          "texture": "#wing",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            9,
+            10.5
+          ],
+          "texture": "#wing",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

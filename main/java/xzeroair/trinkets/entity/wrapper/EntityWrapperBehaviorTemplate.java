@@ -27,6 +27,9 @@ public interface EntityWrapperBehaviorTemplate {
     default void killedEntity(EntitySummonWrapper wrapper, EntityLivingBase target) {
     }
 
+    default void attackedEntity(EntitySummonWrapper wrapper, EntityLivingBase target) {
+    }
+
     default void tick(EntitySummonWrapper wrapper, EntityLivingBase summoner) {
     }
 

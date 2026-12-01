@@ -1,87 +1,81 @@
 package xzeroair.trinkets.util.registry;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
-
+import com.google.common.collect.Maps;
 import org.apache.commons.lang3.Validate;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import com.google.common.collect.Maps;
-
 import javax.annotation.Nullable;
+import java.util.*;
 
 public class TrinketRegistrySimple<K, V> implements ITrinketRegistry<K, V> {
-	private static final Logger LOGGER = LogManager.getLogger();
-	/** Objects registered on this registry. */
-	protected final Map<K, V> registryObjects = this.createUnderlyingMap();
-	private Object[] values;
 
-	/**
-	 * Creates the Map we will use to map keys to their registered values.
-	 */
-	protected Map<K, V> createUnderlyingMap() {
-		return Maps.<K, V>newHashMap();
-	}
+    private static final Logger LOGGER = LogManager.getLogger();
+    /** Objects registered on this registry. */
+    protected final Map<K, V> registryObjects = this.createUnderlyingMap();
+    private Object[] values;
 
-	@Override
-	@Nullable
-	public V getObject(@Nullable K name) {
-		return this.registryObjects.get(name);
-	}
+    /**
+     * Creates the Map we will use to map keys to their registered values.
+     */
+    protected Map<K, V> createUnderlyingMap() {
+        return Maps.<K, V>newHashMap();
+    }
 
-	/**
-	 * Register an object on this registry.
-	 */
-	@Override
-	public void putObject(K key, V value) {
-		Validate.notNull(key);
-		Validate.notNull(value);
-		this.values = null;
+    @Override
+    @Nullable
+    public V getObject(@Nullable K name) {
+        return this.registryObjects.get(name);
+    }
 
-		if (this.registryObjects.containsKey(key)) {
-			LOGGER.debug("Adding duplicate key '{}' to registry", key);
-		}
+    /**
+     * Register an object on this registry.
+     */
+    @Override
+    public void putObject(K key, V value) {
+        Validate.notNull(key);
+        Validate.notNull(value);
+        this.values = null;
 
-		this.registryObjects.put(key, value);
-	}
+        if (this.registryObjects.containsKey(key)) {
+            LOGGER.debug("Adding duplicate key '{}' to registry", key);
+        }
 
-	/**
-	 * Gets all the keys recognized by this registry.
-	 */
-	@Override
-	public Set<K> getKeys() {
-		return Collections.<K>unmodifiableSet(this.registryObjects.keySet());
-	}
+        this.registryObjects.put(key, value);
+    }
 
-	@Nullable
-	public V getRandomObject(Random random) {
-		if (this.values == null) {
-			Collection<?> collection = this.registryObjects.values();
+    /**
+     * Gets all the keys recognized by this registry.
+     */
+    @Override
+    public Set<K> getKeys() {
+        return Collections.<K>unmodifiableSet(this.registryObjects.keySet());
+    }
 
-			if (collection.isEmpty()) {
-				return null;
-			}
+    @Nullable
+    public V getRandomObject(Random random) {
+        if (this.values == null) {
+            Collection<?> collection = this.registryObjects.values();
 
-			this.values = collection.toArray(new Object[collection.size()]);
-		}
+            if (collection.isEmpty()) {
+                return null;
+            }
 
-		return (V) this.values[random.nextInt(this.values.length)];
-	}
+            this.values = collection.toArray(new Object[collection.size()]);
+        }
 
-	/**
-	 * Does this registry contain an entry for the given key?
-	 */
-	public boolean containsKey(K key) {
-		return this.registryObjects.containsKey(key);
-	}
+        return (V) this.values[random.nextInt(this.values.length)];
+    }
 
-	@Override
-	public Iterator<V> iterator() {
-		return this.registryObjects.values().iterator();
-	}
+    /**
+     * Does this registry contain an entry for the given key?
+     */
+    public boolean containsKey(K key) {
+        return this.registryObjects.containsKey(key);
+    }
+
+    @Override
+    public Iterator<V> iterator() {
+        return this.registryObjects.values().iterator();
+    }
 }

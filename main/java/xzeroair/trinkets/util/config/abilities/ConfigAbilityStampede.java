@@ -51,5 +51,10 @@ public class ConfigAbilityStampede {
     @Config.RangeDouble(min = 2.0D)
     public double VELOCITY_MAX;
 
+    @Config.Name("06. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
+
 
 }

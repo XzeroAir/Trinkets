@@ -1,5 +1,6 @@
 package xzeroair.trinkets.util.config;
 
+import com.google.gson.JsonObject;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
@@ -11,38 +12,81 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentTranslation;
 import xzeroair.trinkets.Trinkets;
-import xzeroair.trinkets.util.Reference;
+import xzeroair.trinkets.races.EntityRace;
+import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.compat.OreDictionaryCompat;
-import xzeroair.trinkets.util.helpers.ColorHelper;
-import xzeroair.trinkets.util.helpers.StringUtils;
+import xzeroair.trinkets.util.damage.DamageEquipment;
+import xzeroair.trinkets.util.damage.DamageModifierPool;
+import xzeroair.trinkets.util.damage.DamageTypeConfigParser;
+import xzeroair.trinkets.util.helpers.*;
+import xzeroair.trinkets.util.rules.AttributeRule;
+import xzeroair.trinkets.util.rules.RaceAttributeRules;
+import xzeroair.trinkets.util.rules.RuleEffects;
+import xzeroair.trinkets.util.rules.RuleJson;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.*;
 import java.util.Map.Entry;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 public class ConfigHelper {
 
+    /** Resolve an exact MP amount or a percentage of maximum MP; invalid costs remain unusable. */
+    public static float resolveManaCost(String value, float maximum) {
+        if (value == null || !Float.isFinite(maximum) || maximum < 0F) {
+            return Float.NaN;
+        }
+        String text = value.trim();
+        boolean percent = text.endsWith("%");
+        if (percent) {
+            text = text.substring(0, text.length() - 1).trim();
+        }
+        try {
+            double amount = Double.parseDouble(text);
+            double cost = percent ? amount / 100D * maximum : amount;
+            return Double.isFinite(amount) && amount >= 0D && Double.isFinite(cost) && cost <= Float.MAX_VALUE ? (float) cost : Float.NaN;
+        } catch (NumberFormatException e) {
+            return Float.NaN;
+        }
+    }
+
+    public static boolean isElementSelectable(EntityRace race, Element element, String[] blacklist) {
+        if (race == null || element == null || blacklist == null) {
+            return false;
+        }
+        for (String entry : blacklist) {
+            if (entry == null) {
+                continue;
+            }
+            String[] parts = entry.trim().split(";", -1);
+            if (parts.length != 2 || !parts[0].trim().regionMatches(true, 0, "Race=", 0, 5) || !parts[1].trim()
+                    .regionMatches(true, 0, "Ele=", 0, 4)) {
+                continue;
+            }
+            String raceName = parts[0].trim().substring(5).trim();
+            String elementName = parts[1].trim().substring(4).trim();
+            boolean matchesRace = raceName.equals("*") || raceName.equalsIgnoreCase(race.getName()) || raceName.equalsIgnoreCase(race.getRegistryName()
+                    .toString());
+            boolean matchesElement = elementName.equals("*") || elementName.equalsIgnoreCase(element.getName()) || elementName.equalsIgnoreCase(element.getRegistryName()
+                    .toString());
+            if (matchesRace && matchesElement) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static final String nameRegex = "([a-zA-Z0-9_*]{1,})";
     private static final String itemIDRegex = "(" + nameRegex + ":" + nameRegex + ")";
-    private static final String materialRegex = "(material" + nameRegex + ")";
-    private static final String metaRegex = "(([0-9]*)|([*]))";
-    private static final String metaRegexOptional = "(;" + metaRegex + ")?";
-    private static final String doubleRegex = "(([-])?([0-9]{1,})([.][0-9]{1,})?)";
-    private static final String doubleRegexOptional = "(;" + doubleRegex + ")?";
-    private static final String optionalWordRegex = "(;[a-zA-Z]*)?";
 
-    public static String cleanConfigEntry(final String config) {
-        if (!config.isEmpty()) {
-            final String configEntry = config.replaceAll("([\\[\\]\\|,;] ?)|(  )", " ").trim().replace(" ", ";");
-            return configEntry;
-        }
-        return config;
-    }
+    // Patterns hold the fixed rules; each call creates its own matcher for the input.
+    private static final Pattern itemIDPattern = Pattern.compile(itemIDRegex);
 
     private static final HashMap<String, ConfigHelper.AttributeEntry> attributeCacheMap = new HashMap<>();
     private static final AttributeEntry NULL_ENTRY = new AttributeEntry("null", 0, 0, false);
@@ -52,75 +96,29 @@ public class ConfigHelper {
     }
 
     public static void refreshAttributeCacheMap() {
-        attributeCacheMap.clear();
+        if (!attributeCacheMap.isEmpty()) {
+            attributeCacheMap.clear();
+        }
+        AttributeRule.clearCache();
+        RaceAttributeRules.clearCache();
+        DamageModifierPool.revision++;
     }
 
+    @Nullable
     public static ConfigHelper.AttributeEntry getAttributeEntry(String string) {
-        ConfigHelper.AttributeEntry temp = ConfigHelper.getAttributeCacheMap().computeIfAbsent(string, ConfigHelper::getAttributeEntryOld);
-        return temp == NULL_ENTRY ? null : temp;
-    }
-
-    public static AttributeEntry getAttributeEntryOld(String string) {
-        String configEntry = cleanConfigEntry(string.replaceFirst("[nN][aA][mM][eE][:]", "").replaceFirst("[aA][mM][oO][uU][nN][tT][:]", "").replaceFirst("[oO][pP][eE][rR][aA][tT][iI][oO][nN][:]", ""));
-        String[] vars = configEntry.split(";");
-        String arg1 = StringUtils.getStringFromArray(vars, 0); // Attribute Name
-        String arg2 = StringUtils.getStringFromArray(vars, 1); // Amount
-        String arg3 = StringUtils.getStringFromArray(vars, 2); // Operation
-        String arg4 = StringUtils.getStringFromArray(vars, 3); // Saved
-
-        String attributeRegex = "([a-zA-Z0-9_.]*)";
-        String amountRegex = doubleRegex;
-        String opRegex = "([0-2])";
-        String boolRegex = "(true)|(false)";
-        String attribute = "";
-        double amount = 0;
-        int op = 0;
-        boolean saved = false;
-        boolean isAttribute = false;
-        if (!arg1.isEmpty()) {
-            if (arg1.matches(attributeRegex)) {
-                attribute = normalizeAttributeName(arg1);
-                if (!arg2.isEmpty() && arg2.matches(amountRegex)) {
+        if (string == null || string.trim().isEmpty()) {
+            return null;
+        }
+        ConfigHelper.AttributeEntry temp = ConfigHelper.getAttributeCacheMap()
+                .computeIfAbsent(string, text -> {
                     try {
-                        amount = Double.parseDouble(arg2.replace("+", ""));
-                        isAttribute = true;
-                    } catch (Exception e) {
-                        e.printStackTrace();
+                        return new AttributeRule(RuleJson.read(text));
+                    } catch (IllegalArgumentException exception) {
+                        Trinkets.LOGGER.warn("Invalid JSON attribute: {}", exception.getMessage());
+                        return NULL_ENTRY;
                     }
-                    if (!arg3.isEmpty() && arg3.matches(opRegex)) {
-                        try {
-                            op = Integer.parseInt(arg3);
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-                    }
-                    if (!arg4.isEmpty() && arg4.toLowerCase().matches(boolRegex)) {
-                        if (arg4.equalsIgnoreCase("true")) {
-                            saved = true;
-                        }
-                    }
-                }
-            }
-        }
-        return isAttribute && !attribute.isEmpty() && (amount != 0.0) ? new ConfigHelper.AttributeEntry(attribute, amount, op, saved) : NULL_ENTRY;
-    }
-
-    private static String normalizeAttributeName(String attribute) {
-        if (attribute == null) {
-            return "";
-        }
-        switch (attribute) {
-            case "magic.regen.cooldown":
-                return Reference.MODID + ".entityMagic.regen.cooldown";
-            case "magic.regen":
-                return Reference.MODID + ".entityMagic.regen";
-            case "magic.maxMana":
-                return Reference.MODID + ".entityMagic.maxMana";
-            case "magic.affinity":
-                return Reference.MODID + ".entityMagic.affinity";
-            default:
-                return attribute;
-        }
+                });
+        return temp == NULL_ENTRY ? null : temp;
     }
 
     private static <T> T continueCommand(String string, Function<String, T> func) {
@@ -133,31 +131,60 @@ public class ConfigHelper {
 
     public static class TrinketConfigStorage {
 
-        public static TreeMap<String, MPRecoveryItem> MagicRecoveryItems = new TreeMap();
-        public static TreeMap<String, MPRecoveryItem> WildcardMagicRecoveryItems = new TreeMap();
-        public static LinkedHashMap<String, ConfigEquipmentObject> ArmorWeightValues = new LinkedHashMap();
-        public static LinkedHashMap<String, ConfigEquipmentObject> BareHandedItems = new LinkedHashMap();
-        public static LinkedHashMap<String, ConfigEquipmentObject> BowWeights = new LinkedHashMap();
+        public static TreeMap<String, MPRecoveryItem> MagicRecoveryItems = new TreeMap<>();
+        public static TreeMap<String, MPRecoveryItem> WildcardMagicRecoveryItems = new TreeMap<>();
+        public static LinkedHashMap<String, ConfigEquipmentObject> ArmorWeightValues = new LinkedHashMap<>();
+        public static LinkedHashMap<String, ConfigEquipmentObject> BareHandedItems = new LinkedHashMap<>();
+        public static LinkedHashMap<String, ConfigEquipmentObject> BowWeights = new LinkedHashMap<>();
 
-        public static void init() {
+        private static final Map<String[], Set<String>> repelWhitelist = new IdentityHashMap<>();
+
+        public static synchronized Set<String> getRepelWhitelist(String[] whitelist) {
+            Set<String> entries = repelWhitelist.get(whitelist);
+            if (entries == null) {
+                entries = new HashSet<>();
+                for (String value : whitelist) {
+                    ConfigObject entry = new ConfigObject(value);
+                    if (entry.getObjectType() == EntryType.ENTITY) {
+                        entries.add(entry.getObjectRegistryName());
+                    }
+                }
+                entries = Collections.unmodifiableSet(entries);
+                repelWhitelist.put(whitelist, entries);
+            }
+            return entries;
+        }
+
+        public static synchronized void init() {
+            // Forge may replace the list or update its contents during config sync.
+            if (!repelWhitelist.isEmpty()) {
+                repelWhitelist.clear();
+            }
+            DamageEquipment.init();
+            DamageTypeConfigParser.refreshClassification();
+            RuleEffects.refresh();
             initRecoveryItems();
             initBareHandedEquipment();
             initEquipmentWeight();
             initBowWeights();
         }
 
+        @Nullable
         public static ConfigEquipmentObject getEquipmentEntry(String... strings) {
             return getEquipmentEntry((Predicate<ConfigEquipmentObject>) null, strings);
         }
 
-        public static ConfigEquipmentObject getEquipmentEntry(Predicate<ConfigEquipmentObject> predicate, String... strings) {
+        @Nullable
+        public static ConfigEquipmentObject getEquipmentEntry(@Nullable Predicate<ConfigEquipmentObject> predicate, String... strings) {
             return getListEntry(ArmorWeightValues, predicate, strings);
         }
 
+        @Nullable
         public static ConfigEquipmentObject getEquipmentEntry(BiPredicate<String, ConfigEquipmentObject> predicate, String... strings) {
             return getListEntry(ArmorWeightValues, predicate, strings);
         }
 
+        @Nullable
         public static <v, s> v getListEntry(Map<s, v> map, BiPredicate<s, v> predicate, s... keys) {
             for (s s : keys) {
                 v e = map.get(s);
@@ -181,7 +208,8 @@ public class ConfigHelper {
             return null;
         }
 
-        public static <v, s> v getListEntry(Map<s, v> map, Predicate<v> predicate, s... keys) {
+        @Nullable
+        public static <v, s> v getListEntry(Map<s, v> map, @Nullable Predicate<v> predicate, s... keys) {
             for (s s : keys) {
                 v e = map.get(s);
                 if (e != null) {
@@ -223,7 +251,7 @@ public class ConfigHelper {
             if (!ArmorWeightValues.isEmpty()) {
                 ArmorWeightValues.clear();
             }
-            final String[] list = TrinketsConfig.SERVER.RACES.FAELIS.HEAVY_ARMOR;
+            final String[] list = TrinketsConfig.SERVER.RACES.FAELIS.EQUIPMENT_WEIGHT.EQUIPMENT;
             for (String entry : list) {
                 ConfigEquipmentObject config = new ConfigEquipmentObject(entry);
                 if (!config.isEmpty()) {
@@ -242,27 +270,20 @@ public class ConfigHelper {
             for (String entry : weightValues) {
                 ConfigEquipmentObject bowWeightObject = new ConfigEquipmentObject(entry);
                 if (!bowWeightObject.isEmpty()) {
-                    boolean blacklistedBow = false;
-                    final String[] blacklist = TrinketsConfig.SERVER.RACES.ELF.ABILITIES.SKILLED_ARCHER.BOW_BLACKLIST;
-                    for (final String s : blacklist) {
-                        ConfigHelper.ConfigObject object = new ConfigHelper.ConfigObject(s);
-                        if (object.doesConfigObjectMatch(bowWeightObject)) {
-                            blacklistedBow = true;
-                            break;
-                        }
-                    }
-                    if (!blacklistedBow) {
-                        String equipSlot = bowWeightObject.getEquipmentSlot();
-                        String toolType = bowWeightObject.getEquipmentType();
-                        BowWeights.put(bowWeightObject.getObjectRegistryName() + (equipSlot.isEmpty() ? "" : ":" + equipSlot) + (toolType.isEmpty() ? "" : ":" + toolType), bowWeightObject);
-                    }
+                    String equipSlot = bowWeightObject.getEquipmentSlot();
+                    String toolType = bowWeightObject.getEquipmentType();
+                    BowWeights.put(bowWeightObject.getObjectRegistryName() + (equipSlot.isEmpty() ? "" : ":" + equipSlot) + (toolType.isEmpty() ? "" : ":" + toolType), bowWeightObject);
                 }
             }
         }
 
         public static void initRecoveryItems() {
-            MagicRecoveryItems.clear();
-            WildcardMagicRecoveryItems.clear();
+            if (!MagicRecoveryItems.isEmpty()) {
+                MagicRecoveryItems.clear();
+            }
+            if (!WildcardMagicRecoveryItems.isEmpty()) {
+                WildcardMagicRecoveryItems.clear();
+            }
             final String[] recovery = TrinketsConfig.SERVER.MAGIC.recovery;
             for (String entry : recovery) {
                 final MPRecoveryItem recoveryItem = new MPRecoveryItem(entry);
@@ -287,6 +308,7 @@ public class ConfigHelper {
             }
         }
 
+        @Nullable
         public static MPRecoveryItem getRecoveryItem(ItemStack stack) {
             if ((stack == null) || stack.isEmpty()) {
                 return null;
@@ -309,8 +331,7 @@ public class ConfigHelper {
 
     }
 
-
-    /// CONFIG OBJECTS
+    // Config entry parsing
 
     public static class ConfigTreasureObject extends ConfigObject {
 
@@ -321,6 +342,55 @@ public class ConfigHelper {
             super(configEntry);
             this.color = 16766720;
             this.initValues(this.getObjectArgs());
+        }
+
+        @Override
+        protected void generateConfigObject(String entry) {
+            if (entry == null || entry.trim().isEmpty()) {
+                return;
+            }
+            try {
+                JsonObject root = RuleJson.read(entry);
+                RuleJson.fields(root, "block", "entity", "ore", "material", "metadata", "color");
+                int selectors = 0;
+                for (String key : new String[]{
+                        "block",
+                        "entity",
+                        "ore",
+                        "material"
+                })
+                    if (root.has(key)) {
+                        selectors++;
+                    }
+                if (selectors != 1) {
+                    throw new IllegalArgumentException("Treasure requires exactly one of block, entity, ore or material");
+                }
+                String color = root.has("color") ? root.get("color").isJsonPrimitive() && root.get("color")
+                        .getAsJsonPrimitive()
+                        .isNumber()
+                                                   ? Integer.toString(RuleJson.integer(root.get("color"), "color", 0)) : RuleJson.string(root.get("color"), "color") : "16766720";
+                ColorHelper.getColorFromString(color);
+                if (root.has("block")) {
+                    this.configureJsonItem(root, "block");
+                } else {
+                    if (root.has("metadata")) {
+                        throw new IllegalArgumentException("metadata requires block");
+                    }
+                    if (root.has("entity")) {
+                        this.configureEntityEntry(RuleJson.registry(root.get("entity"), "entity"));
+                    } else if (root.has("ore")) {
+                        this.configureOreDictEntry(RuleJson.string(root.get("ore"), "ore"));
+                    } else {
+                        this.configureMaterialEntry(RuleJson.string(root.get("material"), "material")
+                                .toLowerCase(Locale.ROOT));
+                    }
+                }
+                this.objectArgs = new String[]{color};
+            } catch (IllegalArgumentException e) {
+                this.modID = "minecraft";
+                this.objectID = "air";
+                Trinkets.LOGGER.error("Invalid treasure entry {}: {}", entry, e.getMessage());
+            }
         }
 
         private void initValues(String[] args) {
@@ -351,7 +421,8 @@ public class ConfigHelper {
             try {
                 String target = treasure.getObjectRegistryName();
                 if (treasure.getObjectType() == EntryType.OREDICTIONARY) {
-                    return target.replaceFirst("oreDict:", "").replaceAll("(([ ]?[oO][rR][eE])|([\\[\\]])|([tT][iI][lL][eE][\\.]))", "");
+                    return target.replaceFirst("oreDict:", "")
+                            .replaceAll("(([ ]?[oO][rR][eE])|([\\[\\]])|([tT][iI][lL][eE][\\.]))", "");
                 } else if (treasure.getObjectType() == EntryType.ENTITY) {
                     try {
                         ResourceLocation t = new ResourceLocation(target);
@@ -425,6 +496,28 @@ public class ConfigHelper {
             this.initValues(this.getObjectArgs());
         }
 
+        @Override
+        protected void generateConfigObject(String entry) {
+            if (entry == null || entry.trim().isEmpty()) {
+                return;
+            }
+            try {
+                JsonObject root = RuleJson.read(entry);
+                RuleJson.fields(root, "item", "metadata", "amount", "percent");
+                double amount = RuleJson.signed(root.get("amount"), "amount");
+                if (Math.abs(amount) > Float.MAX_VALUE) {
+                    throw new IllegalArgumentException("amount exceeds finite mana range");
+                }
+                boolean percent = root.has("percent") && RuleJson.bool(root.get("percent"), "percent");
+                this.configureJsonItem(root, "item");
+                this.objectArgs = new String[]{Double.toString(amount) + (percent ? "%" : "")};
+            } catch (IllegalArgumentException e) {
+                this.modID = "minecraft";
+                this.objectID = "air";
+                Trinkets.LOGGER.error("Invalid mana recovery entry {}: {}", entry, e.getMessage());
+            }
+        }
+
         private void initValues(String[] args) {
             String Amount = StringUtils.getStringFromArray(args, 0);
             if (!Amount.isEmpty()) {
@@ -479,72 +572,55 @@ public class ConfigHelper {
         protected void generateConfigObject(String configEntry) {
             this.slotType = "";
             this.equipmentType = "";
-            configEntry.replaceAll("([\\[\\]\\|,;] ?)", ";").trim();
-            final String[] checkArgs = configEntry.split(";", 2);
-            final String entry = StringUtils.getStringFromArray(checkArgs, 0);
-            if (!entry.isEmpty()) {
-                final String configArgs = StringUtils.getStringFromArray(checkArgs, 1);
-                if (entry.matches(itemIDRegex)) {
-                    this.configureNormalEntry(entry, configArgs);
+            if (configEntry == null || configEntry.trim().isEmpty()) {
+                return;
+            }
+            try {
+                JsonObject root = RuleJson.read(configEntry);
+                RuleJson.fields(root, "item", "material", "metadata", "slot", "equipmentType", "weight");
+                if (root.has("item") == root.has("material")) {
+                    throw new IllegalArgumentException("Equipment weight requires item or material");
+                }
+                double weight = RuleJson.signed(root.get("weight"), "weight");
+                if (root.has("item")) {
+                    this.configureJsonItem(root, "item");
                 } else {
-                    this.configureMaterialEntry(entry.toLowerCase(), configArgs);
+                    if (root.has("metadata")) {
+                        throw new IllegalArgumentException("metadata requires item");
+                    }
+                    super.configureMaterialEntry(RuleJson.string(root.get("material"), "material")
+                            .toLowerCase(Locale.ROOT));
                 }
+                if (root.has("slot") && !this.addEquipmentSlot(RuleJson.string(root.get("slot"), "slot"))) {
+                    throw new IllegalArgumentException("Invalid equipment slot");
+                }
+                if (root.has("equipmentType") && !this.addArmType(RuleJson.string(root.get("equipmentType"), "equipmentType"))) {
+                    throw new IllegalArgumentException("Invalid equipment type");
+                }
+                this.equipmentWeight = weight;
+            } catch (IllegalArgumentException e) {
+                this.modID = "minecraft";
+                this.objectID = "air";
+                Trinkets.LOGGER.error("Invalid equipment weight entry {}: {}", configEntry, e.getMessage());
             }
         }
 
         @Override
-        public boolean doesItemMatchEntry(ItemStack stack) {
-            boolean matches = super.doesItemMatchEntry(stack);
-            if (matches) {
-                final Item item = stack.getItem();
-                String t = this.getEquipmentType();
-                String s = this.getEquipmentSlot();
-                final String itemType = getItemType(stack).toLowerCase();
-                boolean typeMatch = t.isEmpty() || (t.equals("tool") ? (item instanceof ItemTool) || !isValidTools(itemType).isEmpty() : t.equals("armor") ? (item instanceof ItemArmor) || !isValidArmor(itemType).isEmpty() : t.equals(itemType));
-                boolean slotMatch = s.isEmpty() || isValidArmor(itemType).isEmpty();
-                final String regName = item.getRegistryName().toString();
-                boolean regMatch = this.getObjectRegistryName().contentEquals(regName);
-                if (regMatch && typeMatch && slotMatch) {
-                    return true;
-                }
-                return typeMatch && slotMatch;
+        public boolean doesItemMatchEntry(@Nonnull ItemStack stack) {
+            if (!super.doesItemMatchEntry(stack)) {
+                return false;
             }
-            return matches;
+            String equipmentType = this.getEquipmentType();
+            String itemType = getItemType(stack).toLowerCase(Locale.ROOT);
+            // The race handler matches the actual slot; the stack alone has no equipped slot.
+            return equipmentType.isEmpty() || (equipmentType.equals("tool")
+                                               ? stack.getItem() instanceof ItemTool || !isValidTools(itemType).isEmpty()
+                                               : equipmentType.equals(itemType));
         }
 
         @Override
-        protected boolean doesMaterialMatch(ItemStack stack) {
+        protected boolean doesMaterialMatch(@Nonnull ItemStack stack) {
             return super.doesMaterialMatch(stack);
-        }
-
-        @Override
-        protected void configureNormalEntry(String entry, String configArgs) {
-            super.configureNormalEntry(entry, configArgs);
-            int index = 0;
-            if (!this.addEquipmentWeight(StringUtils.getStringFromArray(this.getObjectArgs(), index))) {
-                if (this.addEquipmentSlot(StringUtils.getStringFromArray(this.getObjectArgs(), index))) {
-                    index += 1;
-                }
-                if (this.addArmType(StringUtils.getStringFromArray(this.getObjectArgs(), index))) {
-                    index += 1;
-                }
-                this.addEquipmentWeight(StringUtils.getStringFromArray(this.getObjectArgs(), index));
-            }
-        }
-
-        @Override
-        protected void configureMaterialEntry(String entry, String configArgs) {
-            super.configureMaterialEntry(entry, configArgs);
-            int index = 0;
-            if (!this.addEquipmentWeight(StringUtils.getStringFromArray(this.getObjectArgs(), index))) {
-                if (this.addEquipmentSlot(StringUtils.getStringFromArray(this.getObjectArgs(), index))) {
-                    index += 1;
-                }
-                if (this.addArmType(StringUtils.getStringFromArray(this.getObjectArgs(), index))) {
-                    index += 1;
-                }
-                this.addEquipmentWeight(StringUtils.getStringFromArray(this.getObjectArgs(), index));
-            }
         }
 
         private boolean addArmType(String entry) {
@@ -556,43 +632,29 @@ public class ConfigHelper {
                 this.equipmentType = "";
                 return false;
             }
-            //			if (!entry.isEmpty() && entry.matches("([a-zA-Z]{1,})")) {
-            //				slotType = this.fixArmorType(entry);
-            //				return true;
-            //			}
         }
 
         private boolean addEquipmentSlot(String entry) {
             String slotType = isValidEquipmentSlot(this.fixArmorType(entry));
             if (!slotType.isEmpty() || entry.equals("armor") || entry.equals("hand")) {
-                this.slotType = entry;
+                this.slotType = slotType.isEmpty() ? entry : slotType;
                 return true;
             } else {
                 this.slotType = "";
                 return false;
             }
-            //			if (!entry.isEmpty() && entry.matches("([a-zA-Z]{1,})")) {
-            //				slotType = this.fixArmorType(entry);
-            //				return true;
-            //			}
-        }
-
-        private boolean addEquipmentWeight(String entry) {
-            if (!entry.isEmpty() && entry.matches(doubleRegex)) {
-                try {
-                    this.equipmentWeight = Double.parseDouble(entry);
-                    return true;
-                } catch (Exception e) {
-                    Trinkets.LOGGER.error("Invalid format for entry: " + this.getOriginalEntry());
-                    e.printStackTrace();
-                }
-            }
-            this.equipmentWeight = 0;
-            return false;
         }
 
         protected String fixArmorType(String string) {
-            return string.replace("boot", "feet").replace("boots", "feet").replace("feets", "feet").replace("leggings", "legs").replace("pants", "legs").replace("chestplate", "chest").replace("shirt", "chest").replace("helm", "head").replace("hat", "head");
+            return string.replace("boot", "feet")
+                    .replace("boots", "feet")
+                    .replace("feets", "feet")
+                    .replace("leggings", "legs")
+                    .replace("pants", "legs")
+                    .replace("chestplate", "chest")
+                    .replace("shirt", "chest")
+                    .replace("helm", "head")
+                    .replace("hat", "head");
         }
 
         public static String getItemMaterial(@Nonnull ItemStack stack) {
@@ -702,6 +764,42 @@ public class ConfigHelper {
         }
     }
 
+    public static class MilkEntry extends ConfigObject {
+
+        protected int amplifier;
+        protected Integer duration;
+
+        public MilkEntry(String entry) {
+            super(entry);
+        }
+
+        @Override
+        protected void generateConfigObject(String entry) {
+            if (entry == null || entry.trim().isEmpty()) {
+                return;
+            }
+            try {
+                JsonObject root = RuleJson.read(entry);
+                RuleJson.fields(root, "item", "metadata", "amplifier", "duration");
+                this.configureJsonItem(root, "item");
+                this.amplifier = root.has("amplifier") ? RuleJson.integer(root.get("amplifier"), "amplifier", 0) : 0;
+                this.duration = root.has("duration") ? RuleJson.integer(root.get("duration"), "duration", 0) : null;
+            } catch (IllegalArgumentException e) {
+                this.modID = "minecraft";
+                this.objectID = "air";
+                Trinkets.LOGGER.warn("Invalid milk entry: {}", e.getMessage());
+            }
+        }
+
+        public int getAmplifier() {
+            return this.amplifier;
+        }
+
+        public int getDuration(int fallback) {
+            return this.duration == null ? fallback : this.duration;
+        }
+    }
+
     public static class PotionEntry extends ConfigObject {
 
         protected Potion potion;
@@ -714,7 +812,7 @@ public class ConfigHelper {
         }
 
         @Override
-        public boolean doesItemMatchEntry(ItemStack stack) {
+        public boolean doesItemMatchEntry(@Nonnull ItemStack stack) {
             if ((stack == null) || stack.isEmpty() || this.isEmpty()) {
                 return false;
             }
@@ -742,6 +840,18 @@ public class ConfigHelper {
 
         public double getAmount() {
             return this.amount;
+        }
+
+        public double getAmount(RuleJson.EntityInput entity) {
+            return this.getAmount();
+        }
+
+        public boolean isConditional() {
+            return false;
+        }
+
+        public boolean matches(RuleJson.EntityInput entity) {
+            return true;
         }
 
         public int getOperation() {
@@ -832,36 +942,80 @@ public class ConfigHelper {
         }
 
         protected void generateConfigObject(String configEntry) {
-            configEntry = cleanConfigEntry(configEntry);
-            final String[] checkArgs = configEntry.split(";", 2);
-            final String entry = StringUtils.getStringFromArray(checkArgs, 0);
-            if (!entry.isEmpty()) {
-                final String configArgs = StringUtils.getStringFromArray(checkArgs, 1);//.split(";", 2);
-                final boolean existsInOreDict = OreDictionaryCompat.existsInOreDictionary(entry);
-                if (existsInOreDict) {
-                    this.configureOreDictEntry(entry, configArgs);
-                } else if (EntityList.isRegistered(new ResourceLocation(entry))) {
-                    this.configureEntityEntry(entry, configArgs);
-                } else if (entry.matches(itemIDRegex)) {
-                    this.configureNormalEntry(entry, configArgs);
-                } else if (entry.startsWith("!mat:") && !entry.replaceFirst("!mat:", "").isEmpty()) {
-                    this.configureMaterialEntry(entry.replaceFirst("!mat:", "").toLowerCase(), configArgs);
-                } else {
-                    this.configureUnknownEntry(entry, configArgs);
+            if (configEntry == null || configEntry.trim().isEmpty()) {
+                return;
+            }
+            try {
+                JsonObject root = RuleJson.read(configEntry);
+                RuleJson.fields(root, "item", "block", "entity", "ore", "material", "metadata");
+                int selectors = 0;
+                for (String key : new String[]{
+                        "item",
+                        "block",
+                        "entity",
+                        "ore",
+                        "material"
+                }) {
+                    if (root.has(key)) {
+                        selectors++;
+                    }
                 }
+                if (selectors != 1) {
+                    throw new IllegalArgumentException("Select exactly one item, block, entity, ore or material");
+                }
+                if (root.has("item") || root.has("block")) {
+                    this.configureJsonItem(root, root.has("item") ? "item" : "block");
+                } else {
+                    if (root.has("metadata")) {
+                        throw new IllegalArgumentException("metadata requires item or block");
+                    }
+                    if (root.has("entity")) {
+                        this.configureEntityEntry(RuleJson.registry(root.get("entity"), "entity"));
+                    } else if (root.has("ore")) {
+                        this.configureOreDictEntry(RuleJson.string(root.get("ore"), "ore"));
+                    } else {
+                        this.configureMaterialEntry(RuleJson.string(root.get("material"), "material")
+                                .toLowerCase(Locale.ROOT));
+                    }
+                }
+            } catch (IllegalArgumentException e) {
+                this.modID = "minecraft";
+                this.objectID = "air";
+                this.objectType = EntryType.UNKNOWN;
+                Trinkets.LOGGER.warn("Invalid config selector: {}", e.getMessage());
             }
         }
 
-        protected void configureOreDictEntry(String entry, String configArgs) {
+        /** Named item/block selectors retain the released wildcard matching and metadata range. */
+        protected void configureJsonItem(JsonObject root, String key) {
+            String id = RuleJson.string(root.get(key), key);
+            if (!itemIDPattern.matcher(id).matches()) {
+                throw new IllegalArgumentException("Invalid " + key + " registry selector");
+            }
+            int metadata = OreDictionaryCompat.wildcard;
+            if (root.has("metadata") && !(root.get("metadata").isJsonPrimitive() && root.get("metadata")
+                    .getAsJsonPrimitive()
+                    .isString()
+                    && root.get("metadata").getAsString().equals("*"))) {
+                metadata = RuleJson.integer(root.get("metadata"), "metadata", 0);
+                if (metadata > OreDictionaryCompat.wildcard) {
+                    throw new IllegalArgumentException("metadata exceeds wildcard value");
+                }
+            }
+            String[] parts = id.split(":", 2);
+            this.modID = parts[0];
+            this.objectID = parts[1];
+            this.meta = metadata;
+            this.objectType = EntryType.NORMAL;
+        }
+
+        protected void configureOreDictEntry(String entry) {
             this.objectType = EntryType.OREDICTIONARY;
             this.modID = "oreDict";
             this.objectID = entry;
-            if (!configArgs.isEmpty()) {
-                this.objectArgs = configArgs.split(";");
-            }
         }
 
-        protected void configureEntityEntry(String entry, String configArgs) {
+        protected void configureEntityEntry(String entry) {
             this.objectType = EntryType.ENTITY;
             if (entry.contains(":")) {
                 final String[] entryArgs = entry.split(":");
@@ -876,66 +1030,12 @@ public class ConfigHelper {
             } else {
                 this.objectID = entry;
             }
-            if (!configArgs.isEmpty()) {
-                this.objectArgs = configArgs.split(";");
-            }
         }
 
-        protected void configureMaterialEntry(String entry, String configArgs) {
+        protected void configureMaterialEntry(String entry) {
             this.objectType = EntryType.MATERIAL;
             this.modID = "ObjectMaterial";
             this.objectID = entry;
-            if (!configArgs.isEmpty()) {
-                this.objectArgs = configArgs.split(";");
-            }
-        }
-
-        protected void configureNormalEntry(String entry, String configArgs) {
-            this.objectType = EntryType.NORMAL;
-            final String[] itemArgs = entry.split(":");
-            final String mod = StringUtils.getStringFromArray(itemArgs, 0);
-            final String item = StringUtils.getStringFromArray(itemArgs, 1);
-            if (!mod.isEmpty()) {
-                this.modID = mod;
-            }
-            if (!item.isEmpty()) {
-                this.objectID = item;
-            }
-            if (mod.equalsIgnoreCase("minecraft") && item.equalsIgnoreCase("potion")) {
-                this.objectType = EntryType.POTION;
-                if (!configArgs.isEmpty()) {
-                    this.objectArgs = configArgs.split(";");
-                }
-            } else {
-                final String[] args = configArgs.split(";", 2);
-                final String Meta = StringUtils.getStringFromArray(args, 0);
-                if (!Meta.isEmpty()) {
-                    int index = 1;
-                    if (Meta.contentEquals("*")) {
-                    } else if (Meta.matches("([0-9]{1,})")) {
-                        try {
-                            this.meta = Math.min(Math.max(Integer.parseInt(Meta), 0), OreDictionaryCompat.wildcard);
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-                    } else {
-                        index = 0;
-                    }
-                    String leftoverArgs = StringUtils.getStringFromArray(args, index);
-                    if (!leftoverArgs.isEmpty()) {
-                        this.objectArgs = leftoverArgs.split(";");
-                    }
-                }
-            }
-        }
-
-        protected void configureUnknownEntry(String entry, String configArgs) {
-            this.objectType = EntryType.UNKNOWN;
-            this.modID = "unknown";
-            this.objectID = entry;
-            if (!configArgs.isEmpty()) {
-                this.objectArgs = configArgs.split(";");
-            }
         }
 
         public boolean doesItemMatchEntry(@Nonnull ItemStack stack) {
@@ -1029,7 +1129,14 @@ public class ConfigHelper {
     }
 
     public enum EntryType {
-        UNKNOWN, NORMAL, ITEM, BLOCK, ENTITY, MATERIAL, POTION, OREDICTIONARY
+        UNKNOWN,
+        NORMAL,
+        ITEM,
+        BLOCK,
+        ENTITY,
+        MATERIAL,
+        POTION,
+        OREDICTIONARY
     }
 
 }

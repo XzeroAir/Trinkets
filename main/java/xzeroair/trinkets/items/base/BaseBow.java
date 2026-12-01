@@ -15,6 +15,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.Trinkets;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.interfaces.IAccessoryInterface;
 import xzeroair.trinkets.util.interfaces.IsModelLoaded;
 
@@ -64,9 +65,12 @@ public class BaseBow extends ItemBow implements IsModelLoaded, IAccessoryInterfa
             @Override
             @SideOnly(Side.CLIENT)
             public float apply(ItemStack stack, @Nullable World worldIn, @Nullable EntityLivingBase entityIn) {
-                if (entityIn == null) return 0.0F;
-                else
-                    return entityIn.getActiveItemStack().getItem() != Items.BOW ? 0.0F : (stack.getMaxItemUseDuration() - entityIn.getItemInUseCount()) / 20.0F;
+                if (entityIn == null) {
+                    return 0.0F;
+                } else {
+                    return entityIn.getActiveItemStack()
+                                   .getItem() != Items.BOW ? 0.0F : (stack.getMaxItemUseDuration() - entityIn.getItemInUseCount()) / 20.0F;
+                }
             }
         });
         this.addPropertyOverride(new ResourceLocation("pulling"), new IItemPropertyGetter() {
@@ -100,13 +104,17 @@ public class BaseBow extends ItemBow implements IsModelLoaded, IAccessoryInterfa
 
     @Override
     public ItemStack findAmmo(EntityPlayer player) {
-        if (this.isArrow(player.getHeldItem(EnumHand.OFF_HAND))) return player.getHeldItem(EnumHand.OFF_HAND);
-        else if (this.isArrow(player.getHeldItem(EnumHand.MAIN_HAND))) return player.getHeldItem(EnumHand.MAIN_HAND);
-        else {
+        if (this.isArrow(player.getHeldItem(EnumHand.OFF_HAND))) {
+            return player.getHeldItem(EnumHand.OFF_HAND);
+        } else if (this.isArrow(player.getHeldItem(EnumHand.MAIN_HAND))) {
+            return player.getHeldItem(EnumHand.MAIN_HAND);
+        } else {
             for (int i = 0; i < player.inventory.getSizeInventory(); ++i) {
                 final ItemStack itemstack = player.inventory.getStackInSlot(i);
 
-                if (this.isArrow(itemstack)) return itemstack;
+                if (this.isArrow(itemstack)) {
+                    return itemstack;
+                }
             }
 
             return ItemStack.EMPTY;
@@ -131,7 +139,9 @@ public class BaseBow extends ItemBow implements IsModelLoaded, IAccessoryInterfa
 
             int i = this.getMaxItemUseDuration(stack) - timeLeft;
             i = net.minecraftforge.event.ForgeEventFactory.onArrowLoose(stack, worldIn, entityplayer, i, !itemstack.isEmpty() || flag);
-            if (i < 0) return;
+            if (i < 0) {
+                return;
+            }
 
             if (!itemstack.isEmpty() || flag) {
                 if (itemstack.isEmpty()) {
@@ -143,7 +153,7 @@ public class BaseBow extends ItemBow implements IsModelLoaded, IAccessoryInterfa
                 if (f >= 0.1D) {
                     final boolean flag1 = entityplayer.capabilities.isCreativeMode || ((itemstack.getItem() instanceof ItemArrow) && ((ItemArrow) itemstack.getItem()).isInfinite(itemstack, stack, entityplayer));
 
-                    if (!worldIn.isRemote) {
+                    if (EntityHelper.isServerWorld(worldIn)) {
                         final ItemArrow itemarrow = (ItemArrow) (itemstack.getItem() instanceof ItemArrow ? itemstack.getItem() : Items.ARROW);
                         final EntityArrow entityarrow = itemarrow.createArrow(worldIn, itemstack, entityplayer);
                         entityarrow.shoot(entityplayer, entityplayer.rotationPitch, entityplayer.rotationYaw, 0.0F, f * 3.0F, 1.0F);
@@ -176,7 +186,9 @@ public class BaseBow extends ItemBow implements IsModelLoaded, IAccessoryInterfa
 
                         if (stack.getItemDamage() == 0) {
 
-                            if ((this.getMaxItemUseDuration(stack) - timeLeft) < 6) return;
+                            if ((this.getMaxItemUseDuration(stack) - timeLeft) < 6) {
+                                return;
+                            }
                             final float f1 = getArrowVelocity(this.getMaxItemUseDuration(stack) - timeLeft);
                             //							this.spawnThrownEntity(worldIn, entityLiving, 3f * f1, new HarshenEnderArrow(f1), new EntityThrowSpawnData(1).setIgnoreBlocks(true));
                             worldIn.playSound((EntityPlayer) null, entityLiving.posX, entityLiving.posY, entityLiving.posZ, SoundEvents.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 1.0F, (1.0F / ((itemRand.nextFloat() * 0.4F) + 1.2F)) + (f1 * 0.5F));
@@ -279,11 +291,13 @@ public class BaseBow extends ItemBow implements IsModelLoaded, IAccessoryInterfa
         final boolean flag = !this.findAmmo(playerIn).isEmpty();
 
         final ActionResult<ItemStack> ret = net.minecraftforge.event.ForgeEventFactory.onArrowNock(itemstack, worldIn, playerIn, handIn, flag);
-        if (ret != null) return ret;
+        if (ret != null) {
+            return ret;
+        }
 
-        if (!playerIn.capabilities.isCreativeMode && !flag)
+        if (!playerIn.capabilities.isCreativeMode && !flag) {
             return flag ? new ActionResult(EnumActionResult.PASS, itemstack) : new ActionResult(EnumActionResult.FAIL, itemstack);
-        else {
+        } else {
             playerIn.setActiveHand(handIn);
             return new ActionResult<>(EnumActionResult.SUCCESS, itemstack);
         }

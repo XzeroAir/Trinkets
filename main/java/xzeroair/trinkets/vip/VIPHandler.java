@@ -1,23 +1,18 @@
 package xzeroair.trinkets.vip;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import xzeroair.trinkets.Trinkets;
+import xzeroair.trinkets.util.Reference;
+
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
-import xzeroair.trinkets.Trinkets;
-import xzeroair.trinkets.util.Reference;
+import java.util.*;
 
 public class VIPHandler {
 
@@ -49,7 +44,9 @@ public class VIPHandler {
                     throw new IllegalArgumentException("V3 root is not an object");
                 }
                 final JsonObject root = element.getAsJsonObject();
-                if (!root.has("schemaVersion") || root.get("schemaVersion").getAsInt() != 3 || !root.has("users") || !root.get("users").isJsonObject() || !root.has("groups") || !root.get("groups").isJsonArray()) {
+                if (!root.has("schemaVersion") || root.get("schemaVersion")
+                        .getAsInt() != 3 || !root.has("users") || !root.get("users")
+                        .isJsonObject() || !root.has("groups") || !root.get("groups").isJsonArray()) {
                     throw new IllegalArgumentException("unsupported VIP document");
                 }
                 final TreeMap<Integer, JsonObject> groups = groups(root.getAsJsonArray("groups"));

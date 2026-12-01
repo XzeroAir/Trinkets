@@ -134,7 +134,6 @@ public class FoodBase extends ItemFood implements IsModelLoaded, ITrinketInterfa
             }
         }
 
-        //(showAdvEnabled ? EnumRenderLocation.ITEM_ADVANCED : EnumRenderLocation.ALWAYS)
         EnumRenderLocation modifier = GuiScreen.isCtrlKeyDown() ? EnumRenderLocation.ITEM_CTRL : GuiScreen.isShiftKeyDown() ? EnumRenderLocation.ITEM_SHIFT : GuiScreen.isAltKeyDown() ? EnumRenderLocation.ITEM_ALT : EnumRenderLocation.NEVER;
         if (showAdvEnabled && TrinketsConfig.CLIENT.ITEMS.RENDER_ELEMENTS) {
             tooltips.add(ConstantsTextTranslations.KEY_CTRL.getFormattedText());
@@ -214,19 +213,24 @@ public class FoodBase extends ItemFood implements IsModelLoaded, ITrinketInterfa
     public ICapabilityProvider initCapabilities(@Nonnull ItemStack stack, @Nullable NBTTagCompound nbt) {
         TrinketProperties newProperties = new TrinketProperties(stack);
         if (stack.getItem() instanceof IElementProvider) {
-            newProperties.getElementalAttributes().setPrimaryElement(((IElementProvider) stack.getItem()).getPrimaryElement());
+            newProperties.getElementalAttributes()
+                    .setPrimaryElement(((IElementProvider) stack.getItem()).getPrimaryElement());
         }
         return new CapabilityProviderBase<>(Capabilities.ITEM_TRINKET, newProperties);
     }
 
     @Override
     public Element getPrimaryElement(ItemStack stack) {
-        return Capabilities.getTrinketProperties(stack, this.getPrimaryElement(), (prop, e) -> prop.getElementalAttributes().getPrimaryElement());
+        return Capabilities.getTrinketProperties(stack, this.getPrimaryElement(), (prop, e) -> prop.getElementalAttributes()
+                .getPrimaryElement());
     }
 
     @Override
     public NBTTagCompound getNBTShareTag(@Nonnull ItemStack stack) {
-        return Capabilities.getTrinketProperties(stack, super.getNBTShareTag(stack), (prop, rtnTag) -> prop.saveToNBT(prop.getTag()));
+        return Capabilities.getTrinketProperties(stack, super.getNBTShareTag(stack), (prop, tag) -> {
+            // Sharing must not change the stack that storage systems compare.
+            return prop.saveToNBT(tag == null ? new NBTTagCompound() : tag.copy());
+        });
     }
 
     @Override
@@ -249,7 +253,8 @@ public class FoodBase extends ItemFood implements IsModelLoaded, ITrinketInterfa
 
     @Override
     public String getItemHandler(ItemStack stack) {
-        return Capabilities.getTrinketProperties(stack, TrinketHelper.SlotInformation.ItemHandlerType.NONE.getName(), (prop, slot) -> prop.getSlotInfo().getHandler());
+        return Capabilities.getTrinketProperties(stack, TrinketHelper.SlotInformation.ItemHandlerType.NONE.getName(), (prop, slot) -> prop.getSlotInfo()
+                .getHandler());
     }
 
 }

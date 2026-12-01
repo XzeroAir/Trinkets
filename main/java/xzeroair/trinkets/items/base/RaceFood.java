@@ -22,7 +22,7 @@ import javax.annotation.Nonnull;
 
 public class RaceFood extends FoodBase implements IRaceProvider {
 
-    private final int useDuration;
+    protected int useDuration;
     private final EntityRace race;
     private final EnumAction action;
 
@@ -99,10 +99,14 @@ public class RaceFood extends FoodBase implements IRaceProvider {
     @Override
     public void registerModels() {
         if (this.getRegistryName().toString().equals("xat:dragon_gem")) {
-            final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName().toString(), "inventory");
-            final ModelResourceLocation iceVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_ice", "inventory");
-            final ModelResourceLocation lightningVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_lightning", "inventory");
-            final ModelResourceLocation fireVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_fire", "inventory");
+            final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName()
+                    .toString(), "inventory");
+            final ModelResourceLocation iceVariant = new ModelResourceLocation(this.getRegistryName()
+                    .toString() + "_ice", "inventory");
+            final ModelResourceLocation lightningVariant = new ModelResourceLocation(this.getRegistryName()
+                    .toString() + "_lightning", "inventory");
+            final ModelResourceLocation fireVariant = new ModelResourceLocation(this.getRegistryName()
+                    .toString() + "_fire", "inventory");
             ModelBakery.registerItemVariants(this, normal, fireVariant, iceVariant, lightningVariant);
             ModelLoader.setCustomMeshDefinition(this, stack -> {
                 Element element = this.getPrimaryElement(stack);

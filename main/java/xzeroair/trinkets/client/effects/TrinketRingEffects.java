@@ -20,7 +20,7 @@ public class TrinketRingEffects {
         Vec3d blockPosVec = new Vec3d(targetPos).add(0.5, 0.5, 0.5);
 
         double distance = playerPos.distanceTo(blockPosVec);
-        float alpha = (float) Math.max(0, 1 - distance / 50.0); // fade over 50 blocks
+        float alpha = (float) Math.max(0, 1 - distance / 50.0); // Fade out over 50 blocks.
 
         GlStateManager.pushMatrix();
         GlStateManager.disableTexture2D();
@@ -29,15 +29,10 @@ public class TrinketRingEffects {
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.glLineWidth(2.0f);
 
-        GlStateManager.color(1.0f, 0.0f, 0.0f, alpha); // red line with fading alpha
+        GlStateManager.color(1.0f, 0.0f, 0.0f, alpha); // Draw a red line that fades with distance.
 
-//        mc.getRenderManager().renderEngine.bindTexture(null);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-//        buffer.begin(GL11.GL_LINE, DefaultVertexFormats.POSITION);
-//        buffer.pos(playerPos.x - mc.getRenderManager().renderPosX, playerPos.y - mc.getRenderManager().renderPosY, playerPos.z - mc.getRenderManager().renderPosZ).endVertex();
-//        buffer.pos(blockPosVec.x - mc.getRenderManager().renderPosX, blockPosVec.y - mc.getRenderManager().renderPosY, blockPosVec.z - mc.getRenderManager().renderPosZ).endVertex();
-//        tessellator.draw();
 
         GlStateManager.disableBlend();
         GlStateManager.enableLighting();
@@ -66,17 +61,13 @@ public class TrinketRingEffects {
 
         float alpha = 0.5f + 0.3f * (float) Math.sin(time * 0.2f);
         double x = 0;
-        double y = 0;//entity.height * 0.5;
+        double y = 0;
         double z = 0;
         float tPos = entity.width * 0.5F;
         float yPos = entity.height * 0.5F;
         GlStateManager.pushMatrix();
         GlStateManager.translate(0, yPos, -0.0);
-//        GlStateManager.rotate(90F, 0, 0, 1);
         renderRing(tessellator, buffer, segments, rotX, 0, 0, radius, 0.2F, 0.5F, 1.0F, alpha);
-//        renderRing(tessellator, buffer, segments, 0, rotY, 0, radius, 0.2F, 0.5F, 1.0F, alpha);
-//        renderRing(tessellator, buffer, segments, 0, 0, rotZ, radius, 0.2F, 0.5F, 1.0F, alpha);
-//        GlStateManager.rotate(-90F, 0, 0, 1);
         GlStateManager.popMatrix();
     }
 

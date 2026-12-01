@@ -24,7 +24,7 @@ public final class SoundHelper {
             world.playSound((EntityPlayer) null, x, y, z, sound, category, volume, pitch);
         }
 
-        if (entity instanceof EntityPlayer && world.isRemote) {
+        if (entity instanceof EntityPlayer && EntityHelper.isClientWorld(world)) {
             world.playSound((EntityPlayer) entity, x, y, z, sound, category, volume, pitch);
         } else {
             world.playSound((EntityPlayer) null, x, y, z, sound, category, volume, pitch);

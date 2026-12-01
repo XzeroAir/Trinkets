@@ -20,10 +20,23 @@ public class RaceFaelisRenderer extends RaceDefaultRenderer<RaceFaelisRenderer, 
         if (!this.getHandler().showTraits()) {
             return;
         }
-        RaceFaelisEars.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler().getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler().getColorOption() > 0 ? this.getHandler().getPrimaryTraitColor() : this.getHandler().getSecondaryTraitColor());
-        RaceFaelisClaws.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitVariant(), this.getHandler().getPrimaryTraitColor(), this.getHandler().getSecondaryTraitColor());
+        RaceFaelisEars.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                .getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler()
+                .getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler()
+                                                                                              .getColorOption() > 0 ? this.getHandler()
+                                                                                              .getPrimaryTraitColor() : this.getHandler()
+                                                                                              .getSecondaryTraitColor());
+        RaceFaelisClaws.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                .getTraitVariant(), this.getHandler().getPrimaryTraitColor(), this.getHandler()
+                .getSecondaryTraitColor());
         if (this.getHandler().getTraitAuxVariant() == 0) {
-            RaceFaelisTail.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitAuxVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler().getSecondaryTraitColor() : this.getHandler().getColorOption() > 1 ? this.getHandler().getPrimaryTraitColor() : this.getHandler().getTraitAuxColor(), this.getHandler().getColorOption() > 0 ? this.getHandler().getPrimaryTraitColor() : this.getHandler().getSecondaryTraitColor());
+            RaceFaelisTail.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                    .getTraitAuxVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler()
+                    .getSecondaryTraitColor() : this.getHandler().getColorOption() > 1 ? this.getHandler()
+                    .getPrimaryTraitColor() : this.getHandler().getTraitAuxColor(), this.getHandler()
+                                                                                            .getColorOption() > 0 ? this.getHandler()
+                                                                                            .getPrimaryTraitColor() : this.getHandler()
+                                                                                            .getSecondaryTraitColor());
         }
     }
 }

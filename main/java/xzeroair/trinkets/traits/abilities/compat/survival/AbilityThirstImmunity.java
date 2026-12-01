@@ -38,7 +38,9 @@ public class AbilityThirstImmunity extends AbilitySurvivalMod implements ITickab
     @Override
     public boolean potionApplied(EntityLivingBase entity, PotionEffect effect, boolean cancel) {
         final List<Potion> thirsts = SurvivalCompat.getThirstEffects();
-        if (thirsts.contains(effect.getPotion())) return true;
+        if (thirsts.contains(effect.getPotion())) {
+            return true;
+        }
         return cancel;
     }
 

@@ -33,17 +33,6 @@ public class TranslationHelper {
 
     public static final TranslationHelper INSTANCE = new TranslationHelper();
 
-    //	public String isKeyBind(String key) {
-    //		return "*" + key + ":";
-    //	}
-    //
-    //	public String isOption(String key) {
-    //		return "$" + key + ":";
-    //	}
-    //
-    //	public String isLang(String key) {
-    //		return "@" + key + ":";
-    //	}
 
     public String formatAddVariables(String string, KeyEntry... entries) {
         return this.formatAddVariables(string, 0, entries);
@@ -77,17 +66,20 @@ public class TranslationHelper {
                 }
             }
         }
-        return string.replace("#underline:", this.UL + "").replace("#strikethrough:", this.ST + "").replace("#italic:", this.italic + "").replace("#bold:", this.bold + "");
+        return string.replace("#underline:", this.UL + "")
+                .replace("#strikethrough:", this.ST + "")
+                .replace("#italic:", this.italic + "")
+                .replace("#bold:", this.bold + "");
     }
 
-    // DELETE
     public String formatAddVariable(String string, int rendLoc, KeyEntry entry) {
         return this.formatAddVariables(string, rendLoc, entry);
     }
 
 
     public String getLangTranslation(TextComponentTranslation lang, Function<String, String> func) {
-        final boolean isEmpty = (lang.getUnformattedComponentText().contentEquals(lang.getKey()) || lang.getUnformattedText().isEmpty());
+        final boolean isEmpty = (lang.getUnformattedComponentText()
+                .contentEquals(lang.getKey()) || lang.getUnformattedText().isEmpty());
         if (!isEmpty) {
             String text = func == null ? lang.getFormattedText() : func.apply(lang.getFormattedText());
             if (!this.isStringEmpty(text)) {
@@ -152,6 +144,7 @@ public class TranslationHelper {
     }
 
     public static class KeyBindEntry extends KeyEntry {
+
         public KeyBindEntry(String key, String keybind) {
             this(key, true, keybind);
         }
@@ -208,7 +201,12 @@ public class TranslationHelper {
     }
 
     public boolean isStringEmpty(String string) {
-        return string.replace("�r", "").replace("�6", "").replace("�", "").replace("§r", "").replaceAll(" ", "").isEmpty();
+        return string.replace("�r", "")
+                .replace("�6", "")
+                .replace("�", "")
+                .replace("§r", "")
+                .replaceAll(" ", "")
+                .isEmpty();
     }
 
     public String TranslationKeyReplace(String itemKey, boolean enabled, String key, String translation) {
@@ -275,9 +273,6 @@ public class TranslationHelper {
     }
 
     public String translateAttributeValue(int OP, double Amount) {
-        // float percentage = 100/MathHelper.clamp((1F/0)*100, 0, 1000);
-        // float translatedFloat = MathHelper.clamp(percentage/100, Float.MIN_VALUE,
-        // Float.MAX_VALUE);
         double TranslatedAmount = Amount;
         String string = "";
         if (OP > 0) {

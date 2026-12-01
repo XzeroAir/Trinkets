@@ -17,6 +17,7 @@ public class EntityRaces {
     public static final EntityRace slime;
     public static final EntityRace dragon;
     public static final EntityRace taurus;
+    // TODO: Future races. Keep these declaration and registration examples for later.
 //    public static final EntityRace orc;
 //    public static final EntityRace succubus;
 //    public static final EntityRace incubus;

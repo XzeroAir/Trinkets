@@ -1,10 +1,15 @@
 package xzeroair.trinkets.util.compat.lycanitesmobs;
 
+import com.lycanitesmobs.core.entity.CustomProjectileEntity;
+import com.lycanitesmobs.core.entity.RideableCreatureEntity;
+import com.lycanitesmobs.core.info.projectile.ProjectileInfo;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraftforge.fml.common.Optional;
 import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.helpers.PotionHelper;
@@ -46,6 +51,29 @@ public class LycanitesCompat {
 
     public static boolean isModEnabled() {
         return Trinkets.MOD_COMPAT.LycanitesMobs && TrinketsConfig.compat.LYCANITES_MOBS;
+    }
+
+    public static boolean isMount(Entity entity) {
+        return isModEnabled() && isRideable(entity);
+    }
+
+    public static String getProjectileId(Entity entity, String fallback) {
+        return Trinkets.MOD_COMPAT.LycanitesMobs ? getCustomProjectileId(entity, fallback) : fallback;
+    }
+
+    @Optional.Method(modid = MODID)
+    private static String getCustomProjectileId(Entity entity, String fallback) {
+        if (entity instanceof CustomProjectileEntity) {
+            // JSON projectiles share classes; their class registry ID is not their actual type.
+            ProjectileInfo info = ((CustomProjectileEntity) entity).projectileInfo;
+            return isModEnabled() && info != null ? info.getEntityId() : null;
+        }
+        return fallback;
+    }
+
+    @Optional.Method(modid = MODID)
+    private static boolean isRideable(Entity entity) {
+        return entity instanceof RideableCreatureEntity;
     }
 
     public static void removeParalysis(EntityLivingBase entity) {

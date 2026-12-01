@@ -33,25 +33,22 @@ public class Capabilities {
     public static void init() {
         registerNewCap(ITrinketContainerHandler.class, TrinketContainerStorage.storage, new TrinketContainerFactory());
 
-        // RACE
-//        registerNewCap(EntityElementalAttributes.class, new CapabilityStorage<EntityElementalAttributes>());
+        // Race
         registerNewCap(EntityProperties.class, new CapabilityStorage<EntityProperties>());
 
-        // MAGIC
+        // Magic
         registerNewCap(MagicStats.class, new CapabilityStorage<MagicStats>());
 
-        // VIP STATUS COSMETICS
+        // VIP cosmetics
         registerNewCap(VipStatus.class, new CapabilityStorage<VipStatus>());
 
-        // ITEMs
+        // Items
         registerNewCap(TrinketProperties.class, new CapabilityStorage<TrinketProperties>());
-//        registerNewCap(ItemElementalAttributes.class, new CapabilityStorage<ItemElementalAttributes>());
 
-        // TEs
+        // Tile entities
         registerNewCap(TileEntityProperties.class, new CapabilityStorage<TileEntityProperties>());
     }
 
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     @CapabilityInject(TileEntityProperties.class)
     public static Capability<TileEntityProperties> TILE_ENTITY_PROPERTIES;
@@ -69,23 +66,7 @@ public class Capabilities {
     public static <R> R getTEProperties(TileEntity tileEntity, R ret, BiFunction<TileEntityProperties, R, R> func) {
         return getCapabilityWithReturn(tileEntity, TILE_ENTITY_PROPERTIES, ret, func);
     }
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-//    @CapabilityInject(EntityElementalAttributes.class)
-//    public static Capability<EntityElementalAttributes> ENTITY_ELEMENTAL_ATTRIBUTES;
-//
-//
-//    public static EntityElementalAttributes getElementProperties(Entity entity) {
-//        return getCapabilityWithConsumer(entity, ENTITY_ELEMENTAL_ATTRIBUTES, null);
-//    }
-//
-//    public static EntityElementalAttributes getElementProperties(Entity entity, Consumer<EntityElementalAttributes> consumer) {
-//        return getCapabilityWithConsumer(entity, ENTITY_ELEMENTAL_ATTRIBUTES, consumer);
-//    }
-//
-//    public static <R> R getElementProperties(Entity entity, R ret, BiFunction<EntityElementalAttributes, R, R> func) {
-//        return getCapabilityWithReturn(entity, ENTITY_ELEMENTAL_ATTRIBUTES, ret, func);
-//    }
 
     @CapabilityInject(EntityProperties.class)
     public static Capability<EntityProperties> ENTITY_PROPERTIES;
@@ -109,7 +90,6 @@ public class Capabilities {
     public static EntityProperties getEntityRace(Entity entity) {
         return getEntityProperties(entity);
     }
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     @CapabilityInject(TrinketProperties.class)
     public static Capability<TrinketProperties> ITEM_TRINKET;
@@ -128,23 +108,6 @@ public class Capabilities {
         return getCapabilityWithReturn(stack, ITEM_TRINKET, ret, func);
     }
 
-//    @CapabilityInject(ItemElementalAttributes.class)
-//    public static Capability<ItemElementalAttributes> ITEM_ELEMENTAL_ATTRIBUTES;
-//
-//
-//    public static ItemElementalAttributes getElementProperties(ItemStack stack) {
-//        return getCapabilityWithConsumer(stack, ITEM_ELEMENTAL_ATTRIBUTES, null);
-//    }
-//
-//    public static ItemElementalAttributes getElementProperties(ItemStack stack, Consumer<ItemElementalAttributes> consumer) {
-//        return getCapabilityWithConsumer(stack, ITEM_ELEMENTAL_ATTRIBUTES, consumer);
-//    }
-//
-//    public static <R> R getElementProperties(ItemStack stack, R ret, BiFunction<ItemElementalAttributes, R, R> func) {
-//        return getCapabilityWithReturn(stack, ITEM_ELEMENTAL_ATTRIBUTES, ret, func);
-//    }
-
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     @CapabilityInject(VipStatus.class)
     public static Capability<VipStatus> VIP_STATUS;
@@ -163,7 +126,6 @@ public class Capabilities {
         return getCapabilityWithReturn(entity, VIP_STATUS, ret, func);
     }
 
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     @CapabilityInject(MagicStats.class)
     public static Capability<MagicStats> ENTITY_MAGIC;
@@ -182,7 +144,6 @@ public class Capabilities {
         return getCapabilityWithReturn(entity, ENTITY_MAGIC, ret, func);
     }
 
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     @Nullable
     public static <C> C getCapability(ICapabilitySerializable object, @Nullable Capability<C> capability) {
@@ -219,10 +180,9 @@ public class Capabilities {
                 }
             }
         }
-        return ret;//func == null ? null : func.apply(cap);
+        return ret;
     }
 
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     @Nullable
     public static ITrinketContainerHandler getTrinketContainer(Entity entity) {
@@ -239,12 +199,12 @@ public class Capabilities {
     }
 
     private static class TrinketContainerFactory implements Callable<ITrinketContainerHandler> {
+
         @Override
         public ITrinketContainerHandler call() throws Exception {
             return new TrinketContainerHandler();
         }
     }
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     private static <T> void registerNewCap(Class<T> type) {
         registerNewCap(type, new Capability.IStorage<T>() {

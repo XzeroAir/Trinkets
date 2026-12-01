@@ -1,5 +1,6 @@
 package xzeroair.trinkets.traits.abilities.elements.lightning;
 
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -8,6 +9,7 @@ import net.minecraft.init.SoundEvents;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.capabilities.Capabilities;
@@ -22,6 +24,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityLightningBolt;
 import xzeroair.trinkets.util.handlers.Counter;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.StringUtils;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
@@ -30,14 +33,16 @@ import javax.annotation.Nonnull;
 public class AbilityLightningBolt extends Ability implements IKeyBindInterface {
 
     private static final String CHARGE_COUNTER = "heldCounter";
-    private static final float MIN_CHARGE_FRACTION = 0.10F;
-    private static final float BOLT_SPEED = 5.0F;
-    private static final int BOLT_LIFETIME_TICKS = 3;
+    protected static float MIN_CHARGE_FRACTION = 0.10F;
+    protected static float BOLT_SPEED = 5.0F;
+    protected static int BOLT_LIFETIME_TICKS = 3;
     private static final int LIGHTNING_COLOR = 2515356;
     protected final ConfigAbilityLightningBolt CONFIG;
+    protected boolean USE_AFFINITY;
 
     protected float COST, DAMAGE;
     protected int CHARGE_TIME;
+    protected boolean charging;
 
     public AbilityLightningBolt() {
         this(TrinketsConfig.SERVER.ABILITIES.LIGHTNING_BOLT);
@@ -45,6 +50,7 @@ public class AbilityLightningBolt extends Ability implements IKeyBindInterface {
 
     public AbilityLightningBolt(@Nonnull ConfigAbilityLightningBolt config) {
         super(TrinketsRegistryNames.ModAbilities.LIGHTNING_BOLT);
+        this.USE_AFFINITY = config.USE_AFFINITY;
         this.CONFIG = config;
         this.setAbilityEnabled(config.ENABLED);
         this.COST = config.ATTACK_COST;
@@ -64,34 +70,31 @@ public class AbilityLightningBolt extends Ability implements IKeyBindInterface {
     }
 
     protected boolean prepareBolt(EntityLivingBase entity, @Nonnull MagicStats magic, boolean def, boolean aux) {
-        if (!magic.canSpendMana(this.COST * MIN_CHARGE_FRACTION)) {
-            return false;
-        }
+        this.reset(entity);
         final Counter counter = this.tickHandler.getCounter(CHARGE_COUNTER, this.CHARGE_TIME, false, true, false, true, false);
         counter.resetTick();
         counter.setLength(this.CHARGE_TIME);
+        this.charging = true;
         return def;
     }
 
     protected boolean chargeBolt(EntityLivingBase entity, @Nonnull MagicStats magic, boolean def, boolean aux) {
         final Counter counter = this.tickHandler.getCounter(CHARGE_COUNTER);
-        if (counter == null || !magic.canSpendMana(1F)) {
-            this.reset(entity);
+        if (!this.charging || counter == null) {
             return false;
         }
+        counter.Tick();
         final int tick = counter.getTick();
         final float charge = this.getCharge(tick);
         final float realCost = this.getManaCost(tick);
-        if (!counter.Tick()) {
-            if ((entity instanceof EntityPlayer) && entity.world.isRemote && entity.ticksExisted % 2 == 0) {
-                entity.world.playSound((EntityPlayer) entity, entity.getPosition(), SoundEvents.BLOCK_NOTE_BASS, SoundCategory.PLAYERS, 0.2F, (float) StringUtils.getAccurateDouble(Math.min(0.4F + (0.6F * charge), 1F)));
-                ScreenOverlayEvents.instance.SyncCost(realCost);
+        final World world = entity.getEntityWorld();
+        if (tick < this.CHARGE_TIME) {
+            if ((entity instanceof EntityPlayer) && EntityHelper.isClientWorld(world) && entity.ticksExisted % 2 == 0) {
+                world.playSound((EntityPlayer) entity, entity.getPosition(), SoundEvents.BLOCK_NOTE_BASS, SoundCategory.PLAYERS, 0.2F, (float) StringUtils.getAccurateDouble(Math.min(0.4F + (0.6F * charge), 1F)));
+                ScreenOverlayEvents.instance.SyncCost(realCost, false, this.USE_AFFINITY);
             }
         } else {
-            if ((entity instanceof EntityPlayer) && entity.world.isRemote) {
-                entity.world.playSound((EntityPlayer) entity, entity.getPosition(), SoundEvents.BLOCK_END_GATEWAY_SPAWN, SoundCategory.PLAYERS, 0.3F, 0.3F);
-            }
-            if (!entity.world.isRemote) {
+            if (EntityHelper.isServerWorld(world)) {
                 this.castBolt(entity, magic, false, aux);
             } else {
                 this.reset(entity);
@@ -102,38 +105,52 @@ public class AbilityLightningBolt extends Ability implements IKeyBindInterface {
     }
 
     protected boolean castBolt(EntityLivingBase entity, @Nonnull MagicStats magic, boolean def, boolean aux) {
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             this.reset(entity);
             return true;
         }
         final Counter counter = this.tickHandler.getCounter(CHARGE_COUNTER);
-        if (counter == null) {
-            return false;
+        if (!this.charging || counter == null) {
+            return true;
         }
+        this.charging = false;
         final int tick = counter.getTick();
         final float charge = this.getCharge(tick);
         final float realCost = this.getManaCost(tick);
         if (charge >= MIN_CHARGE_FRACTION) {
-            final float finalDamage = this.DAMAGE * charge;
-            if (magic.spendMana(realCost)) {
+            float cost = realCost;
+            final float payableCost = magic.getManaCost(cost, this.USE_AFFINITY);
+            final float mana = magic.getMana();
+            if (Float.isFinite(payableCost) && payableCost > mana && mana > 0F) {
+                cost *= mana / payableCost;
+                // Keep the partial base cost affordable after affinity rounding.
+                if (magic.getManaCost(cost, this.USE_AFFINITY) > mana) {
+                    cost = Math.nextDown(cost);
+                }
+            }
+            final float finalDamage = this.DAMAGE * (this.COST > 0F ? cost / this.COST : charge);
+            if (magic.spendMana(cost, this.USE_AFFINITY)) {
                 final Vec3d start = entity.getPositionEyes(1F);
                 final Vec3d lookVec = entity.getLookVec();
                 final EntityRangedAttack bolt = new EntityRangedAttack(entity.world, entity, LIGHTNING_COLOR).setColor(LIGHTNING_COLOR)
-                                                                                                              .setElement(Elements.LIGHTNING)
-                                                                                                              .setVisualType(EntityRangedAttack.VISUAL_LIGHTNING_BOLT)
-                                                                                                              .setVisualOrigin(start)
-                                                                                                              .setDamage(finalDamage)
-                                                                                                              .setChargeCreepers(charge > 0.33F)
-                                                                                                              .setImpactTemplate(EntityRangedAttack.ImpactTemplate.LIGHTNING_BOLT)
-                                                                                                              .setRenderImpactAreaCircle(false)
-                                                                                                              .setPhysicsTemplate(new EntityRangedAttack.PhysicsTemplate().setGravity(0.0F)
-                                                                                                                                                                          .setDrag(Material.AIR, 1.0F)
-                                                                                                                                                                          .setLifetimeTicks(BOLT_LIFETIME_TICKS));
+                        .setElement(Elements.LIGHTNING)
+                        .setVisualType(EntityRangedAttack.VISUAL_LIGHTNING_BOLT)
+                        .setVisualOrigin(start)
+                        .setDamage(finalDamage)
+                        .setChargeCreepers(charge > 0.33F)
+                        .setImpactTemplate(EntityRangedAttack.ImpactTemplate.LIGHTNING_BOLT)
+                        .setRenderImpactAreaCircle(false)
+                        .setPhysicsTemplate(new EntityRangedAttack.PhysicsTemplate().setGravity(0.0F)
+                                .setDrag(Material.AIR, 1.0F)
+                                .setLifetimeTicks(BOLT_LIFETIME_TICKS));
                 bolt.setPosition(start.x, start.y, start.z);
                 bolt.shoot(lookVec.x, lookVec.y, lookVec.z, BOLT_SPEED, 0.0F);
-                entity.world.spawnEntity(bolt);
+                final boolean spawned = entity.world.spawnEntity(bolt);
+                if (spawned) {
+                    entity.world.playSound(null, entity.getPosition(), SoundEvents.BLOCK_END_GATEWAY_SPAWN, SoundCategory.PLAYERS, 0.3F, 0.3F);
+                }
                 this.reset(entity);
-                return true;
+                return spawned;
             }
         }
         this.reset(entity);
@@ -141,12 +158,13 @@ public class AbilityLightningBolt extends Ability implements IKeyBindInterface {
     }
 
     protected void reset(Entity entity) {
+        this.charging = false;
         final Counter counter = this.tickHandler.getCounter(CHARGE_COUNTER);
         if (counter != null) {
             counter.resetTick();
             counter.setLength(this.CHARGE_TIME);
         }
-        if (entity.world.isRemote) {
+        if (EntityHelper.isClientWorld(entity)) {
             ScreenOverlayEvents.instance.SyncCost(0);
         }
     }
@@ -156,7 +174,7 @@ public class AbilityLightningBolt extends Ability implements IKeyBindInterface {
     }
 
     private float getManaCost(int chargeTicks) {
-        return (float) StringUtils.getAccurateDouble(this.COST * this.getCharge(chargeTicks));
+        return this.COST * this.getCharge(chargeTicks);
     }
 
     @Override
@@ -177,10 +195,24 @@ public class AbilityLightningBolt extends Ability implements IKeyBindInterface {
 
     @Override
     public boolean onKeyRelease(Entity entity, boolean Aux) {
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             this.reset(entity);
             return true;
         }
         return Capabilities.getMagicStats(entity, true, (magic, ret) -> this.castBolt((EntityLivingBase) entity, magic, ret, Aux));
+    }
+
+    @Override
+    public void loadDataCache(NBTTagCompound tag) {
+        if (tag != null && tag.hasKey("USE_AFFINITY", 1)) {
+            this.USE_AFFINITY = tag.getBoolean("USE_AFFINITY");
+        }
+    }
+
+    @Override
+    public NBTTagCompound sendAbilityData() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setBoolean("USE_AFFINITY", this.USE_AFFINITY);
+        return tag;
     }
 }

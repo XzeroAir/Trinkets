@@ -23,7 +23,9 @@ import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.*;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.*;
 import net.minecraft.util.math.RayTraceResult.Type;
 import net.minecraft.world.World;
@@ -31,12 +33,11 @@ import net.minecraft.world.WorldServer;
 import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.init.Elements;
 import xzeroair.trinkets.init.ModBlocks;
+import xzeroair.trinkets.init.TrinketsIndirectDamageSource;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.Reference;
-import xzeroair.trinkets.util.helpers.BlockHelperUtil;
-import xzeroair.trinkets.util.helpers.NBTHelper;
-import xzeroair.trinkets.util.helpers.PotionHelper;
-import xzeroair.trinkets.util.helpers.TargetingPredicates;
+import xzeroair.trinkets.util.TrinketsRegistryNames;
+import xzeroair.trinkets.util.helpers.*;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -50,16 +51,16 @@ public class EntityRangedAttack extends Entity {
     private static final DataParameter<Float> VISUAL_ORIGIN_Y = EntityDataManager.createKey(EntityRangedAttack.class, DataSerializers.FLOAT);
     private static final DataParameter<Float> VISUAL_ORIGIN_Z = EntityDataManager.createKey(EntityRangedAttack.class, DataSerializers.FLOAT);
     private static final double CONTACT_STEP_EPSILON = 0.0001D;
-    private static final float IMPACT_AREA_RADIUS = 3.0F;
-    private static final float IMPACT_AREA_VERTICAL_RADIUS = 1.5F;
-    private static final int IMPACT_AREA_DURATION = 80;
-    private static final float IMPACT_AREA_MIN_RADIUS = 0.5F;
+    protected static float IMPACT_AREA_RADIUS = 3.0F;
+    protected static float IMPACT_AREA_VERTICAL_RADIUS = 1.5F;
+    protected static int IMPACT_AREA_DURATION = 80;
+    protected static float IMPACT_AREA_MIN_RADIUS = 0.5F;
     private static final int MAX_ACTIVE_IMPACT_AREAS_PER_PLAYER = 3;
-    private static final int IMPACT_AREA_PULSE_INTERVAL = 10;
-    private static final int IMPACT_AREA_REAPPLICATION_DELAY = 20;
-    private static final int FIRE_IMPACT_INITIAL_MAX_BLOCKS = 6;
-    private static final int FIRE_IMPACT_DELAYED_ATTEMPT_INTERVAL = 20;
-    private static final float FIRE_IMPACT_DELAYED_ATTEMPT_CHANCE = 0.7F;
+    protected static int IMPACT_AREA_PULSE_INTERVAL = 10;
+    protected static int IMPACT_AREA_REAPPLICATION_DELAY = 20;
+    protected static int FIRE_IMPACT_INITIAL_MAX_BLOCKS = 6;
+    protected static int FIRE_IMPACT_DELAYED_ATTEMPT_INTERVAL = 20;
+    protected static float FIRE_IMPACT_DELAYED_ATTEMPT_CHANCE = 0.7F;
     private static final ElementalImpactBehavior DEFAULT_IMPACT_BEHAVIOR = new DefaultImpactBehavior();
     private static final ElementalImpactBehavior FIRE_IMPACT_BEHAVIOR = new FireImpactBehavior();
     private static final ElementalImpactBehavior ICE_IMPACT_BEHAVIOR = new IceImpactBehavior();
@@ -120,7 +121,6 @@ public class EntityRangedAttack extends Entity {
     }
 
     public EntityRangedAttack(World world, EntityLivingBase shooter, int color) {
-        //		this(worldIn, shooter.posX, (shooter.posY + shooter.getEyeHeight()) - 0.10000000149011612D, shooter.posZ);
         this(world);
         this.shootingEntity = shooter;
         this.shootingEntityUUID = shooter.getUniqueID();
@@ -143,7 +143,7 @@ public class EntityRangedAttack extends Entity {
 
     public EntityRangedAttack setColor(int color) {
         this.color = color;
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             this.getDataManager().set(BREATH_COLOR, color);
         }
         return this;
@@ -158,7 +158,7 @@ public class EntityRangedAttack extends Entity {
     }
 
     public EntityRangedAttack setVisualType(int visualType) {
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             this.getDataManager().set(VISUAL_TYPE, visualType);
         }
         return this;
@@ -168,7 +168,7 @@ public class EntityRangedAttack extends Entity {
         if (origin == null) {
             return this;
         }
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             this.getDataManager().set(VISUAL_ORIGIN_X, (float) origin.x);
             this.getDataManager().set(VISUAL_ORIGIN_Y, (float) origin.y);
             this.getDataManager().set(VISUAL_ORIGIN_Z, (float) origin.z);
@@ -178,8 +178,7 @@ public class EntityRangedAttack extends Entity {
 
     public Vec3d getVisualOrigin() {
         return new Vec3d(this.getDataManager().get(VISUAL_ORIGIN_X), this.getDataManager()
-                                                                         .get(VISUAL_ORIGIN_Y), this.getDataManager()
-                                                                                                   .get(VISUAL_ORIGIN_Z));
+                .get(VISUAL_ORIGIN_Y), this.getDataManager().get(VISUAL_ORIGIN_Z));
     }
 
     public EntityRangedAttack setAirDrag(float airDrag) {
@@ -322,7 +321,7 @@ public class EntityRangedAttack extends Entity {
         } else {
             this.element = element;
         }
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             this.getDataManager().set(VISUAL_TYPE, this.getElementVisualType(this.element));
         }
         return this;
@@ -398,7 +397,7 @@ public class EntityRangedAttack extends Entity {
     @Override
     public void onUpdate() {
         if (!this.canUpdateProjectile()) {
-            if (!this.world.isRemote && this.shouldDestroyWithoutUpdate()) {
+            if (EntityHelper.isServerWorld(this) && this.shouldDestroyWithoutUpdate()) {
                 this.terminate(TerminationReason.OWNER_INVALID, null);
             }
             return;
@@ -407,7 +406,7 @@ public class EntityRangedAttack extends Entity {
         this.lastTickPosX = this.posX;
         this.lastTickPosY = this.posY;
         this.lastTickPosZ = this.posZ;
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             this.setFlag(6, this.isGlowing());
         }
 
@@ -417,7 +416,7 @@ public class EntityRangedAttack extends Entity {
             return;
         }
 
-        if (!this.world.isRemote && !this.resolveImpacts()) {
+        if (EntityHelper.isServerWorld(this) && !this.resolveImpacts()) {
             return;
         }
 
@@ -431,7 +430,8 @@ public class EntityRangedAttack extends Entity {
     }
 
     private boolean canUpdateProjectile() {
-        return this.world.isRemote || (((this.shootingEntity == null) || !this.shootingEntity.isDead) && this.world.isBlockLoaded(new BlockPos(this)));
+        final World world = this.getEntityWorld();
+        return EntityHelper.isClientWorld(world) || (EntityHelper.isServerWorld(world) && ((this.shootingEntity == null) || !this.shootingEntity.isDead) && world.isBlockLoaded(new BlockPos(this)));
     }
 
     private boolean shouldDestroyWithoutUpdate() {
@@ -451,7 +451,7 @@ public class EntityRangedAttack extends Entity {
     }
 
     protected boolean handleIceTerrainInteraction() {
-        if (this.world.isRemote) {
+        if (!EntityHelper.isServerWorld(this)) {
             return true;
         }
 
@@ -501,7 +501,7 @@ public class EntityRangedAttack extends Entity {
                 return true;
             }
             if ((blockHit.typeOfHit == Type.BLOCK) && (this.world.getBlockState(blockHit.getBlockPos())
-                                                                 .getBlock() == Blocks.PORTAL)) {
+                    .getBlock() == Blocks.PORTAL)) {
                 this.setPortal(blockHit.getBlockPos());
                 return true;
             }
@@ -524,14 +524,14 @@ public class EntityRangedAttack extends Entity {
 
     private List<RayTraceResult> findEntityContacts(Vec3d start, Vec3d end, Set<UUID> contactedEntities, boolean pvpEnabled) {
         final List<RayTraceResult> contacts = new ArrayList<>();
-        final List<Entity> candidates = this.world.getEntitiesInAABBexcluding(this, new AxisAlignedBB(start, end).grow(1.0D), entity -> entity != null);
+        final List<Entity> candidates = this.world.getEntitiesInAABBexcluding(this, new AxisAlignedBB(start.x, start.y, start.z, end.x, end.y, end.z).grow(1.0D), entity -> entity != null);
         for (final Entity candidate : candidates) {
             if (!this.canContactEntity(candidate, contactedEntities, pvpEnabled)) {
                 continue;
             }
             final RayTraceResult hit = candidate.getEntityBoundingBox()
-                                                .grow(candidate.getCollisionBorderSize())
-                                                .calculateIntercept(start, end);
+                    .grow(candidate.getCollisionBorderSize())
+                    .calculateIntercept(start, end);
             if (hit != null) {
                 contacts.add(new RayTraceResult(candidate, hit.hitVec));
             }
@@ -548,7 +548,7 @@ public class EntityRangedAttack extends Entity {
         if (net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, hit)) {
             return true;
         }
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             if (!this.hasResolvedContact) {
                 this.collisionBehavior.onFirstContact(this, hit);
             }
@@ -556,7 +556,7 @@ public class EntityRangedAttack extends Entity {
         }
         this.hasResolvedContact = true;
         if (this.energy.shouldFizzle()) {
-            if (!this.world.isRemote) {
+            if (EntityHelper.isServerWorld(this)) {
                 this.collisionBehavior.onLastContact(this, hit);
             }
             this.terminate(TerminationReason.ENERGY_FIZZLE, hit);
@@ -568,7 +568,7 @@ public class EntityRangedAttack extends Entity {
             }
             return true;
         }
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             this.collisionBehavior.onLastContact(this, hit);
         }
         this.terminate(hit.typeOfHit == Type.ENTITY ? TerminationReason.ENTITY_CONTACT : TerminationReason.BLOCK_CONTACT, hit);
@@ -640,7 +640,7 @@ public class EntityRangedAttack extends Entity {
             return;
         }
         this.terminated = true;
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             final Vec3d location = (hit == null || hit.hitVec == null) ? new Vec3d(this.posX, this.posY, this.posZ) : hit.hitVec;
             this.terminationBehavior.onTermination(this, reason, hit, location);
         }
@@ -700,7 +700,7 @@ public class EntityRangedAttack extends Entity {
      */
 
     protected void onHit(RayTraceResult movingObject) {
-        if ((this.world == null) || this.world.isRemote || movingObject.entityHit instanceof EntityRangedAttack) {
+        if (!EntityHelper.isServerWorld(this) || movingObject.entityHit instanceof EntityRangedAttack) {
             return;
         }
         this.applyDefaultCollision(movingObject, this.isPvpEnabled());
@@ -898,7 +898,7 @@ public class EntityRangedAttack extends Entity {
 
     @Override
     public float getCollisionBorderSize() {
-        return super.getCollisionBorderSize();//1F;
+        return super.getCollisionBorderSize();
     }
 
     @Override
@@ -981,22 +981,33 @@ public class EntityRangedAttack extends Entity {
     }
 
     public enum ContactResponse {
-        STOP, PASS_THROUGH
+        STOP,
+        PASS_THROUGH
     }
 
     public enum TransparentBlockProfile {
-        NONE, NON_OPAQUE
+        NONE,
+        NON_OPAQUE
     }
 
     public enum TerminationReason {
-        ENTITY_CONTACT, BLOCK_CONTACT, TERRAIN_INTERACTION, ENERGY_FIZZLE, LIFETIME_EXPIRED, WATER_EXPIRY, LAVA_EXPIRY, OWNER_INVALID
+        ENTITY_CONTACT,
+        BLOCK_CONTACT,
+        TERRAIN_INTERACTION,
+        ENERGY_FIZZLE,
+        LIFETIME_EXPIRED,
+        WATER_EXPIRY,
+        LAVA_EXPIRY,
+        OWNER_INVALID
     }
 
     public enum ImpactTemplate {
-        DEFAULT, LIGHTNING_BOLT
+        DEFAULT,
+        LIGHTNING_BOLT
     }
 
     public interface OnCollisionBehavior {
+
         void onCollision(EntityRangedAttack projectile, RayTraceResult hit);
 
         default void onCollision(EntityRangedAttack projectile, RayTraceResult hit, boolean pvpEnabled) {
@@ -1011,6 +1022,7 @@ public class EntityRangedAttack extends Entity {
     }
 
     public interface OnTerminationBehavior {
+
         void onTermination(EntityRangedAttack projectile, TerminationReason reason, @Nullable RayTraceResult hit, Vec3d location);
     }
 
@@ -1056,8 +1068,8 @@ public class EntityRangedAttack extends Entity {
 
         private DefaultCollisionBehavior copy() {
             return new DefaultCollisionBehavior().setEntityContactEnergyCost(this.entityContactEnergyCost)
-                                                 .setBlockContactEnergyCost(this.blockContactEnergyCost)
-                                                 .setTransparentBlockEnergyCost(this.transparentBlockEnergyCost);
+                    .setBlockContactEnergyCost(this.blockContactEnergyCost)
+                    .setTransparentBlockEnergyCost(this.transparentBlockEnergyCost);
         }
 
         private void readFromNBT(NBTTagCompound compound) {
@@ -1097,7 +1109,19 @@ public class EntityRangedAttack extends Entity {
 
         protected DamageSource createDragonDamageSource(EntityRangedAttack projectile, boolean fireDamage) {
             final EntityLivingBase shooter = projectile.getShootingEntity();
-            final EntityDamageSourceIndirect source = new EntityDamageSourceIndirect(DamageSource.DRAGON_BREATH.damageType, projectile, shooter == null ? projectile : shooter);
+            String damageType = DamageSource.DRAGON_BREATH.damageType;
+            if (Elements.FIRE.equals(projectile.element)) {
+                damageType = TrinketsRegistryNames.ModDamageTypes.FIRE_DRAGON_BREATH;
+            } else if (Elements.ICE.equals(projectile.element)) {
+                damageType = TrinketsRegistryNames.ModDamageTypes.ICE_DRAGON_BREATH;
+            } else if (Elements.LIGHT.equals(projectile.element)) {
+                damageType = TrinketsRegistryNames.ModDamageTypes.LIGHT_DRAGON_BREATH;
+            } else if (Elements.LIGHTNING.equals(projectile.element)) {
+                damageType = projectile.impactTemplate == ImpactTemplate.LIGHTNING_BOLT ? DamageSource.LIGHTNING_BOLT.damageType : TrinketsRegistryNames.ModDamageTypes.LIGHTNING_DRAGON_BREATH;
+            }
+            final TrinketsIndirectDamageSource source = new TrinketsIndirectDamageSource(damageType, projectile, shooter == null ? projectile : shooter).setIsIceDamage(Elements.ICE.equals(projectile.element))
+                    .setIsLightDamage(Elements.LIGHT.equals(projectile.element))
+                    .setIsLightningDamage(Elements.LIGHTNING.equals(projectile.element));
             source.setDamageBypassesArmor();
             if (fireDamage) {
                 source.setFireDamage();
@@ -1107,6 +1131,7 @@ public class EntityRangedAttack extends Entity {
     }
 
     private static class DefaultImpactBehavior extends ElementalImpactBehavior {
+
     }
 
     private static class FireImpactBehavior extends ElementalImpactBehavior {
@@ -1165,7 +1190,7 @@ public class EntityRangedAttack extends Entity {
             }
             final BlockPos pos = hit.getBlockPos();
             if (!projectile.world.getGameRules()
-                                 .getBoolean(Reference.MINECRAFT_GAMERULE_MOBGRIEFING) || !projectile.canModifyTerrain(pos, EnumFacing.UP)) {
+                    .getBoolean(Reference.MINECRAFT_GAMERULE_MOBGRIEFING) || !projectile.canModifyTerrain(pos, EnumFacing.UP)) {
                 return;
             }
             final IBlockState state = projectile.world.getBlockState(pos);
@@ -1206,10 +1231,7 @@ public class EntityRangedAttack extends Entity {
         @Override
         void applyDirectDamage(EntityRangedAttack projectile, Entity target) {
             final EntityLivingBase shooter = projectile.getShootingEntity();
-            final EntityDamageSourceIndirect source = new EntityDamageSourceIndirect(DamageSource.LIGHTNING_BOLT.damageType, projectile, shooter == null ? projectile : shooter);
-            source.setDamageBypassesArmor();
-            source.setMagicDamage();
-            target.attackEntityFrom(source, projectile.energy.getImpactDamage(projectile.damage));
+            target.attackEntityFrom(this.createDragonDamageSource(projectile, false), projectile.energy.getImpactDamage(projectile.damage));
             target.setFire(shooter == null ? 2 : 1);
             if (projectile.chargeCreepers && (target instanceof EntityCreeper)) {
                 final EntityCreeper creeper = (EntityCreeper) target;
@@ -1265,7 +1287,6 @@ public class EntityRangedAttack extends Entity {
             this.transparentBlockProfile = profile == null ? TransparentBlockProfile.NONE : profile;
             return this;
         }
-
 
 
         public PhysicsTemplate setLifetimeTicks(int lifetimeTicks) {

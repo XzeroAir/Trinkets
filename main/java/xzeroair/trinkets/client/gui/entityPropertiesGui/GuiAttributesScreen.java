@@ -11,12 +11,11 @@ import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fml.client.GuiScrollingList;
@@ -28,23 +27,20 @@ import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.api.TrinketHelper.SlotInformation;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.race.EntityProperties;
-import xzeroair.trinkets.client.ConstantsTextureResourceLocation;
 import xzeroair.trinkets.client.gui.ITrinketGuiInterface;
 import xzeroair.trinkets.enums.EnumRenderLocation;
 import xzeroair.trinkets.init.Elements;
 import xzeroair.trinkets.races.EntityRacePropertiesHandler;
 import xzeroair.trinkets.traits.AbilityHandler.AbilityHolder;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
-import xzeroair.trinkets.util.ConstantsConfigLang;
+import xzeroair.trinkets.util.ConstantsLang;
+import xzeroair.trinkets.util.ConstantsTextTranslations;
 import xzeroair.trinkets.util.Reference;
-import xzeroair.trinkets.util.config.ConfigHelper;
-import xzeroair.trinkets.util.config.ConfigHelper.AttributeEntry;
 import xzeroair.trinkets.util.helpers.PotionHelper;
 
 import javax.annotation.Nullable;
 import java.awt.*;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,8 +62,9 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
     private float oldMouseY;
 
     private GuiAttributesScrollingList abilitySelectionList;
+    private GuiPlayerStats stats;
 
-    private GuiScrollingList overviewInfo, abilityDescriptions, raceAttributes, raceProperties, skillTreeInfo, loreInfo;
+    private GuiScrollingList overviewInfo, abilityDescriptions, skillTreeInfo, loreInfo;
     @Nullable
     private ResourceLocation overviewIcon;
     private String overviewTitle = "";
@@ -84,6 +81,7 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
     private static final int ABILITIES = 5;
     private static final int SKILLS = 6;
     private static final int LORE = 7;
+    private static final int ELEMENTS = 8;
     private int selectedTab = OVERVIEW;
 
     public void selectAbilityIndex(int index) {
@@ -102,7 +100,9 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
 
     @Override
     public void initGui() {
-        this.buttonList.clear();
+        if (!this.buttonList.isEmpty()) {
+            this.buttonList.clear();
+        }
         super.initGui();
         this.listWidth = 0;
         this.selected = -1;
@@ -110,11 +110,16 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
 
         this.addButton(new GuiPropertiesButton(BACK, 2, 2, 50, 20, "<--"));
         this.addButton(new GuiPropertiesButton(EXIT, this.width - 16, 2, 14, 20, TextFormatting.RED + "X"));
-        this.addButton(new GuiPropertiesButton(OVERVIEW, 10, 32, 54, 20, I18n.format("gui.xat.race.selection.overview")));
-        this.addButton(new GuiPropertiesButton(STATS, 66, 32, 42, 20, I18n.format("gui.xat.race.selection.stats")));
-        this.addButton(new GuiPropertiesButton(ABILITIES, 110, 32, 54, 20, I18n.format(ConstantsConfigLang.CONFIG_ABILITIES)));
-        this.addButton(new GuiPropertiesButton(SKILLS, 166, 32, 42, 20, I18n.format("gui.xat.profile.skills")));
-        this.addButton(new GuiPropertiesButton(LORE, 210, 32, 42, 20, I18n.format("gui.xat.profile.lore")));
+        this.addButton(new GuiPropertiesButton(OVERVIEW, 10, 32, 54, 20, ConstantsTextTranslations.TOOLTIP_OVERVIEW.getUnformattedComponentText()));
+        this.addButton(new GuiPropertiesButton(STATS, 66, 32, 42, 20, ConstantsTextTranslations.TOOLTIP_STATS.getUnformattedComponentText()));
+        this.addButton(new GuiPropertiesButton(ELEMENTS, 110, 32, 54, 20, new TextComponentTranslation(ConstantsLang.STATS_ELEMENTS).getUnformattedComponentText()));
+        this.addButton(new GuiPropertiesButton(ABILITIES, 166, 32, 54, 20, ConstantsTextTranslations.GUI_ABILITIES.getUnformattedComponentText()));
+        this.addButton(new GuiPropertiesButton(SKILLS, 222, 32, 42, 20, ConstantsTextTranslations.TOOLTIP_SKILLS.getUnformattedComponentText()));
+        this.addButton(new GuiPropertiesButton(LORE, 266, 32, 42, 20, ConstantsTextTranslations.TOOLTIP_LORE.getUnformattedComponentText()));
+        if (this.stats == null) {
+            this.stats = new GuiPlayerStats(this.player);
+        }
+        this.stats.setWorldAndResolution(this.mc, this.width, this.height);
 
         this.abilities = Lists.newArrayList(this.properties.getAbilityHandler().getActiveAbilities().values());
         final int slotHeight = 20;
@@ -135,27 +140,28 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int state) {
         super.mouseReleased(mouseX, mouseY, state);
+        if (this.stats != null) {
+            this.stats.mouseReleased(mouseX, mouseY, state);
+        }
         this.buttonPressed = 0;
     }
 
     @Override
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+        if (this.selectedTab == STATS || this.selectedTab == ELEMENTS) {
+            this.stats.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+        }
     }
 
-    /**
-     * Called when the mouse is clicked. Args : mouseX, mouseY, clickedButton
-     */
     @Override
     protected void mouseClicked(int x, int y, int button) throws IOException {
         super.mouseClicked(x, y, button);
+        if (this.selectedTab == STATS || this.selectedTab == ELEMENTS) {
+            this.stats.mouseClicked(x, y, button);
+        }
     }
 
-    /**
-     * Fired when a key is typed (except F11 which toggles full screen). This is the
-     * equivalent of KeyListener.keyTyped(KeyEvent e). Args : character (character
-     * on the key), keyCode (lwjgl Keyboard key code)
-     */
     @Override
     protected void keyTyped(char c, int keyCode) throws IOException {
         super.keyTyped(c, keyCode);
@@ -163,7 +169,6 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
             this.player.closeScreen();
             this.displayNormalInventory();
         }
-        //		search.textboxKeyTyped(c, keyCode);
     }
 
     public void displayNormalInventory() {
@@ -171,18 +176,6 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
         this.mc.displayGuiScreen(gui);
     }
 
-    /**
-     * Called from the main game loop to update the screen.
-     */
-    @Override
-    public void updateScreen() {
-        super.updateScreen();
-    }
-
-    /**
-     * Called by the controls from the buttonList when activated. (Mouse pressed for
-     * buttons)
-     */
     @Override
     protected void actionPerformed(GuiButton button) throws IOException {
         this.buttonPressed = button.id;
@@ -193,9 +186,20 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
         if (button.id == EXIT) {
             this.displayNormalInventory();
         }
-        if ((button.id == OVERVIEW) || (button.id == STATS) || (button.id == ABILITIES) || (button.id == SKILLS) || (button.id == LORE)) {
+        if ((button.id == OVERVIEW) || (button.id == STATS) || (button.id == ELEMENTS) || (button.id == ABILITIES) || (button.id == SKILLS) || (button.id == LORE)) {
             this.selectedTab = button.id;
+            if (button.id == STATS || button.id == ELEMENTS) {
+                this.stats.selectTab(button.id == ELEMENTS);
+            }
             this.updateTabButtons();
+        }
+    }
+
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        if (this.selectedTab == STATS || this.selectedTab == ELEMENTS) {
+            this.stats.updateScreen();
         }
     }
 
@@ -206,15 +210,11 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
 
     @Override
     public boolean doesGuiPauseGame() {
-        return false;//super.doesGuiPauseGame();
+        return false;
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        //TODO Rendering Might still be broken?
         this.oldMouseX = mouseX;
         this.oldMouseY = mouseY;
         this.drawDefaultBackground();
@@ -234,23 +234,18 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
         if ((this.selectedTab == ABILITIES) && (this.abilityDescriptions != null)) {
             this.abilityDescriptions.drawScreen(mouseX, mouseY, partialTicks);
         }
-        if ((this.selectedTab == STATS) && (this.raceAttributes != null)) {
-            this.raceAttributes.drawScreen(mouseX, mouseY, partialTicks);
-        }
-        if ((this.selectedTab == STATS) && (this.raceProperties != null)) {
-            this.raceProperties.drawScreen(mouseX, mouseY, partialTicks);
-        }
+
         if ((this.selectedTab == SKILLS) && (this.skillTreeInfo != null)) {
             this.skillTreeInfo.drawScreen(mouseX, mouseY, partialTicks);
         }
         if ((this.selectedTab == LORE) && (this.loreInfo != null)) {
             this.loreInfo.drawScreen(mouseX, mouseY, partialTicks);
         }
+        if (this.selectedTab == STATS || this.selectedTab == ELEMENTS) {
+            this.stats.drawScreen(mouseX, mouseY, partialTicks);
+        }
     }
 
-    /**
-     * Handles mouse input.
-     */
     @Override
     public void handleMouseInput() throws IOException {
         final int mouseX = (Mouse.getEventX() * this.width) / this.mc.displayWidth;
@@ -263,12 +258,10 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
         if ((this.selectedTab == ABILITIES) && (this.abilitySelectionList != null)) {
             this.abilitySelectionList.handleMouseInput(mouseX, mouseY);
         }
-        if ((this.selectedTab == STATS) && (this.raceAttributes != null)) {
-            this.raceAttributes.handleMouseInput(mouseX, mouseY);
+        if (this.selectedTab == STATS || this.selectedTab == ELEMENTS) {
+            this.stats.handleMouseInput();
         }
-        if ((this.selectedTab == STATS) && (this.raceProperties != null)) {
-            this.raceProperties.handleMouseInput(mouseX, mouseY);
-        }
+
     }
 
     public int drawLine(String line, int offset, int shifty) {
@@ -287,8 +280,7 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
     private void updateCache() {
         this.overviewInfo = null;
         this.abilityDescriptions = null;
-        this.raceAttributes = null;
-        this.raceProperties = null;
+
         this.skillTreeInfo = null;
         this.loreInfo = null;
         this.overviewIcon = null;
@@ -298,54 +290,28 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
         final EntityRacePropertiesHandler raceHandler = this.properties.getRaceHandler();
         final List<String> overviewLines = new ArrayList<>();
         this.overviewTitle = TextFormatting.GOLD + raceHandler.getDisplayName();
-        this.overviewIcon = ConstantsTextureResourceLocation.getPotionIconForRace(raceHandler.getRace(), raceHandler.getRaceCache()
+        this.overviewIcon = PotionHelper.getPotionIconForRace(raceHandler.getRace(), raceHandler.getRaceCache()
                 .getPrimaryElement());
         overviewLines.add(this.overviewTitle);
         overviewLines.add(null);
         if (!raceHandler.getRaceCache().comparePrimaryElement(Elements.NEUTRAL)) {
-            overviewLines.add(I18n.format("gui.xat.profile.element") + ": " + raceHandler.getRaceCache()
+            overviewLines.add(ConstantsTextTranslations.TOOLTIP_ELEMENT.getUnformattedComponentText() + ": " + raceHandler.getRaceCache()
                     .getPrimaryElement()
                     .getDisplayName());
+            overviewLines.add(null);
         }
-        overviewLines.add(I18n.format("gui.xat.race.gender") + ": " + this.getGenderName(raceHandler.getGender()));
-        overviewLines.add(null);
         raceHandler.getDescription(overviewLines, EnumRenderLocation.ALWAYS.getId(), EnumRenderLocation.GUI.getId());
         this.overviewInfo = new Info(this.width - 20, overviewLines, logoPath2, logoDims2, 56, this.height - 60, 10);
-        final List<String> lines2 = new ArrayList<>();
-        lines2.add(TextFormatting.GOLD + I18n.format(ConstantsConfigLang.CONFIG_ATTRIBUTES));
-        lines2.add(null);
-        try {
-            final String[] attributeConfig = raceHandler.getAttributes();
-            if (attributeConfig != null) {
-                for (final String entry : attributeConfig) {
-                    final AttributeEntry attribute = ConfigHelper.getAttributeEntry(entry);
-                    if (attribute != null) {
-                        lines2.add(this.formatAttribute(attribute));
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        final List<String> propertyLines = new ArrayList<>();
-        this.addDamageRules(propertyLines, raceHandler.getActiveDamageTypesToIgnore());
-        this.addPotionEffects(propertyLines, ConstantsConfigLang.CONFIG_EFFECTS, raceHandler.getActiveEffectsToAdd());
-        this.addPotionEffects(propertyLines, ConstantsConfigLang.CONFIG_RESISTANCES, raceHandler.getActiveEffectsToRemove());
-        if (propertyLines.isEmpty()) {
-            propertyLines.add(TextFormatting.GRAY + I18n.format("gui.xat.profile.stats.empty"));
-        }
-        final int statsColumnGap = 6;
-        final int statsColumnWidth = (this.width - 20 - statsColumnGap) / 2;
-        this.raceAttributes = new Info(statsColumnWidth, lines2, logoPath2, logoDims2, 56, this.height - 60, 10);
-        this.raceProperties = new Info(statsColumnWidth, propertyLines, logoPath2, logoDims2, 56, this.height - 60, 10 + statsColumnWidth + statsColumnGap);
+
         final List<String> skillLines = new ArrayList<>();
-        skillLines.add(TextFormatting.GOLD + I18n.format("gui.xat.profile.skills"));
+        skillLines.add(TextFormatting.GOLD + ConstantsTextTranslations.TOOLTIP_SKILLS.getUnformattedComponentText());
         skillLines.add(null);
-        skillLines.add(TextFormatting.GRAY + I18n.format("gui.xat.profile.skills.unavailable"));
+        skillLines.add(TextFormatting.GRAY + ConstantsTextTranslations.GUI_SKILLS_UNAVAILABLE.getUnformattedComponentText());
         this.skillTreeInfo = new Info(this.width - 20, skillLines, null, new Dimension(0, 0), 56, this.height - 60, 10);
         final List<String> loreLines = new ArrayList<>();
-        loreLines.add(TextFormatting.GOLD + I18n.format("gui.xat.profile.lore"));
+        loreLines.add(TextFormatting.GOLD + ConstantsTextTranslations.TOOLTIP_LORE.getUnformattedComponentText());
         loreLines.add(null);
-        loreLines.add(TextFormatting.GRAY + I18n.format("gui.xat.profile.lore.unavailable"));
+        loreLines.add(TextFormatting.GRAY + ConstantsTextTranslations.GUI_LORE_UNAVAILABLE.getUnformattedComponentText());
         this.loreInfo = new Info(this.width - 20, loreLines, null, new Dimension(0, 0), 56, this.height - 60, 10);
         if (this.selectedAbility == null) {
             return;
@@ -355,178 +321,17 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
         final Dimension logoDims = new Dimension(0, 0);
         final List<String> lines = new ArrayList<>();
 
-        //		String logoFile = selectedMod.getDisplayName();//getMetadata().logoFile;
-        //		if (!logoFile.isEmpty()) {
-        //			TextureManager tm = mc.getTextureManager();
-        //			IResourcePack pack = FMLClientHandler.instance().getResourcePackFor(selectedMod.getModId());
-        //			try {
-        //				BufferedImage logo = null;
-        //				if (pack != null) {
-        //					logo = pack.getPackImage();
-        //				} else {
-        //					InputStream logoResource = this.getClass().getResourceAsStream(logoFile);
-        //					if (logoResource != null) {
-        //						logo = TextureUtil.readBufferedImage(logoResource);
-        //					}
-        //				}
-        //				if (logo != null) {
-        //					logoPath = tm.getDynamicTextureLocation("modlogo", new DynamicTexture(logo));
-        //					logoDims = new Dimension(logo.getWidth(), logo.getHeight());
-        //				}
-        //			} catch (IOException e) {
-        //			}
-        //		}
         final String source = this.selectedAbility.getSourceID();
         IAbilityInterface abilityInstance = this.selectedAbility.getAbility();
         SlotInformation slotInfo = this.selectedAbility.getInfo();
 
         lines.add(TextFormatting.GOLD + abilityInstance.getDisplayName());
         lines.add(TextFormatting.AQUA + source);
-        //						source = properties.getAbilityHandler().getAbilitySource(selectedMod);
-        //		lines.add(selectedAbility. + " - " + source);
         lines.add(null);
         abilityInstance.getDescription(lines, EnumRenderLocation.ALWAYS.getId(), EnumRenderLocation.GUI.getId());
-        //			lines.add(String.format("Version: %s (%s)", selectedMod.getDisplayVersion(), selectedMod.getVersion()));
-        //			lines.add(String.format("Mod ID: '%s' Mod State: %s", selectedMod.getModId(), Loader.instance().getModState(selectedMod)));
 
-        //		lines.addAll(selectedMod.getDescription());
 
         this.abilityDescriptions = new Info(this.width - this.listWidth - 30, lines, logoPath, logoDims, 56, this.height - 60, this.listWidth + 20);
-    }
-
-    private String formatAttribute(AttributeEntry attribute) {
-        final String translationKey = "attribute.name." + attribute.getAttribute();
-        String name = I18n.hasKey(translationKey) ? I18n.format(translationKey) : attribute.getAttribute();
-        if (!I18n.hasKey(translationKey)) {
-            final int namespace = name.lastIndexOf('.');
-            if (namespace >= 0) {
-                name = name.substring(namespace + 1);
-            }
-            name = name.replaceAll("([a-z])([A-Z])", "$1 $2");
-            if (!name.isEmpty()) {
-                name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
-            }
-        }
-        final TextFormatting amountColor = attribute.getAmount() >= 0 ? TextFormatting.GREEN : TextFormatting.RED;
-        return TextFormatting.GRAY + name + TextFormatting.WHITE + ": " + amountColor + this.formatAttributeAmount(attribute.getAmount(), attribute.getOperation()) + TextFormatting.DARK_GRAY + " (OP:" + attribute.getOperation() + ")";
-    }
-
-    private String formatAttributeAmount(double amount, int operation) {
-        final BigDecimal value = BigDecimal.valueOf(amount);
-        final BigDecimal displayValue = operation == 0 ? value : value.movePointRight(2);
-        final String sign = displayValue.signum() >= 0 ? "+" : "";
-        return sign + displayValue.stripTrailingZeros().toPlainString() + (operation == 0 ? "" : "%");
-    }
-
-    private void addDamageRules(List<String> lines, String[] rules) {
-        if ((rules == null) || (rules.length == 0)) {
-            return;
-        }
-        lines.add(null);
-        lines.add(TextFormatting.GOLD + I18n.format(ConstantsConfigLang.CONFIG_DAMAGE_TYPES));
-        for (String rule : rules) {
-            final String formattedRule = this.formatDamageRule(rule);
-            if (!formattedRule.isEmpty()) {
-                lines.add(formattedRule);
-            }
-        }
-    }
-
-    private void addPotionEffects(List<String> lines, String headingKey, String[] effects) {
-        if ((effects == null) || (effects.length == 0)) {
-            return;
-        }
-        lines.add(null);
-        lines.add(TextFormatting.GOLD + I18n.format(headingKey));
-        for (String effect : effects) {
-            final String formattedEffect = this.formatPotionEffect(effect);
-            if (!formattedEffect.isEmpty()) {
-                lines.add(TextFormatting.GRAY + formattedEffect);
-            }
-        }
-    }
-
-    private String formatPotionEffect(String effectConfig) {
-        final Potion potion = PotionHelper.getPotionFromConfig(effectConfig);
-        if (potion == null) {
-            return ConfigHelper.cleanConfigEntry(effectConfig);
-        }
-        final String translationKey = potion.getName();
-        return I18n.hasKey(translationKey) ? I18n.format(translationKey) : potion.getRegistryName().toString();
-    }
-
-    private String formatDamageRule(String ruleConfig) {
-        final String rule = ConfigHelper.cleanConfigEntry(ruleConfig);
-        if (rule.isEmpty()) {
-            return "";
-        }
-        final String[] parts = rule.replaceFirst("^on(?:Attacked|Hurt|Damaged):", "").split(";");
-        if (parts.length < 2) {
-            return TextFormatting.GRAY + rule;
-        }
-        try {
-            final float multiplier = Float.parseFloat(parts[parts.length - 1]);
-            final int difference = Math.round(Math.abs(1F - multiplier) * 100F);
-            final String condition = this.formatDamageCondition(parts);
-            if (multiplier <= 1F) {
-                return TextFormatting.GRAY + I18n.format("gui.xat.profile.stats.damage.reduced", condition, difference);
-            }
-            return TextFormatting.GRAY + I18n.format("gui.xat.profile.stats.damage.increased", condition, difference);
-        } catch (NumberFormatException ignored) {
-            return TextFormatting.GRAY + rule;
-        }
-    }
-
-    private String formatDamageCondition(String[] parts) {
-        if (parts.length < 2) {
-            return I18n.format("gui.xat.profile.stats.damage.all");
-        }
-        final String condition = parts[1];
-        if ("isMagic".equals(condition)) {
-            return I18n.format("xat.tooltip.magic");
-        }
-        if ("isFire".equals(condition)) {
-            return Elements.FIRE.getDisplayName();
-        }
-        if ("isIce".equals(condition)) {
-            return Elements.ICE.getDisplayName();
-        }
-        if ("isLightning".equals(condition)) {
-            return Elements.LIGHTNING.getDisplayName();
-        }
-        if ("isLight".equals(condition)) {
-            return Elements.LIGHT.getDisplayName();
-        }
-        if ("isDark".equals(condition)) {
-            return Elements.DARK.getDisplayName();
-        }
-        if ("isWater".equals(condition)) {
-            return Elements.WATER.getDisplayName();
-        }
-        if ("isEarth".equals(condition)) {
-            return Elements.EARTH.getDisplayName();
-        }
-        if ("isAir".equals(condition)) {
-            return Elements.AIR.getDisplayName();
-        }
-        if ("isPoison".equals(condition)) {
-            return Elements.POISON.getDisplayName();
-        }
-        if ("isVoid".equals(condition)) {
-            return Elements.VOID.getDisplayName();
-        }
-        return "*".equals(parts[0]) ? I18n.format("gui.xat.profile.stats.damage.all") : parts[0];
-    }
-
-    private String getGenderName(int gender) {
-        switch (gender) {
-            case 1:
-                return I18n.format("gui.xat.race.gender.male");
-            case 2:
-                return I18n.format("gui.xat.race.gender.female");
-            default:
-                return I18n.format("gui.xat.race.gender.normal");
-        }
     }
 
     private void drawOverviewIcon() {
@@ -544,13 +349,14 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
 
     private void updateTabButtons() {
         for (final GuiButton button : this.buttonList) {
-            if ((button.id == OVERVIEW) || (button.id == STATS) || (button.id == ABILITIES) || (button.id == SKILLS) || (button.id == LORE)) {
+            if ((button.id == OVERVIEW) || (button.id == STATS) || (button.id == ELEMENTS) || (button.id == ABILITIES) || (button.id == SKILLS) || (button.id == LORE)) {
                 button.enabled = button.id != this.selectedTab;
             }
         }
     }
 
     private class Info extends GuiScrollingList {
+
         @Nullable
         private final ResourceLocation logoPath;
         private final Dimension logoDims;
@@ -594,6 +400,11 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
 
         @Override
         protected void drawSlot(int slotIdx, int entryRight, int slotTop, int slotBuffer, Tessellator tess) {
+        }
+
+        private void setContent(List<String> lines) {
+            this.lines = this.resizeContent(lines);
+            this.setHeaderInfo(true, this.getHeaderHeight());
         }
 
         private List<ITextComponent> resizeContent(List<String> lines) {
@@ -731,7 +542,6 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
 
         @Override
         protected void drawBackground() {
-            //		parent.drawDefaultBackground();
         }
 
         @Override
@@ -745,7 +555,9 @@ public class GuiAttributesScreen extends GuiScreen implements ITrinketGuiInterfa
 
         @Override
         protected void drawSlot(int idx, int right, int top, int height, Tessellator tess) {
-            if (idx >= this.abilities.size()) return;
+            if (idx >= this.abilities.size()) {
+                return;
+            }
             final AbilityHolder ability = this.abilities.get(idx);
             final String name = ability == null ? "ERROR" : ability.getAbility().getDisplayName();
             final FontRenderer font = this.parent.getFontRenderer();

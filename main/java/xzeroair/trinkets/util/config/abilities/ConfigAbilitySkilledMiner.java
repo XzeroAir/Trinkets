@@ -47,15 +47,13 @@ public class ConfigAbilitySkilledMiner {
         @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_FORTUNE_WHITELIST_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_FORTUNE_WHITELIST)
         public String[] Blocks = new String[]{
-                //@formatter:off
-                "minecraft:coal_ore",
-                "minecraft:lapis_ore",
-                "minecraft:diamond_ore",
-                "minecraft:redstone_ore",
-                "minecraft:lit_redstone_ore",
-                "minecraft:emerald_ore",
-                "minecraft:quartz_ore"
-                //@formatter:on
+                "{\"block\":\"minecraft:coal_ore\"}",
+                "{\"block\":\"minecraft:lapis_ore\"}",
+                "{\"block\":\"minecraft:diamond_ore\"}",
+                "{\"block\":\"minecraft:redstone_ore\"}",
+                "{\"block\":\"minecraft:lit_redstone_ore\"}",
+                "{\"block\":\"minecraft:emerald_ore\"}",
+                "{\"block\":\"minecraft:quartz_ore\"}"
         };
 
         @Config.Name("01. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_EXP_BONUS_NAME)
@@ -77,16 +75,14 @@ public class ConfigAbilitySkilledMiner {
         @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_EXP_WHITELIST_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_EXP_WHITELIST)
         public String[] xPBlocks = new String[]{
-                //@formatter:off
-                "minecraft:coal_ore",
-                "minecraft:iron_ore",
-                "minecraft:gold_ore",
-                "minecraft:lapis_ore",
-                "minecraft:redstone_ore",
-                "minecraft:diamond_ore",
-                "minecraft:emerald_ore",
-                "minecraft:quartz_ore"
-                //@formatter:on
+                "{\"block\":\"minecraft:coal_ore\"}",
+                "{\"block\":\"minecraft:iron_ore\"}",
+                "{\"block\":\"minecraft:gold_ore\"}",
+                "{\"block\":\"minecraft:lapis_ore\"}",
+                "{\"block\":\"minecraft:redstone_ore\"}",
+                "{\"block\":\"minecraft:diamond_ore\"}",
+                "{\"block\":\"minecraft:emerald_ore\"}",
+                "{\"block\":\"minecraft:quartz_ore\"}"
         };
 
         @Config.Name("05. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_EXP_GAIN_MIN_NAME)
@@ -97,6 +93,9 @@ public class ConfigAbilitySkilledMiner {
         @Config.Name("06. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_EXP_GAIN_MIN_WHITELIST_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_EXP_GAIN_MIN_WHITELIST_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_MINER_EXP_GAIN_MIN_WHITELIST)
-        public String[] MinBlocks = new String[]{"minecraft:stone", "minecraft:end_stone"};
+        public String[] MinBlocks = new String[]{
+                "{\"block\":\"minecraft:stone\"}",
+                "{\"block\":\"minecraft:end_stone\"}"
+        };
     }
 }

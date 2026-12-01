@@ -9,11 +9,13 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.*;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.InventoryContainerCapability.ITrinketContainerHandler;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.interfaces.IAccessoryInterface;
 
 import javax.annotation.Nonnull;
@@ -29,7 +31,12 @@ public class TrinketInventoryContainer extends Container {
     public final int SLOTS;
 
     private final EntityPlayer player;
-    private static final EntityEquipmentSlot[] equipmentSlots = new EntityEquipmentSlot[]{EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET};
+    private static final EntityEquipmentSlot[] equipmentSlots = new EntityEquipmentSlot[]{
+            EntityEquipmentSlot.HEAD,
+            EntityEquipmentSlot.CHEST,
+            EntityEquipmentSlot.LEGS,
+            EntityEquipmentSlot.FEET
+    };
 
     public TrinketInventoryContainer(InventoryPlayer playerInv, boolean client, EntityPlayer player) {
         this.SLOTS = TrinketsConfig.SERVER.GUI.SLOTS;
@@ -39,15 +46,14 @@ public class TrinketInventoryContainer extends Container {
 
         this.addSlotToContainer(new SlotCrafting(playerInv.player, this.craftMatrix, this.craftResult, 0, 154, 28));
 
-        //Crafting Area
+        // Crafting grid
         for (int i = 0; i < 2; ++i) {
             for (int j = 0; j < 2; ++j) {
                 this.addSlotToContainer(new Slot(this.craftMatrix, j + (i * 2), 98 + (j * 18), 18 + (i * 18)));
             }
         }
-        // End Crafting
 
-        //Equipment Slots
+        // Equipment slots
         for (int k = 0; k < 4; k++) {
             final EntityEquipmentSlot slot = equipmentSlots[k];
             this.addSlotToContainer(new Slot(playerInv, 36 + (3 - k), 8, 8 + (k * 18)) {
@@ -73,23 +79,20 @@ public class TrinketInventoryContainer extends Container {
                 }
             });
         }
-        //End Equipment Slots
 
-        //PlayerInv
+        // Player inventory
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 9; ++j) {
                 this.addSlotToContainer(new Slot(playerInv, j + ((i + 1) * 9), 8 + (j * 18), 84 + (i * 18)));
             }
         }
-        //End PlayerInv
 
-        //PlayerHotBar
+        // Hotbar
         for (int i = 0; i < 9; ++i) {
             this.addSlotToContainer(new Slot(playerInv, i, 8 + (i * 18), 142));
         }
-        //End PlayerHotBar
 
-        //Player OffHand
+        // Offhand slot
         this.addSlotToContainer(new Slot(playerInv, 40, 77, 62) {
             @Override
             public boolean isItemValid(@Nonnull ItemStack stack) {
@@ -101,9 +104,8 @@ public class TrinketInventoryContainer extends Container {
                 return "minecraft:items/empty_armor_slot_shield";
             }
         });
-        //End PlayerOffHand
 
-        // After Main Inventory Created, Generate Trinket Inventory
+        // Add T&B slots after the player inventory.
         final int x = TrinketsConfig.CLIENT.GUI.X + 1;
         final int y = TrinketsConfig.CLIENT.GUI.Y + 1;
 
@@ -136,17 +138,21 @@ public class TrinketInventoryContainer extends Container {
         super.onContainerClosed(player);
         this.craftResult.clear();
 
-        if (!player.world.isRemote) {
-            this.clearContainer(player, player.world, this.craftMatrix);
+        final World world = player.getEntityWorld();
+        if (world == null) {
+            return;
         }
-        if (!TrinketsConfig.getClientStore().TRINKET_CONTAINER_ENABLED) {
+        if (EntityHelper.isServerWorld(world)) {
+            this.clearContainer(player, world, this.craftMatrix);
+        }
+        if (!(EntityHelper.isClientWorld(world) ? TrinketsConfig.getClientStore().TRINKET_CONTAINER_ENABLED : EntityHelper.isServerWorld(world) && TrinketsConfig.SERVER.GUI.ENABLED)) {
             TrinketHelper.getTrinketHandler(player, Trinket -> {
                 for (int i = 0; i < Trinket.getSlots(); i++) {
                     ItemStack s = Trinket.getStackInSlot(i);
                     if (!s.isEmpty()) {
                         ItemStack extracted = Trinket.extractItem(i, s.getCount(), false);
                         Capabilities.getTrinketProperties(extracted, prop -> prop.itemUnequipped(player));
-                        player.inventory.placeItemBackInInventory(player.world, extracted);
+                        player.inventory.placeItemBackInInventory(world, extracted);
                         Trinket.setStackInSlot(i, ItemStack.EMPTY);
                     }
                 }
@@ -166,7 +172,6 @@ public class TrinketInventoryContainer extends Container {
             final EntityEquipmentSlot entityequipmentslot = EntityLiving.getSlotForItemStack(itemstack);
 
             final int slotShift = this.trinket.getSlots();
-            //TrinketsConfig.SERVER.GUI.guiSlotsRows;
 
             if (index == 0) {
                 if (!this.mergeItemStack(itemstack1, 9, 45, true)) {
@@ -191,7 +196,8 @@ public class TrinketInventoryContainer extends Container {
             }
 
             // inv -> armor
-            else if ((entityequipmentslot.getSlotType() == EntityEquipmentSlot.Type.ARMOR) && !this.inventorySlots.get(8 - entityequipmentslot.getIndex()).getHasStack()) {
+            else if ((entityequipmentslot.getSlotType() == EntityEquipmentSlot.Type.ARMOR) && !this.inventorySlots.get(8 - entityequipmentslot.getIndex())
+                    .getHasStack()) {
                 final int i = 8 - entityequipmentslot.getIndex();
 
                 if (!this.mergeItemStack(itemstack1, i, i + 1, false)) {
@@ -200,14 +206,14 @@ public class TrinketInventoryContainer extends Container {
             }
 
             // inv -> offhand
-            else if ((entityequipmentslot == EntityEquipmentSlot.OFFHAND) && !this.inventorySlots.get(45).getHasStack()) {
+            else if ((entityequipmentslot == EntityEquipmentSlot.OFFHAND) && !this.inventorySlots.get(45)
+                    .getHasStack()) {
                 if (!this.mergeItemStack(itemstack1, 45, 46, false)) {
                     return ItemStack.EMPTY;
                 }
             }
 
-            // inv -> Trinkets
-            //			else if ((index >= 9) && (index < 45))
+            // Inventory -> T&B slots
             else if (itemstack.hasCapability(Capabilities.ITEM_TRINKET, null) && (itemstack.getItem() instanceof IAccessoryInterface)) {
                 final boolean canEquip = ((IAccessoryInterface) itemstack1.getItem()).canEquipAccessory(itemstack1, this.player);
                 final boolean placeItem = canEquip && !this.mergeItemStack(itemstack1, 46, 46 + slotShift, false);
@@ -248,7 +254,8 @@ public class TrinketInventoryContainer extends Container {
             if (Trinkets.MOD_COMPAT.Baubles && !TrinketsConfig.SERVER.GUI.TRINKETS_CONTAINER_ALLOW_BAUBLES) {
                 final IBaublesItemHandler baubles = this.player.getCapability(BaublesCapabilities.CAPABILITY_BAUBLES, null);
                 if (itemstack1.isEmpty() && !baubles.isEventBlocked() && (slot instanceof TrinketSlot) && itemstack.hasCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null)) {
-                    itemstack.getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null).onUnequipped(itemstack, player);
+                    itemstack.getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null)
+                            .onUnequipped(itemstack, player);
                 }
             }
 
@@ -269,7 +276,7 @@ public class TrinketInventoryContainer extends Container {
 
     @Override
     public boolean canInteractWith(@Nonnull EntityPlayer playerIn) {
-        return TrinketsConfig.getClientStore().TRINKET_CONTAINER_ENABLED;
+        return EntityHelper.isClientWorld(playerIn) ? TrinketsConfig.getClientStore().TRINKET_CONTAINER_ENABLED : EntityHelper.isServerWorld(playerIn) && TrinketsConfig.SERVER.GUI.ENABLED;
     }
 
 }

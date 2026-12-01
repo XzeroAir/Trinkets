@@ -5,23 +5,19 @@ import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.entity.RenderPlayer;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.Item;
 import net.minecraft.util.EnumParticleTypes;
-import net.minecraft.util.IThreadListener;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.obj.OBJLoader;
-import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.relauncher.Side;
 import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.client.events.*;
@@ -36,23 +32,22 @@ import xzeroair.trinkets.client.renderLayers.TrinketsRenderLayer;
 import xzeroair.trinkets.init.ModEntities;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.compat.enhancedvisuals.EnhancedVisualsRenderEvent;
+import xzeroair.trinkets.util.config.TrinketsConfigEvent;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import java.util.Map;
 
 public class ClientProxy extends CommonProxy {
 
     @Override
     public Side getSide() {
-        return Side.CLIENT;
+        return FMLCommonHandler.instance().getEffectiveSide();
     }
 
     @Override
     public void preInit(FMLPreInitializationEvent e) {
         ModKeyBindings.init();
-        super.preInit(e);
         OBJLoader.INSTANCE.addDomain(Reference.MODID);
+        super.preInit(e);
         ModEntities.registerEntityRenders();
     }
 
@@ -66,20 +61,21 @@ public class ClientProxy extends CommonProxy {
         render = skinMap.get("slim");
         render.addLayer(new TrinketsRenderLayer(true, render));
         super.init(e);
-        MinecraftForge.EVENT_BUS.register(ScreenOverlayEvents.instance);
-        MinecraftForge.EVENT_BUS.register(GuiScreenEvents.instance);
-        MinecraftForge.EVENT_BUS.register(EventHandlerClient.instance);
-        MinecraftForge.EVENT_BUS.register(RenderEntitiesEvent.instance);
-        MinecraftForge.EVENT_BUS.register(PlayerCameraSetupEvents.instance);
+        this.registerClientOnlyEvent(ScreenOverlayEvents.instance);
+        this.registerClientOnlyEvent(GuiScreenEvents.instance);
+        this.registerClientOnlyEvent(EventHandlerClient.instance);
+        this.registerClientOnlyEvent(RenderEntitiesEvent.instance);
+        this.registerClientOnlyEvent(PlayerCameraSetupEvents.instance);
 
         if (Trinkets.MOD_COMPAT.EnhancedVisuals) {
-            MinecraftForge.EVENT_BUS.register(EnhancedVisualsRenderEvent.instance);
+            this.registerClientOnlyEvent(EnhancedVisualsRenderEvent.instance);
         }
     }
 
     @Override
     public void postInit(FMLPostInitializationEvent e) {
         super.postInit(e);
+        this.registerClientOnlyEvent(TrinketsConfigEvent.instance);
     }
 
     @Override
@@ -94,11 +90,8 @@ public class ClientProxy extends CommonProxy {
             mc.player.world.playSound(x, y, z, SoundEvents.ENTITY_LIGHTNING_IMPACT, SoundCategory.WEATHER, 0.2F, 0.6F, true);
         } else if (effectID == Reference.EFFECT_SWEEP_ATTACK) {
             world.spawnParticle(EnumParticleTypes.SWEEP_ATTACK, x, y, z, 0, 0, 0);
-            //			effect = EnumParticleTypes.SWEEP_ATTACK;
         } else if (effectID == Reference.EFFECT_FIRE_BREATH) {
-            effect = new ParticleFireBreath(world, x, y, z, 0.0D, 0.0D, 0.0D, color, alpha);//, color, alpha);
-//            effect.setParticleTextureIndex((int) alpha);
-            //			world.spawnParticle(EnumParticleTypes.FLAME, x, y, z, 0, 0, 0);
+            effect = new ParticleFireBreath(world, x, y, z, 0.0D, 0.0D, 0.0D, color, alpha);
         } else if (effectID == Reference.EFFECT_EXPLOSION) {
             world.spawnParticle(EnumParticleTypes.EXPLOSION_HUGE, x, y, z, 0, 0, 0);
             mc.player.world.playSound(x, y, z, SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.BLOCKS, 4.0F, (1.0F + ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.2F)) * 0.7F, true);
@@ -132,33 +125,8 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void registerItemRenderer(Item item, int meta, String id) {
-        ModelLoader.setCustomModelResourceLocation(item, meta, new ModelResourceLocation(item.getRegistryName().toString(), id));
-    }
-
-    @Override
-    public IThreadListener getThreadListener(@Nonnull final MessageContext context) {
-        if (context.side.isClient()) {
-            return Minecraft.getMinecraft();
-        } else {
-            return context.getServerHandler().player.getServerWorld();
-        }
-    }
-
-    @Override
-    public EntityPlayer getPlayer(@Nonnull final MessageContext context) {
-        if (context.side.isClient()) {
-            return Minecraft.getMinecraft().player;
-        } else {
-            return context.getServerHandler().player;
-        }
-    }
-
-    @Override
-    @Nullable
-    public EntityLivingBase getEntityLivingBase(@Nonnull MessageContext context, int entityID) {
-        final EntityPlayer player = context.side.isClient() ? Minecraft.getMinecraft().player : context.getServerHandler().player;
-        final Entity entity = player.world.getEntityByID(entityID);
-        return entity instanceof EntityLivingBase ? (EntityLivingBase) entity : null;
+        ModelLoader.setCustomModelResourceLocation(item, meta, new ModelResourceLocation(item.getRegistryName()
+                .toString(), id));
     }
 
     @Override
@@ -178,5 +146,10 @@ public class ClientProxy extends CommonProxy {
             }
         }
         return null;
+    }
+
+    @Override
+    protected void registerClientOnlyEvent(Object object) {
+        this.registerEvent(object);
     }
 }

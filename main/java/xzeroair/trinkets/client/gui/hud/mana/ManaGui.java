@@ -23,15 +23,15 @@ public class ManaGui extends Gui {
 
     public void renderManaGui(RenderGameOverlayEvent event, int x, int y, int tick, float mana, float maxMana, float cost) {
         final FontRenderer fontRenderer = Minecraft.getMinecraft().fontRenderer;
-        // Actual Size of the Bar
+        // Bar dimensions
         final int barWidth = TrinketsConfig.CLIENT.MANA_BAR_HUD.width;
         final int barHeight = TrinketsConfig.CLIENT.MANA_BAR_HUD.height;
 
-        // Texture Section Size
+        // Texture region dimensions
         final int texWidth = 0;
         final int texHeight = barHeight + (TrinketsConfig.CLIENT.MANA_BAR_HUD.rendTexID * barHeight);
 
-        // UV Wrapped Tex Size
+        // Full texture dimensions
         final int texUVWidth = barWidth;
         final int texUVHeight = barHeight * 8;
 
@@ -43,7 +43,7 @@ public class ManaGui extends Gui {
         }
         final int z = -90;
         final float test = ((((mana - cost) * 100) / maxMana) * 0.01F);
-        final int currentManaWithCost = (int) (barWidth * test);//(int) ((cost * 100) / maxMana);
+        final int currentManaWithCost = (int) (barWidth * test);
 
         mc.getTextureManager().bindTexture(manaBar);
         GlStateManager.translate(x, y, z);
@@ -56,7 +56,6 @@ public class ManaGui extends Gui {
             final float scaleH = ((hsf * 1F) / hs);
             final float scaleW = ((wsf * 1F) / ws);
             GlStateManager.scale(scaleW * sF, scaleH * sF, 0);
-            //						GlStateManager.scale(0.5, 0.5, 0.5);
         } catch (final Exception ignored) {
         }
         if (!TrinketsConfig.CLIENT.MANA_BAR_HUD.mana_horizontal) {
@@ -64,29 +63,23 @@ public class ManaGui extends Gui {
         }
         GlStateManager.translate(-x, -y, z);
 
-        // Render Bar
         GlStateManager.color(1, 1, 1, 1);
-//        boolean blending = GL11.glGetBoolean(GL11.GL_BLEND);
-//        System.out.println(blending + "");
         if (TrinketsConfig.CLIENT.MANA_BAR_HUD.rendLocPre || Trinkets.MOD_COMPAT.InventoryHUD) {
             GlStateManager.enableBlend();
         }
-        // Bar Background
+        // Bar background
         drawModalRectWithCustomSizedTexture(x, y, 0, 0, barWidth, barHeight, texUVWidth, texUVHeight);
         if (mana != 0) {
-            // Mana Bar
+            // Filled mana bar
             drawModalRectWithCustomSizedTexture(x, y, texWidth, texHeight, currentManaWithCost, barHeight, texUVWidth, texUVHeight);
         }
         if (TrinketsConfig.CLIENT.MANA_BAR_HUD.rendLocPre || Trinkets.MOD_COMPAT.InventoryHUD) {
             GlStateManager.disableBlend();
         }
         GlStateManager.color(1, 1, 1, 1);
-        // Render Bar End
 
-        // Render Text on Bar
         if (TrinketsConfig.CLIENT.MANA_BAR_HUD.SHOW_TEXT) {
             GlStateManager.pushMatrix();
-            // TEXT is 7 high, 5 wide in pixels
             mana = (float) Math.round(mana * 100) / 100;
             maxMana = (float) Math.round(MathHelper.clamp(maxMana, 0, maxMana) * 100) / 100;
             final String txt = (int) mana + "/" + (int) maxMana;

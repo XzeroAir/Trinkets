@@ -31,7 +31,8 @@ public class ElenaiDodgeCompat extends EventBaseHandler {
         final EntityPlayer player = event.getPlayer();
         Capabilities.getEntityProperties(player, prop -> {
             try {
-                final IAbilityInterface ability = prop.getAbilityHandler().getAbility(Reference.MODID + ":" + TrinketsRegistryNames.ModAbilities.DODGING);
+                final IAbilityInterface ability = prop.getAbilityHandler()
+                        .getAbility(Reference.MODID + ":" + TrinketsRegistryNames.ModAbilities.DODGING);
                 if (ability instanceof AbilityDodge) {
                     Capabilities.getMagicStats(player, magic -> {
                         final float cost = TrinketsConfig.SERVER.ITEMS.ARCING_ORB.ABILITIES.DODGE.COST;
@@ -47,7 +48,4 @@ public class ElenaiDodgeCompat extends EventBaseHandler {
         });
     }
 
-    //	@SubscribeEvent // This is a Client Side only Event
-    //	public void RequestDodge(RequestDodgeEvent event) {
-    //	}
 }

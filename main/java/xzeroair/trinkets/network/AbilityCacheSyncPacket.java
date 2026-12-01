@@ -10,16 +10,14 @@ import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import xzeroair.trinkets.capabilities.Capabilities;
-import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 
 import javax.annotation.Nonnull;
 
 public class AbilityCacheSyncPacket extends ThreadSafePacket {
 
     private static final String ABILITY_TAG = "Ability";
-    private static final String DATA_TAG = "data";
 
-    // A default constructor is always required
+    // Forge needs a no-argument constructor to decode this packet.
     public AbilityCacheSyncPacket() {
     }
 
@@ -65,15 +63,7 @@ public class AbilityCacheSyncPacket extends ThreadSafePacket {
                                 }
                             }
                         } else {
-                            IAbilityInterface ability = prop.getAbilityHandler().getAbility(abilityName);
-                            if (ability != null) {
-                                if (this.tag.hasKey(abilityName)) {
-                                    ability.loadStorage(this.tag.getCompoundTag(abilityName));
-                                }
-                                if (this.tag.hasKey(DATA_TAG)) {
-                                    ability.loadDataCache(this.tag.getCompoundTag(DATA_TAG));
-                                }
-                            }
+                            prop.getAbilityHandler().applySyncData(this.tag);
                         }
                     }
                 });

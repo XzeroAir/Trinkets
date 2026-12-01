@@ -5,6 +5,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
 import xzeroair.trinkets.capabilities.InventoryContainerCapability.ITrinketContainerHandler;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.interfaces.IAccessoryInterface;
 
 public class TrinketContainerHandler extends ItemStackHandler implements ITrinketContainerHandler {
@@ -56,10 +57,7 @@ public class TrinketContainerHandler extends ItemStackHandler implements ITrinke
 
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack, EntityLivingBase player) {
-        if (!TrinketsConfig.getClientStore().TRINKET_CONTAINER_ENABLED) {
-            return false;
-        }
-        if (player == null) {
+        if (!(EntityHelper.isClientWorld(player) ? TrinketsConfig.getClientStore().TRINKET_CONTAINER_ENABLED : EntityHelper.isServerWorld(player) && TrinketsConfig.SERVER.GUI.ENABLED)) {
             return false;
         }
         if ((stack == null) || stack.isEmpty() || !((stack.getItem() instanceof IAccessoryInterface))) {
@@ -68,15 +66,6 @@ public class TrinketContainerHandler extends ItemStackHandler implements ITrinke
         if ((stack.getItem() instanceof IAccessoryInterface)) {
             final IAccessoryInterface trinket = (IAccessoryInterface) stack.getItem();
             return trinket.canEquipAccessory(stack, player);
-//        } else if (TrinketsConfig.compat.baubles && Trinkets.MOD_COMPAT.Baubles && (stack.getItem() instanceof IBauble)) {
-//            final IBauble bauble = stack.getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null);
-//            boolean valid = true;
-//            try {
-//                valid = bauble.canEquip(stack, player);
-//            } catch (Exception e) {
-//                return false;
-//            }
-//            return valid;//bauble.canEquip(stack, player);// && bauble.getBaubleType(stack).hasSlot(slot);
         } else {
             return false;
         }

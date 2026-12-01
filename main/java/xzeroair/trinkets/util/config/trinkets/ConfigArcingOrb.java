@@ -4,6 +4,7 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityDodge;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityLightningBolt;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 import xzeroair.trinkets.util.config.trinkets.shared.BaubleCompat;
 
@@ -59,10 +60,8 @@ public class ConfigArcingOrb {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.movementSpeed, Amount:0.25, Operation:1",
-            //@formatter:on
-    };
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.25,\"operation\":1}",
+            };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
@@ -78,7 +77,6 @@ public class ConfigArcingOrb {
 
         @Config.Name(ConstantsConfigLang.CONFIG_BAUBLES_NAME)
         @Config.Comment({
-                //@formatter:off
                 "If the mod Baubles is installed what bauble slot should it use",
                 "Available Types:",
                 "Trinket, Any, All",
@@ -88,10 +86,14 @@ public class ConfigArcingOrb {
                 "Head, Hat",
                 "Body, Chest",
                 "Charm"
-                //@formatter:on
         })
         @Config.LangKey(ConstantsConfigLang.CONFIG_BAUBLES)
         public BaubleCompat BAUBLES = new BaubleCompat("belt");
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{"ddd_lightning=10%"}, new String[]{}, new String[]{});
+
     }
 
 }

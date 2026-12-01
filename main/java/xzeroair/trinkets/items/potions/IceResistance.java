@@ -17,7 +17,7 @@ public class IceResistance extends BasePotion {
 
     @Override
     public boolean isInstant() {
-        return false;//super.isInstant();
+        return false;
     }
 
     @Override
@@ -25,23 +25,18 @@ public class IceResistance extends BasePotion {
         return true;
     }
 
-    /*
-     * Only Ever Called When Instant
-     */
     @Override
     public void affectEntity(Entity source, Entity indirectSource, EntityLivingBase entity, int amplifier, double health) {
 
     }
 
-    /*
-     * Runs when it's not an instant potion, and when it's ready
-     */
     @Override
     public void performEffect(EntityLivingBase entity, int amplifier) {
         Capabilities.getEntityProperties(entity, prop -> {
             final AbilityHandler handler = prop.getAbilityHandler();
             final AbilityIceImmunity ability = new AbilityIceImmunity();
-            handler.registerAbility(prop.getEntity(), this.getRegistryName().toString(), new SlotInformation(ItemHandlerType.POTION), ability);
+            handler.registerAbility(prop.getEntity(), this.getRegistryName()
+                    .toString(), new SlotInformation(ItemHandlerType.POTION), ability);
         });
     }
 

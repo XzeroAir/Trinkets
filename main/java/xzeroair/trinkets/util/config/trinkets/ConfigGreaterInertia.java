@@ -3,6 +3,7 @@ package xzeroair.trinkets.util.config.trinkets;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityKinetic;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 import xzeroair.trinkets.util.config.trinkets.shared.BaubleCompat;
 
@@ -55,12 +56,10 @@ public class ConfigGreaterInertia {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.knockbackResistance; Amount:0.4; Operation:0",
-            "Name:generic.movementSpeed, Amount:0.5, Operation:2",
-            "Name:xat.jump, Amount:1, Operation:1",
-            "Name:xat.stepheight, Amount:0.6, Operation:0"
-            //@formatter:on
+            "{\"attribute\":\"generic.knockbackResistance\",\"amount\":0.4,\"operation\":0}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.5,\"operation\":2}",
+            "{\"attribute\":\"xat.jump\",\"amount\":1,\"operation\":1}",
+            "{\"attribute\":\"xat.stepheight\",\"amount\":0.6,\"operation\":0}"
     };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
@@ -77,7 +76,6 @@ public class ConfigGreaterInertia {
 
         @Config.Name(ConstantsConfigLang.CONFIG_BAUBLES_NAME)
         @Config.Comment({
-                //@formatter:off
                 "If the mod Baubles is installed what bauble slot should it use",
                 "Available Types:",
                 "Trinket, Any, All",
@@ -87,10 +85,14 @@ public class ConfigGreaterInertia {
                 "Head, Hat",
                 "Body, Chest",
                 "Charm"
-                //@formatter:on
         })
         @Config.LangKey(ConstantsConfigLang.CONFIG_BAUBLES)
         public BaubleCompat BAUBLES = new BaubleCompat("trinket");
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{}, new String[]{}, new String[]{});
+
     }
 
 }

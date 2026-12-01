@@ -25,10 +25,7 @@ import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityMagnetic;
-import xzeroair.trinkets.util.helpers.Kinetics;
-import xzeroair.trinkets.util.helpers.StringUtils;
-import xzeroair.trinkets.util.helpers.TargetingPredicates;
-import xzeroair.trinkets.util.helpers.TranslationHelper;
+import xzeroair.trinkets.util.helpers.*;
 import xzeroair.trinkets.util.helpers.TranslationHelper.KeyBindEntry;
 import xzeroair.trinkets.util.helpers.TranslationHelper.KeyEntry;
 import xzeroair.trinkets.util.helpers.TranslationHelper.LangEntry;
@@ -70,7 +67,7 @@ public class AbilityMagnetic extends Ability implements ITickableAbility, IHeldA
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        if (this.isAbilityToggled() && !entity.world.isRemote) {
+        if (this.isAbilityToggled() && EntityHelper.isServerWorld(entity)) {
             this.collectDrops(entity);
         }
     }
@@ -93,25 +90,25 @@ public class AbilityMagnetic extends Ability implements ITickableAbility, IHeldA
             if (this.CONFIG.COST > 0F) {
                 final MagicStats magic = Capabilities.getMagicStats(entity);
                 if (magic != null) {
-                    if (!magic.canSpendMana(this.CONFIG.COST)) {
-                        this.toggleAbility(false);
+                    if (!magic.canSpendMana(this.CONFIG.COST, this.CONFIG.USE_AFFINITY)) {
+                        this.turnOff(entity);
                         return;
                     }
-                    if (entity.ticksExisted % this.CONFIG.FREQUENCY == 0 && !magic.spendMana(this.CONFIG.COST)) {
-                        this.toggleAbility(false);
+                    if (entity.ticksExisted % this.CONFIG.FREQUENCY == 0 && !magic.spendMana(this.CONFIG.COST, this.CONFIG.USE_AFFINITY)) {
+                        this.turnOff(entity);
                         return;
                     }
                 }
             }
             final AxisAlignedBB bBox = entity.getEntityBoundingBox();
-//            final List<String> cfg = Arrays.asList(CONFIG.WHITELIST);
             final Predicate<Entity> lootPredicate = ent -> TargetingPredicates.isCollectible(ent, this.CONFIG.PICKUP_XP);
             final Predicate<EntityPlayer> otherPlayerPredicate = Predicates.and(EntitySelectors.IS_ALIVE, ent -> {
                 if ((ent == null) || (entity == ent) || (entity.getEntityId() == ent.getEntityId())) {
                     return false;
                 }
                 return Capabilities.getEntityProperties(ent, false, (prop, rtn) -> {
-                    IAbilityInterface ability = prop.getAbilityHandler().getAbility(Reference.MODID + ":" + TrinketsRegistryNames.ModAbilities.MAGNETIC);
+                    IAbilityInterface ability = prop.getAbilityHandler()
+                            .getAbility(Reference.MODID + ":" + TrinketsRegistryNames.ModAbilities.MAGNETIC);
                     return ability != null && ability instanceof IToggleAbility && ability.isAbilityEnabled();
                 });
             });
@@ -137,29 +134,23 @@ public class AbilityMagnetic extends Ability implements ITickableAbility, IHeldA
         if ((drop instanceof EntityItem) || (this.CONFIG.PICKUP_XP && (drop instanceof EntityXPOrb))) {
             if ((entity instanceof EntityPlayer)) {
                 final EntityPlayer player = (EntityPlayer) entity;
-                if (!player.world.isRemote) {
+                if (EntityHelper.isServerWorld(player)) {
                     if (drop instanceof EntityItem) {
                         if (this.CONFIG.PICKUP_INSTANT) {
                             this.pickupItem(player, drop);
                         } else {
                             Kinetics.applyForce(entity, drop, true, this.CONFIG.FORCE, 0.8D, 0.85D);
-//                            this.applyForce(drop, entity.getPositionVector(), true);
-//                            this.pull(drop, entity.posX, entity.posY, entity.posZ);
                         }
                     } else if (drop instanceof EntityXPOrb) {
                         if (this.CONFIG.PICKUP_INSTANT_XP) {
                             this.pickupXP(player, drop);
                         } else {
                             Kinetics.applyForce(entity, drop, true, this.CONFIG.FORCE, 0.8D, 0.85D);
-//                            this.applyForce(drop, entity.getPositionVector(), true);
-//                            this.pull(drop, entity.posX, entity.posY, entity.posZ);
                         }
                     }
                 }
             } else {
                 Kinetics.applyForce(entity, drop, true, this.CONFIG.FORCE, 0.8D, 0.85D);
-//                this.applyForce(drop, entity.getPositionVector(), true);
-//                            this.pull(drop, entity.posX, entity.posY, entity.posZ);
             }
         }
     }
@@ -190,7 +181,7 @@ public class AbilityMagnetic extends Ability implements ITickableAbility, IHeldA
         if (test) {
             Vec3d from = targetEntity.getPositionVector();
 
-            double lerp = 0.2D; // config (0.05–0.2 is typical)
+            double lerp = 0.2D;
 
             targetEntity.setPositionAndUpdate(from.x + (to.x - from.x) * lerp, from.y + (to.y - from.y) * lerp, from.z + (to.z - from.z) * lerp);
         }
@@ -203,27 +194,24 @@ public class AbilityMagnetic extends Ability implements ITickableAbility, IHeldA
             if (distance > 0.001D) {
                 Vec3d dir = delta.normalize();
 
-                // Configurable values
-                double force = this.CONFIG.FORCE;     // base strength
-                double maxSpeed = 0.8D;   // clamp to prevent jitter/explosions
-                double damping = 0.85D;   // stabilizer
+                double force = this.CONFIG.FORCE;
+                double maxSpeed = 0.8D;   // Limit speed to avoid unstable movement.
+                double damping = 0.85D;
 
-                // Pull = +force, Push = -force
                 double signedForce = isPull ? force : -force;
 
-                // Optional: scale by distance (feels more "magnetic")
+                // Reduce the force near the target so drops do not overshoot.
                 double scaledForce = signedForce * Math.min(distance, 1.0D);
 
                 targetEntity.motionX += dir.x * scaledForce;
                 targetEntity.motionY += dir.y * scaledForce;
                 targetEntity.motionZ += dir.z * scaledForce;
 
-                // Damping to reduce oscillation
+                // Dampen movement to keep drops from oscillating around the target.
                 targetEntity.motionX *= damping;
                 targetEntity.motionY *= damping;
                 targetEntity.motionZ *= damping;
 
-                // Clamp velocity
                 double speed = Math.sqrt(targetEntity.motionX * targetEntity.motionX + targetEntity.motionY * targetEntity.motionY + targetEntity.motionZ * targetEntity.motionZ);
 
                 if (speed > maxSpeed) {
@@ -235,6 +223,23 @@ public class AbilityMagnetic extends Ability implements ITickableAbility, IHeldA
                 targetEntity.velocityChanged = true;
             }
         }
+    }
+
+    protected void turnOff(EntityLivingBase entity) {
+        if (!EntityHelper.isServerWorld(entity) || !this.isAbilityToggled()) {
+            return;
+        }
+        this.toggleAbility(false);
+        final ItemStack stack = this.getAbilityHolder().getInfo().getStackFromHandler(entity);
+        if (!stack.isEmpty() && stack.getItem() instanceof TrinketPolarized) {
+            Capabilities.getTrinketProperties(stack, prop -> {
+                prop.toggleMainAbility(false);
+                if (entity instanceof EntityPlayer) {
+                    prop.sendInformationToPlayer((EntityPlayer) entity);
+                }
+            });
+        }
+        this.sendMessageToPlayer(entity);
     }
 
     @Override
@@ -267,8 +272,7 @@ public class AbilityMagnetic extends Ability implements ITickableAbility, IHeldA
 
     @Override
     public boolean sendMessageToPlayer(@Nonnull Entity entity) {
-        final boolean client = entity.world.isRemote;
-        if (!client && (entity instanceof EntityPlayer)) {
+        if (EntityHelper.isServerWorld(entity) && (entity instanceof EntityPlayer)) {
             final TranslationHelper helper = TranslationHelper.INSTANCE;
             final String magnetMode = new TextComponentTranslation(this.getTranslationKey() + ".magnetmode").getFormattedText();
             final KeyEntry key = new OptionEntry("collecttoggle", this.CONFIG.PICKUP_XP, helper.toggleCheckTranslation(this.isAbilityToggled()));

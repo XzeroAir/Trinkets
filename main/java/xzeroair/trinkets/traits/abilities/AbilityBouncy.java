@@ -85,7 +85,8 @@ public class AbilityBouncy extends Ability implements ITickableAbility, IJumpAbi
             return false;
         }
         return (this.lastBounceVelocity <= 0F || this.lastBounceVelocity >= this.CONFIG.MINIMUM_REPEAT_BOUNCE_VELOCITY)
-                && this.getBounceVelocity(distance) > 0F;
+                // A weaker rebound cannot clear a full block; end the bounce instead of playing a tiny hop.
+                && this.getBounceVelocity(distance) >= 0.42F;
     }
 
     protected float getBounceVelocity(float distance) {

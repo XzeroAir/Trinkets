@@ -6,10 +6,10 @@ import net.minecraft.item.ItemStack;
 
 public class TrinketsItemRenderLayer implements ItemMeshDefinition {
 
-	@Override
-	public ModelResourceLocation getModelLocation(ItemStack stack) {
+    @Override
+    public ModelResourceLocation getModelLocation(ItemStack stack) {
 
-		return null;
-	}
+        return null;
+    }
 
 }

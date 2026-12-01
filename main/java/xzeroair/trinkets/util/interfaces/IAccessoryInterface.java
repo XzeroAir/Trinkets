@@ -1,5 +1,7 @@
 package xzeroair.trinkets.util.interfaces;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -11,224 +13,171 @@ import net.minecraftforge.event.entity.living.PotionEvent.PotionApplicableEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed;
 import net.minecraftforge.event.world.BlockEvent.BreakEvent;
 import net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.api.ITrinketInterface;
 
 import javax.annotation.Nonnull;
 
 public interface IAccessoryInterface extends ITrinketInterface {
 
-    /**
-     * @param stack
-     * @param player
-     */
 
     default void eventClientTick(ItemStack stack, EntityPlayer player) {
     }
 
-    /**
-     * This Triggers at the End of every Player Tick
-     */
+    /** Called at the end of a player tick. */
     default void eventPlayerTick(ItemStack stack, EntityPlayer player) {
     }
 
-    /**
-     * This Triggers at the End of every LivingUpdate Tick
-     */
+    /** Called from LivingUpdate for non-player wearers. */
     default void eventLivingUpdateTick(ItemStack stack, EntityLivingBase entity) {
     }
 
-    /**
-     * This Triggers when the entity enters the world
-     */
+    /** Called when the player joins the world. */
     default void eventPlayerLogin(ItemStack stack, EntityPlayer player) {
     }
 
-    /**
-     * This Triggers when the Player disconnects
-     */
+    /** Called when the player disconnects. */
     default void eventPlayerLogout(ItemStack stack, EntityPlayer player) {
     }
 
     default void eventPlayerChangedDimension(ItemStack stack, EntityPlayer player, int fromDimension, int toDimension) {
     }
 
-    /**
-     * This Triggers when the Entity jumps
-     */
+    /** Called when the wearer jumps. */
     default void eventLivingJump(ItemStack stack, EntityLivingBase entity) {
     }
 
-    /**
-     * This Triggers when the Entity is About to hit the ground
-     */
+    /** Called when the wearer lands. */
     default void eventLivingFall(ItemStack stack, EntityLivingBase entity, LivingFallEvent event) {
     }
 
-    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~Combat~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    // Combat callbacks
 
     /**
-     * This Triggers when an Entity tries targeting an Entity
+     * Called when an entity chooses an attack target.
      *
-     * @param stack
-     * @param target   - The Entity being targeted
-     * @param attacker - The Entity Targeting
+     * @param target   the entity being targeted
+     * @param attacker the entity choosing the target
      */
     default void eventSetAttackTarget(ItemStack stack, EntityLivingBase target, EntityLivingBase attacker) {
     }
 
     /**
-     * This Triggers when the Entity is About to be Hurt
+     * Called for the wearer being attacked at {@link LivingAttackEvent}.
      *
-     * @param stack
-     * @param attacked - The Entity being Attacked - the same as
-     *                 {@link LivingHurtEvent#getEntityLiving()}
-     * @param event
+     * @param attacked the damaged entity, from {@link LivingAttackEvent#getEntityLiving()}
      */
     default void eventLivingAttacked(@Nonnull ItemStack stack, @Nonnull EntityLivingBase attacked, @Nonnull LivingAttackEvent event) {
     }
 
     /**
-     * This Triggers when an Entity is about to Hurt another Entity
+     * Called for the attacking wearer at {@link LivingAttackEvent}.
      *
-     * @param stack
-     * @param attacker - The Entity Attacking - the same as
-     *                 {@link LivingHurtEvent#getSource()}.{@link DamageSource#getTrueSource()}
-     * @param event
+     * @param attacker the source's true source, from {@link DamageSource#getTrueSource()}
      */
     default void eventLivingAttacker(@Nonnull ItemStack stack, @Nonnull EntityLivingBase attacker, @Nonnull LivingAttackEvent event) {
     }
 
     /**
-     * This Triggers when the Entity is About to be Hurt
+     * Called for the wearer being attacked at {@link LivingHurtEvent}.
      *
-     * @param stack
-     * @param attacked - The Entity being Attacked - the same as
-     *                 {@link LivingHurtEvent#getEntityLiving()}
-     * @param event
+     * @param attacked the damaged entity, from {@link LivingHurtEvent#getEntityLiving()}
      */
     default void eventLivingHurtAttacked(@Nonnull ItemStack stack, @Nonnull EntityLivingBase attacked, @Nonnull LivingHurtEvent event) {
     }
 
     /**
-     * This Triggers when an Entity is about to Hurt another Entity
+     * Called for the attacking wearer at {@link LivingHurtEvent}.
      *
-     * @param stack
-     * @param attacker - The Entity Attacking - the same as
-     *                 {@link LivingHurtEvent#getSource()}.{@link DamageSource#getTrueSource()}
-     * @param event
+     * @param attacker the source's true source, from {@link DamageSource#getTrueSource()}
      */
     default void eventLivingHurtAttacker(@Nonnull ItemStack stack, @Nonnull EntityLivingBase attacker, @Nonnull LivingHurtEvent event) {
     }
 
     /**
-     * This Triggers when Entity is about to be Damaged
+     * Called for the wearer being attacked at {@link LivingDamageEvent}.
      *
-     * @param stack
-     * @param attacked - The Entity Attacking - the same as
-     *                 {@link LivingHurtEvent#getSource()}.{@link DamageSource#getTrueSource()}
-     * @param event
+     * @param attacked the damaged entity, from {@link LivingDamageEvent#getEntityLiving()}
      */
     default void eventLivingDamageAttacked(ItemStack stack, EntityLivingBase attacked, LivingDamageEvent event) {
     }
 
     /**
-     * This Triggers when an Entity is about to Damage another Entity
+     * Called for the attacking wearer at {@link LivingDamageEvent}.
      *
-     * @param stack
-     * @param attacker - The Entity Attacking - the same as
-     *                 {@link LivingHurtEvent#getSource()}.{@link DamageSource#getTrueSource()}
-     * @param event
+     * @param attacker the source's true source, from {@link DamageSource#getTrueSource()}
      */
     default void eventLivingDamageAttacker(ItemStack stack, EntityLivingBase attacker, LivingDamageEvent event) {
     }
 
-    /**
-     * This Triggers when a Player kills an Entity
-     */
+    /** Called when a player kill produces experience drops. */
     default void eventLivingExperienceDrops(ItemStack stack, EntityPlayer player, LivingExperienceDropEvent event) {
     }
 
     /**
-     * This Triggers when an Entity kills another Entity
+     * Called for the killer when the victim produces drops at {@link LivingDropsEvent}.
      *
-     * @param stack
-     * @param attacker - The Entity Attacking - the same as
-     *                 {@link LivingDropsEvent#getSource()}.{@link DamageSource#getTrueSource()}
-     * @param event
+     * @param attacker the source's true source, from {@link DamageSource#getTrueSource()}
      */
     default void eventLivingDrops(ItemStack stack, EntityLivingBase attacker, LivingDropsEvent event) {
     }
 
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~End Combat~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-    /**
-     * This Triggers when the Player is attempting to break a block
-     */
+    /** Called while calculating the player's block-breaking speed. */
     default void eventBreakSpeed(ItemStack stack, EntityPlayer player, BreakSpeed event) {
     }
 
-    /**
-     * This Triggers when the Player is about to break a block
-     */
+    /** Called before a player breaks a block. */
     default void eventBlockBreak(ItemStack stack, EntityPlayer player, BreakEvent event) {
     }
 
-    /**
-     * This Triggers after a player breaks a block
-     */
+    /** Called when a broken block produces drops. */
     default void eventBlockDrops(ItemStack stack, EntityLivingBase player, HarvestDropsEvent event) {
     }
 
-    /**
-     * This Triggers when a potion effect is about to be applied to an entity
-     */
+    /** Called when checking whether a potion effect can be applied to the wearer. */
     default void eventPotionApplicable(ItemStack stack, EntityLivingBase entity, PotionApplicableEvent event) {
     }
 
-    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~End Events~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
     default void onEntityArmorTick(World world, EntityLivingBase entity, ItemStack stack) {
 
     }
 
-    /**
-     * This Triggers when the Entity Equips the ItemStack
-     */
+    /** Called after the accessory is equipped. */
     default void onAccessoryEquipped(ItemStack stack, EntityLivingBase entity) {
     }
 
-    /**
-     * This Triggers when the Entity Unequips the ItemStack
-     */
+    /** Called after the accessory is unequipped. */
     default void onAccessoryUnequipped(ItemStack stack, EntityLivingBase entity) {
     }
 
-    /**
-     * This Triggers when the Entity Attempts to Equip an ItemStack
-     */
+    /** Returns whether the entity may equip this accessory. */
     default boolean canEquipAccessory(ItemStack stack, EntityLivingBase entity) {
         return true;
     }
 
-    /**
-     * This Triggers when the Entity Attempts to Unequip an ItemStack
-     */
+    /** Returns whether the entity may unequip this accessory. */
     default boolean canUnequipAccessory(ItemStack stack, EntityLivingBase entity) {
         return true;
     }
 
+    /** Returns the baked worn model; defaults to the item's normal mesh and overrides. */
+    @SideOnly(Side.CLIENT)
+    default IBakedModel getWornModel(ItemStack stack, EntityLivingBase entity) {
+        return Minecraft.getMinecraft().getRenderItem().getItemModelWithOverrides(stack, null, null);
+    }
+
     /**
-     * This Renders things on the Trinkets Render Layer
+     * Renders the accessory on the Trinkets player layer.
      *
-     * @param scale
-     * @param isSlim - True if using Slim Model
+     * @param isSlim true for the slim player model
      */
     default void playerRenderLayer(ItemStack stack, EntityLivingBase player, RenderPlayer renderer, boolean isSlim, float partialTicks, float scale) {
     }
 
-    /**
-     * This is used internally to determine if Trinket Items should be registered
-     */
+    /** Returns whether this item should be registered. */
     default boolean ItemEnabled() {
         return true;
     }

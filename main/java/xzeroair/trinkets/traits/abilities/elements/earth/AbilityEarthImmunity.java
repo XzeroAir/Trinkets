@@ -12,6 +12,6 @@ public class AbilityEarthImmunity extends AbilityElementalImmunity {
     }
 
     public AbilityEarthImmunity(ConfigAbilityImmunityEarth config) {
-        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_EARTH, "isEarth", config.ENABLED);
+        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_EARTH, "isEarth", config.ENABLED, config.PROTECTION);
     }
 }

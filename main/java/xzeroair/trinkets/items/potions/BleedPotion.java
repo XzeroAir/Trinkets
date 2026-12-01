@@ -4,9 +4,10 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.potion.PotionEffect;
 import xzeroair.trinkets.api.TrinketHelper;
-import xzeroair.trinkets.init.TrinketsDamageSource;
 import xzeroair.trinkets.init.ModItems;
+import xzeroair.trinkets.init.TrinketsDamageSource;
 import xzeroair.trinkets.items.base.BasePotion;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 public class BleedPotion extends BasePotion {
 
@@ -34,7 +35,7 @@ public class BleedPotion extends BasePotion {
             entity.removePotionEffect(this);
             return;
         }
-        if (!entity.world.isRemote && (entity.ticksExisted % 20) == 0) {
+        if (EntityHelper.isServerWorld(entity) && (entity.ticksExisted % 20) == 0) {
             entity.attackEntityFrom(TrinketsDamageSource.bleeding, 0.5F * (amplifier + 1));
         }
     }

@@ -20,6 +20,7 @@ import java.util.List;
 public class ModBlocks {
 
     public static class Flowers {
+
         public static final List<Block> BLOCKS = new ArrayList<>();
 
         public static final Block MOON_ROSE = new MoonRose(TrinketsRegistryNames.ModBlocks.MOON_ROSE);
@@ -44,6 +45,7 @@ public class ModBlocks {
     }
 
     public static class Placeables {
+
         public static final List<Block> BLOCKS = new ArrayList<>();
 
         public static final BlockTeddyBear TEDDYBEAR = new BlockTeddyBear();
@@ -94,7 +96,6 @@ public class ModBlocks {
 
         private static void registerBlock(Block block) {
             BLOCKS.add(block);
-            //			ModItems.crafting.ITEMS.add(new ItemBlock(block).setRegistryName(block.getRegistryName()));
         }
 
         public static BlockTeddyBear getTeddy(CustomTeddyBearTypes variant) {
@@ -134,38 +135,6 @@ public class ModBlocks {
 
         public static BlockTeddyBear getTeddy(int variant) {
             return getTeddy(CustomTeddyBearTypes.getType(variant));
-//            switch (variant) {
-//                case 0:
-//                    return TEDDYBEAR;
-//                case 1:
-//                    return REMBO;
-//                case 2:
-//                    return SCARY;
-//                case 3:
-//                    return SHIVAXI;
-//                case 4:
-//                    return BEE;
-//                case 5:
-//                    return PANDA;
-//                case 6:
-//                    return ARTSY;
-//                case 7:
-//                    return TWILIGHT;
-//                case 8:
-//                    return RYU;
-//                case 9:
-//                    return KEN;
-//                case 10:
-//                    return NYAN;
-//                case 11:
-//                    return NYAN_OLD;
-//                case 12:
-//                    return BOOM;
-//                case 13:
-//                    return RIXXI;
-//                default:
-//                    return TEDDYBEAR;
-//            }
         }
     }
 

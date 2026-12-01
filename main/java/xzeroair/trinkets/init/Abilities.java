@@ -2,6 +2,9 @@ package xzeroair.trinkets.init;
 
 public class Abilities {
 
+    // TODO: Register abilities by ID so items and races can select them without hard-coded constructors.
+    // The commented examples below are a reference for that future registry, not active registration.
+
 //	private static final String name(String id) {
 //		return Reference.MODID + ":" + id;
 //	}

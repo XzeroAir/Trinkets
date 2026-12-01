@@ -22,6 +22,8 @@ public class CompatibilityConfigs {
         this.IDO_SWIMMING = Trinkets.MOD_COMPAT.Ido;
         this.TROPICRAFT_SWIMMING = Trinkets.MOD_COMPAT.Tropicraft;
         this.AQUA_ACROBATICS = Trinkets.MOD_COMPAT.AquaAcrobatics;
+        this.DISTINCT_DAMAGE_DESCRIPTIONS = false;
+        this.WIZARDRY = Trinkets.MOD_COMPAT.Wizardry;
 
     }
 
@@ -99,4 +101,15 @@ public class CompatibilityConfigs {
     @Config.Comment(ConstantsConfigLang.CONFIG_AQUA_ACROBATICS_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_AQUA_ACROBATICS)
     public boolean AQUA_ACROBATICS;
+
+    @Config.Name(ConstantsConfigLang.CONFIG_DISTINCT_DAMAGE_DESCRIPTIONS_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_DISTINCT_DAMAGE_DESCRIPTIONS_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_DISTINCT_DAMAGE_DESCRIPTIONS)
+    public boolean DISTINCT_DAMAGE_DESCRIPTIONS;
+
+    @Config.Name(ConstantsConfigLang.CONFIG_ELECTROBLOBS_WIZARDRY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_ELECTROBLOBS_WIZARDRY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ELECTROBLOBS_WIZARDRY)
+    public boolean WIZARDRY;
+
 }

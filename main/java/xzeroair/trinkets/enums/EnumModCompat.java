@@ -1,7 +1,7 @@
 package xzeroair.trinkets.enums;
 
 public enum EnumModCompat {
-    //@formatter:off
+
     NONE(0),
     SimpleDifficulty(1),
     ToughAsNails(2),
@@ -14,7 +14,7 @@ public enum EnumModCompat {
     EnhancedVisuals(9),
     BetterDiving(10),
     NEVER(99);
-    //@formatter:on
+
     private static final EnumModCompat[] ID = new EnumModCompat[values().length];
 
     private int id;

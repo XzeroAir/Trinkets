@@ -45,7 +45,7 @@ public class TickHandler {
     @Nullable
     public Counter getCounter(String key, int length, boolean isCountdown, boolean shouldTick, boolean autoReset, boolean create, boolean saveNBT) {
         if (!this.Counters.isEmpty() && this.Counters.containsKey(key)) {
-            return this.Counters.get(key);//.setLength(length).setCountdown(isCountdown);
+            return this.Counters.get(key);
         } else if (create) {
             final Counter value = new Counter(key, length, isCountdown, shouldTick, autoReset, saveNBT);
             this.Counters.put(key, value);
@@ -54,19 +54,6 @@ public class TickHandler {
             return null;
         }
     }
-    //	public Counter getCounter(String key, int length, boolean isCountdown, boolean shouldTick) {
-    //		return this.getCounter(key, length, isCountdown, shouldTick, false);
-    //	}
-    //	public Counter getCounter(String key, int length, boolean isCountdown) {
-    //		return this.getCounter(key, length, isCountdown, true, false);
-    //	}
-    //	public Counter getCounter(String key, int length) {
-    //		return this.getCounter(key, length, false, true, false);
-    //	}
-    //
-    //	public Counter getCounter(String key, boolean create) {
-    //		return this.getCounter(key, 20, false, create);
-    //	}
 
     @Nullable
     public Counter getCounter(String key) {

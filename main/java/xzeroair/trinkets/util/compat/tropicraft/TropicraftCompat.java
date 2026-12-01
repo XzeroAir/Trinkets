@@ -15,14 +15,11 @@ public final class TropicraftCompat {
      * no class-linkage dependency on Tropicraft.
      */
     public static boolean isModEnabled() {
-        return Trinkets.MOD_COMPAT.Tropicraft
-                && (Trinkets.proxy.getSide().isClient() ? TrinketsConfig.getClientStore().MOD_COMPAT_TROPICRAFT_SWIMMING : TrinketsConfig.compat.TROPICRAFT_SWIMMING);
+        return Trinkets.MOD_COMPAT.Tropicraft && (Trinkets.proxy.getSide()
+                                                          .isClient() ? TrinketsConfig.getClientStore().MOD_COMPAT_TROPICRAFT_SWIMMING : TrinketsConfig.compat.TROPICRAFT_SWIMMING);
     }
 
     public static boolean isSwimming(EntityLivingBase entity) {
-        return entity != null
-                && isModEnabled()
-                && !entity.isRiding()
-                && entity.isInWater();
+        return entity != null && isModEnabled() && !entity.isRiding() && entity.isInWater();
     }
 }

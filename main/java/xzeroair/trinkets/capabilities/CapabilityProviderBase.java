@@ -37,6 +37,10 @@ public class CapabilityProviderBase<Handler extends CapabilityBase<Handler, E>, 
         return null;
     }
 
+    public final Capability<Handler> getCapability() {
+        return this.capability;
+    }
+
     @Nullable
     @Override
     public NBTBase serializeNBT() {
@@ -46,10 +50,6 @@ public class CapabilityProviderBase<Handler extends CapabilityBase<Handler, E>, 
     @Override
     public void deserializeNBT(NBTBase nbt) {
         this.getCapability().readNBT(this.getInstance(), this.getFacing(), nbt);
-    }
-
-    public final Capability<Handler> getCapability() {
-        return this.capability;
     }
 
     @Nullable

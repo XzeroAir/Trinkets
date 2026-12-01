@@ -10,6 +10,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.init.EntityRaces;
 import xzeroair.trinkets.init.ModItems;
@@ -37,7 +39,8 @@ public class EnderAiEdit extends EntityAINearestAttackableTarget<EntityPlayer> {
             return false;
         }
         NBTTagCompound tag = this.ENDER_MAN.getEntityData();
-        if ((itemstack.getItem() == ModItems.trinkets.TrinketEnderTiara) || (tag.hasKey(EnderQueensKnightAI.QUEEN_UUID_TAG) && tag.getString(EnderQueensKnightAI.QUEEN_UUID_TAG).compareTo(player.getCachedUniqueIdString()) == 0) || (TrinketHelper.entityHasAbility(player, TrinketsRegistryNames.ModAbilities.ENDER_QUEEN)) || (TrinketHelper.AccessoryCheck(player, ModItems.trinkets.TrinketDragonsEye, ModItems.trinkets.TrinketEnderTiara)) || TrinketHelper.isEntityRace(player, EntityRaces.dragon)) {
+        if ((itemstack.getItem() == ModItems.trinkets.TrinketEnderTiara) || (tag.hasKey(EnderQueensKnightAI.QUEEN_UUID_TAG) && tag.getString(EnderQueensKnightAI.QUEEN_UUID_TAG)
+                .compareTo(player.getCachedUniqueIdString()) == 0) || (TrinketHelper.entityHasAbility(player, TrinketsRegistryNames.ModAbilities.ENDER_QUEEN)) || (TrinketHelper.AccessoryCheck(player, ModItems.trinkets.TrinketDragonsEye, ModItems.trinkets.TrinketEnderTiara)) || TrinketHelper.isEntityRace(player, EntityRaces.dragon)) {
             return false;
         } else {
             final Vec3d vec3d = player.getLook(1.0F).normalize();
@@ -56,9 +59,6 @@ public class EnderAiEdit extends EntityAINearestAttackableTarget<EntityPlayer> {
         return this.teleportTo(d0, d1, d2);
     }
 
-    /**
-     * Teleport the enderman to another entity
-     */
     protected boolean teleportToEntity(Entity p_70816_1_) {
         Vec3d vec3d = new Vec3d(this.ENDER_MAN.posX - p_70816_1_.posX, ((this.ENDER_MAN.getEntityBoundingBox().minY + (this.ENDER_MAN.height / 2.0F)) - p_70816_1_.posY) + p_70816_1_.getEyeHeight(), this.ENDER_MAN.posZ - p_70816_1_.posZ);
         vec3d = vec3d.normalize();
@@ -70,8 +70,8 @@ public class EnderAiEdit extends EntityAINearestAttackableTarget<EntityPlayer> {
     }
 
     private boolean teleportTo(double x, double y, double z) {
-        final net.minecraftforge.event.entity.living.EnderTeleportEvent event = new net.minecraftforge.event.entity.living.EnderTeleportEvent(this.ENDER_MAN, x, y, z, 0);
-        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
+        final EnderTeleportEvent event = new EnderTeleportEvent(this.ENDER_MAN, x, y, z, 0);
+        if (MinecraftForge.EVENT_BUS.post(event)) {
             return false;
         }
         final boolean flag = this.ENDER_MAN.attemptTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ());
@@ -84,9 +84,6 @@ public class EnderAiEdit extends EntityAINearestAttackableTarget<EntityPlayer> {
         return flag;
     }
 
-    /**
-     * Returns whether the EntityAIBase should begin execution.
-     */
     @Override
     public boolean shouldExecute() {
         final double d0 = this.getTargetDistance();
@@ -94,28 +91,18 @@ public class EnderAiEdit extends EntityAINearestAttackableTarget<EntityPlayer> {
         return this.player != null;
     }
 
-    /**
-     * Execute a one shot task or start executing a continuous task
-     */
     @Override
     public void startExecuting() {
         this.aggroTime = 5;
         this.teleportTime = 0;
     }
 
-    /**
-     * Reset the task's internal state. Called when this task is interrupted by
-     * another one
-     */
     @Override
     public void resetTask() {
         this.player = null;
         super.resetTask();
     }
 
-    /**
-     * Returns whether an in-progress EntityAIBase should continue executing
-     */
     @Override
     public boolean shouldContinueExecuting() {
         if (this.player != null) {
@@ -130,9 +117,6 @@ public class EnderAiEdit extends EntityAINearestAttackableTarget<EntityPlayer> {
         }
     }
 
-    /**
-     * Keep ticking a continuous task that has already been started
-     */
     @Override
     public void updateTask() {
         if (this.player != null) {

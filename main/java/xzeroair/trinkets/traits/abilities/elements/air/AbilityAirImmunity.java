@@ -12,6 +12,6 @@ public class AbilityAirImmunity extends AbilityElementalImmunity {
     }
 
     public AbilityAirImmunity(ConfigAbilityImmunityAir config) {
-        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_AIR, "isAir", config.ENABLED);
+        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_AIR, "isAir", config.ENABLED, config.PROTECTION);
     }
 }

@@ -9,6 +9,14 @@
 			}
 		]
 	},
+	"ice_breath": {
+		"category": "player",
+		"sounds": ["xat:ice_breath"]
+	},
+	"lightning_breath": {
+		"category": "player",
+		"sounds": ["xat:lightning_breath"]
+	},
 	"xat.uwu": {
 		"category": "player",
 		"subtitle": "xat.subtitle.uwu",

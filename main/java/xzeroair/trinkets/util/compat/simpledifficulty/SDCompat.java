@@ -2,18 +2,22 @@ package xzeroair.trinkets.util.compat.simpledifficulty;
 
 import com.charles445.simpledifficulty.api.SDCapabilities;
 import com.charles445.simpledifficulty.api.SDPotions;
+import com.charles445.simpledifficulty.api.config.ServerConfig;
+import com.charles445.simpledifficulty.api.config.ServerOptions;
 import com.charles445.simpledifficulty.api.temperature.ITemperatureCapability;
+import com.charles445.simpledifficulty.api.temperature.TemperatureEnum;
 import com.charles445.simpledifficulty.api.thirst.IThirstCapability;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.helpers.DebugHelper;
 
 public class SDCompat {
 
     private static boolean getSDEnabled() {
-        final boolean sdEnabled = (Trinkets.MOD_COMPAT.SimpleDifficulty && TrinketsConfig.getClientStore().MOD_COMPAT_SIMPLEDIFFICULTY);
+        final boolean sdEnabled = (Trinkets.MOD_COMPAT.SimpleDifficulty && TrinketsConfig.compat.SIMPLE_DIFFICULTY);
         return sdEnabled;
     }
 
@@ -25,7 +29,43 @@ public class SDCompat {
         }
     }
 
-    public static void ClearTempurature(EntityPlayer player) {
+    public static double getTemperature(EntityPlayer player) {
+        if (!getSDEnabled()) {
+            return Double.NaN;
+        }
+        ITemperatureCapability temperature = SDCapabilities.getTemperatureData(player);
+        return temperature == null ? Double.NaN : temperature.getTemperatureLevel();
+    }
+
+    public static boolean changeTemperature(EntityPlayer player, int amount, boolean simulate) {
+        if (!getSDEnabled() || !ServerConfig.instance.getBoolean(ServerOptions.TEMPERATURE_ENABLED)) {
+            return false;
+        }
+        ITemperatureCapability temperature = SDCapabilities.getTemperatureData(player);
+        if (temperature == null) {
+            return false;
+        }
+        int current = temperature.getTemperatureLevel();
+        int next = (int) Math.max(TemperatureEnum.FREEZING.getLowerBound(), Math.min(TemperatureEnum.BURNING.getUpperBound(), (long) current + amount));
+        if (next == current) {
+            return false;
+        }
+        if (!simulate) {
+            temperature.setTemperatureLevel(next);
+            DebugHelper.info(() -> "[Actions/Temperature] provider=SimpleDifficulty target=" + player.getEntityId() + " delta=" + amount + " before=" + current + " after=" + next);
+        }
+        return true;
+    }
+
+    public static double getWater(EntityPlayer player) {
+        if (!getSDEnabled()) {
+            return Double.NaN;
+        }
+        IThirstCapability thirst = SDCapabilities.getThirstData(player);
+        return thirst == null ? Double.NaN : thirst.getThirstLevel();
+    }
+
+    public static void ClearTemperature(EntityPlayer player) {
         if (getSDEnabled()) {
             final ITemperatureCapability temp = SDCapabilities.getTemperatureData(player);
             temp.setTemperatureLevel(12);

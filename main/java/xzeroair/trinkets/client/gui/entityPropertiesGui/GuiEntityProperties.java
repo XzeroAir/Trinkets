@@ -99,7 +99,9 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
 
     @Override
     public void initGui() {
-        this.buttonList.clear();
+        if (!this.buttonList.isEmpty()) {
+            this.buttonList.clear();
+        }
         super.initGui();
         if (this.properties == null) {
             return;
@@ -107,7 +109,7 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
         this.colorOption = this.properties.getColorOption();
 
         int buttonID = 0;
-        /// Close Button
+        // Close button
         this.addButton(new GuiPropertiesButton(buttonID++, this.width - 24, 2, 22, 20, TextFormatting.RED + "<--", (button, pressed) -> {
             this.displayNormalInventory();
         }));
@@ -116,13 +118,12 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
             this.player.closeScreen();
         }));
 
-        /// Mana Bar config gui
+        // Mana bar settings
         this.addButton(new GuiPropertiesButton(buttonID++, 2, this.height - 22, 60, 20, ConstantsTextTranslations.GUI_MANA_BAR.getFormattedText(), (button, pressed) -> {
-//            this.player.closeScreen();
             this.player.openGui(Trinkets.instance, 1, this.player.world, 0, 0, 0);
         }));
 
-        /// Change the mana bar direction from horizontal to vertical.
+        // Switch the mana bar between horizontal and vertical.
         this.addButton(new GuiPropertiesButton(buttonID++, 64, this.height - 22, 14, 20, (button, pressed) -> {
             TrinketsConfig.CLIENT.MANA_BAR_HUD.mana_horizontal = !TrinketsConfig.CLIENT.MANA_BAR_HUD.mana_horizontal;
             ConfigManager.sync(Reference.MODID, Config.Type.INSTANCE);
@@ -130,7 +131,7 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
             button.displayString = TrinketsConfig.CLIENT.MANA_BAR_HUD.mana_horizontal ? "H" : "V";
         }));
 
-        /// Always show the mana bar, or only when it's full.
+        // Switch between always-visible and automatic mana-bar display.
         this.addButton(new GuiPropertiesButton(buttonID++, 80, this.height - 22, 14, 20, (button, pressed) -> {
             TrinketsConfig.CLIENT.MANA_BAR_HUD.always_shown = !TrinketsConfig.CLIENT.MANA_BAR_HUD.always_shown;
             ConfigManager.sync(Reference.MODID, Config.Type.INSTANCE);
@@ -140,32 +141,28 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
 
         /// Stat and information screen
         this.addButton(new GuiPropertiesButton(buttonID++, 2, 2, 50, 20, ConstantsTextTranslations.GUI_RACE_INFO.getFormattedText(), (button, pressed) -> {
-//            this.player.closeScreen();
             this.player.openGui(Trinkets.instance, 3, this.player.world, 0, 0, 0);
         }));
 
-        /// Whether to show the players racial trait, Wings, ears, etc.
+        // Show racial features such as wings and ears.
         this.addButton(new GuiPropertiesButton(buttonID++, 2, 40, 60, 20, (button, pressed) -> {
             this.properties.setShowTraits(!this.properties.showTraits());
         }, (button, renderPre) -> {
             button.displayString = "" + this.properties.showTraits();
         }));
 
-        /// Flip the player renderer, so it's possible to see the players back.
+        // Turn the preview around to show the player's back.
         this.addButton(new GuiPropertiesButton(buttonID++, (this.width / 2) - 30, 0, 60, 20, ConstantsTextTranslations.GUI_FLIP_PLAYER.getFormattedText(), (button, pressed) -> {
             this.flip = !this.flip;
         }));
 
-//        int bX = (this.width - (this.width / 4));
-//        int bY = (this.height - (this.height / 2));
-//        bX -= 30;
-//        bY -= (this.height / 4) + 34;
 
         int sliderWidth = 50;
         int sliderHeight = 20;
         int bX = 70;
         int bY = 40;
-        this.addButton(new GuiPropertiesButton(buttonID++, bX, bY, sliderWidth + 22, sliderHeight, ColorOption.color(this.properties.getColorOption()).name(), (button, pressed) -> {
+        this.addButton(new GuiPropertiesButton(buttonID++, bX, bY, sliderWidth + 22, sliderHeight, ColorOption.color(this.properties.getColorOption())
+                .name(), (button, pressed) -> {
             this.colorOption++;
             if (this.colorOption >= ColorOption.getMaxLength()) {
                 this.colorOption = 0;
@@ -175,10 +172,7 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
         }));
 
         bY += 20;
-        /**
-         * Trait Variant slider.
-         * Decides the players rendered trait.
-         */
+        /** Selects the racial feature shown in the preview. */
         int rVMax = this.properties.getRace().getRaceInformation().getPrimaryTraitMaxVariants() - 1;
         int rV = this.properties.getTraitVariant();
         float startingValue = rVMax <= 0 ? 0F : (rV + 0F) / (rVMax - 0F);
@@ -191,14 +185,12 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
         final int traitSecondaryColor = this.properties.getSecondaryTraitColor();
 
         bY += sliderHeight + 1;
-        this.color1 = new ColorSlider(this, buttonID++, bX, bY, sliderWidth, sliderHeight, traitPrimaryColor, this.properties.getRaceCache().getPrimaryColor(), this.fontRenderer, (color) -> this.properties.setPrimaryTraitColor(color));
+        this.color1 = new ColorSlider(this, buttonID++, bX, bY, sliderWidth, sliderHeight, traitPrimaryColor, this.properties.getRaceCache()
+                .getPrimaryColor(), this.fontRenderer, (color) -> this.properties.setPrimaryTraitColor(color));
         this.color1.init(this.buttonList);
-        this.color2 = new ColorSlider(this, this.color1.getNextId(), this.color1.getX(), (this.color1.getNextY() + 2), sliderWidth, sliderHeight, traitSecondaryColor, this.properties.getRaceCache().getSecondaryColor(), this.fontRenderer, (color) -> this.properties.setSecondaryTraitColor(color));
+        this.color2 = new ColorSlider(this, this.color1.getNextId(), this.color1.getX(), (this.color1.getNextY() + 2), sliderWidth, sliderHeight, traitSecondaryColor, this.properties.getRaceCache()
+                .getSecondaryColor(), this.fontRenderer, (color) -> this.properties.setSecondaryTraitColor(color));
         this.color2.init(this.buttonList);
-//        bX = this.color2.getNextX();
-//        bY = this.color2.getNextY();
-//        bX = 70;
-//        bY = 40;
         bX = this.width - (sliderWidth + 50);
         bY = 60;
 
@@ -213,7 +205,10 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
             }));
             bY += sliderHeight + 1;
             final int traitAuxColor = this.properties.getTraitAuxColor();
-            this.color3 = new ColorSlider(this, this.color2.getNextId() + 1, bX, bY, sliderWidth, sliderHeight, traitAuxColor, this.properties.getRaceCache().getRace().getRaceInformation().getOptionalColor(), this.fontRenderer, (color) -> this.properties.setTraitAuxColor(color));
+            this.color3 = new ColorSlider(this, this.color2.getNextId() + 1, bX, bY, sliderWidth, sliderHeight, traitAuxColor, this.properties.getRaceCache()
+                    .getRace()
+                    .getRaceInformation()
+                    .getOptionalColor(), this.fontRenderer, (color) -> this.properties.setTraitAuxColor(color));
             this.color3.init(this.buttonList);
         }
 
@@ -261,9 +256,6 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
         }
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.oldMouseX = mouseX;
@@ -274,7 +266,6 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
 
         super.drawScreen(mouseX, mouseY, partialTicks);
 
-        // Render Trait Button
         int backHeight = 30;
         if (this.properties.getRace().canFly()) {
             backHeight = 42;
@@ -314,8 +305,6 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
         DrawingHelper.Draw((this.width / 2) - 50, (this.height / 2) - 75, -100, 0, 0, 0, 0, 100, 180, 0, 0, 0, 0, 0, 0.5F);
         DrawingHelper.drawEntityOnScreen(this.width / 2, (this.height / 2) + 100, (int) scale, this.flip, 180, ((this.width / 2)) - this.oldMouseX, ((this.height / 2)) - 50 - this.oldMouseY, this.player);
 
-//        this.drawHoveringText("", mouseX, mouseY);
-//        this.renderHoveredToolTip(mouseX, mouseY);
     }
 
     @Override
@@ -330,7 +319,7 @@ public class GuiEntityProperties extends GuiScreen implements ITrinketGuiInterfa
 
     @Override
     public boolean doesGuiPauseGame() {
-        return false;//super.doesGuiPauseGame();
+        return false;
     }
 
     public void displayNormalInventory() {

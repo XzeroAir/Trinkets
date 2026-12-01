@@ -12,6 +12,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.entity.EntitySummonWrapper;
+import xzeroair.trinkets.traits.AbilityHandler.AbilityHolder;
 import xzeroair.trinkets.traits.abilities.base.AbilityRaceSpecific;
 import xzeroair.trinkets.traits.abilities.interfaces.ITickableAbility;
 import xzeroair.trinkets.util.Reference;
@@ -19,6 +20,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.compat.firstaid.FirstAidCompat;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilitySummonSlime;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
@@ -36,10 +38,11 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
     private static final String SUMMON_ID_TAG = "SummonId";
     private static final String WRAPPER_TAG = "Wrapper";
     private static final String CURRENT_HEALTH_TAG = "CurrentHealth";
+    private static final String MAXIMUM_HEALTH_TAG = "MaximumHealth";
     private static final String FOLLOW_DIMENSION_TAG = "FollowDimension";
     private static final String ACTIVE_SUMMON_SLOTS_TAG = "ActiveSummonSlots";
     private static final String FREE_SUMMON_SLOTS_TAG = "FreeSummonSlots";
-    private static final int COLLISION_GRACE_TICKS = 20 * 10;
+    protected static int COLLISION_GRACE_TICKS = 20 * 10;
     private final List<NBTTagCompound> summons = new ArrayList<>();
     private int activeSummonSlots;
     private int freeSummonSlots;
@@ -63,16 +66,22 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
         final TranslationHelper.KeyEntry healthCost = new TranslationHelper.OptionEntry("healthcost", true, this.CONFIG.HEALTH_COST_PERCENTAGE * 100F);
         final TranslationHelper.KeyEntry summonLimit = new TranslationHelper.OptionEntry("summonlimit", true, this.CONFIG.MAXIMUM_ACTIVE_SUMMONS);
         final TranslationHelper.KeyEntry activeSummons = new TranslationHelper.OptionEntry("activesummons", true, this.getActiveSummonSlots());
-        final TranslationHelper.KeyEntry freeSummonSlots = new TranslationHelper.OptionEntry("freesummons", true, this.getFreeSummonSlots());
         final TranslationHelper.KeyEntry healthPerKill = new TranslationHelper.OptionEntry("healthperkill", true, this.CONFIG.HEALTH_PER_KILL);
         final TranslationHelper.KeyEntry maximumHealth = new TranslationHelper.OptionEntry("maximumhealth", true, this.CONFIG.MAXIMUM_SUMMON_HEALTH);
         final TranslationHelper.KeyEntry foodHealing = new TranslationHelper.OptionEntry("foodhealing", true, this.CONFIG.SLIMEBALL_HEALING);
-        return helper.formatAddVariables(key, renderID, raceKey, auxKey, healthCost, summonLimit, activeSummons, freeSummonSlots, healthPerKill, maximumHealth, foodHealing);
+        return helper.formatAddVariables(key, renderID, raceKey, auxKey, healthCost, summonLimit, activeSummons, healthPerKill, maximumHealth, foodHealing);
+    }
+
+    @Override
+    public void onAbilityRemoved(EntityLivingBase entity) {
+        if (EntityHelper.isServerWorld(entity) && !this.summons.isEmpty()) {
+            this.dismissSummons(entity);
+        }
     }
 
     @Override
     public boolean onKeyPress(Entity entity, boolean Aux) {
-        if (!(entity instanceof EntityLivingBase) || entity.world.isRemote) {
+        if (!(entity instanceof EntityLivingBase) || !EntityHelper.isServerWorld(entity)) {
             return true;
         }
         if (Aux) {
@@ -124,7 +133,7 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
         wrapper.setSummoner(summoner);
         wrapper.setTemporarySummon(false);
         wrapper.setPersistentSummonId(UUID.randomUUID());
-        wrapper.setSummonHealth(healthCost);
+        wrapper.setSummonHealth(Math.max(1F, healthCost));
         wrapper.setCollisionGraceTicks(COLLISION_GRACE_TICKS);
         if (!wrapper.setBehaviorTemplate(SLIME_HOP_TEMPLATE)) {
             return false;
@@ -161,18 +170,24 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        if (!(entity instanceof EntityPlayer) || entity.world.isRemote) {
+        if (!(entity instanceof EntityPlayer) || !EntityHelper.isServerWorld(entity)) {
             return;
         }
         final EntityPlayer player = (EntityPlayer) entity;
+        int activeSlots = 0;
         for (NBTTagCompound summon : this.summons) {
             final UUID summonId = summon.getUniqueId(SUMMON_ID_TAG);
             final EntitySummonWrapper wrapper = this.findSummon(player, summonId);
             if (wrapper != null) {
-                this.writeSummon(wrapper, summon);
+                activeSlots++;
+                if (summon.getFloat(MAXIMUM_HEALTH_TAG) != wrapper.getMaxHealth()) {
+                    this.writeSummon(wrapper, summon);
+                } else if (summon.getFloat(CURRENT_HEALTH_TAG) != wrapper.getHealth()) {
+                    summon.setFloat(CURRENT_HEALTH_TAG, wrapper.getHealth());
+                }
             }
         }
-        this.updateSummonSlotCounter(player);
+        this.updateSummonSlotCounter(activeSlots);
     }
 
     public int getActiveSummonSlots() {
@@ -183,13 +198,7 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
         return this.freeSummonSlots;
     }
 
-    private void updateSummonSlotCounter(EntityPlayer player) {
-        int activeSlots = 0;
-        for (NBTTagCompound summon : this.summons) {
-            if (this.findSummon(player, summon.getUniqueId(SUMMON_ID_TAG)) != null) {
-                activeSlots++;
-            }
-        }
+    private void updateSummonSlotCounter(int activeSlots) {
         final int freeSlots = Math.max(0, this.CONFIG.MAXIMUM_ACTIVE_SUMMONS - this.summons.size());
         if (this.activeSummonSlots != activeSlots || this.freeSummonSlots != freeSlots) {
             this.activeSummonSlots = activeSlots;
@@ -246,6 +255,7 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
         wrapper.writeToNBT(wrapperData);
         wrapperData.removeTag("ActiveEffects");
         summon.setFloat(CURRENT_HEALTH_TAG, wrapper.getHealth());
+        summon.setFloat(MAXIMUM_HEALTH_TAG, wrapper.getMaxHealth());
         summon.setTag(WRAPPER_TAG, wrapperData);
     }
 
@@ -294,7 +304,9 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
 
     @Override
     public void loadStorage(NBTTagCompound compound) {
-        this.summons.clear();
+        if (!this.summons.isEmpty()) {
+            this.summons.clear();
+        }
         final NBTTagList savedSummons = compound.getTagList(SUMMONS_TAG, 10);
         for (int index = 0; index < savedSummons.tagCount() && this.summons.size() < this.CONFIG.MAXIMUM_ACTIVE_SUMMONS; ++index) {
             final NBTTagCompound summon = savedSummons.getCompoundTagAt(index);
@@ -333,7 +345,7 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
             return;
         }
         Capabilities.getEntityProperties(summoner, properties -> {
-            for (xzeroair.trinkets.traits.AbilityHandler.AbilityHolder holder : properties.getAbilityHandler()
+            for (AbilityHolder holder : properties.getAbilityHandler()
                     .getActiveAbilities()
                     .values()) {
                 if (holder.getAbility() instanceof AbilitySummonSlime) {
@@ -348,7 +360,7 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
             return;
         }
         Capabilities.getEntityProperties(summoner, properties -> {
-            for (xzeroair.trinkets.traits.AbilityHandler.AbilityHolder holder : properties.getAbilityHandler()
+            for (AbilityHolder holder : properties.getAbilityHandler()
                     .getActiveAbilities()
                     .values()) {
                 if (holder.getAbility() instanceof AbilitySummonSlime) {
@@ -360,17 +372,17 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
 
     public static void restoreDimensionFollowingSummons(EntityPlayer player) {
         Capabilities.getEntityProperties(player, properties -> {
-            for (xzeroair.trinkets.traits.AbilityHandler.AbilityHolder holder : properties.getAbilityHandler()
+            for (AbilityHolder holder : properties.getAbilityHandler()
                     .getActiveAbilities()
                     .values()) {
                 if (holder.getAbility() instanceof AbilitySummonSlime) {
-                    ((AbilitySummonSlime) holder.getAbility()).restorePendingDimensionFollowingSummons(player);
+                    ((AbilitySummonSlime) holder.getAbility()).restoreFollowingSummons(player);
                 }
             }
         });
     }
 
-    private void restorePendingDimensionFollowingSummons(EntityPlayer player) {
+    private void restoreFollowingSummons(EntityPlayer player) {
         boolean restored = false;
         for (NBTTagCompound summon : this.summons) {
             if (summon.getBoolean(FOLLOW_DIMENSION_TAG) && this.restoreSummon(player, summon)) {
@@ -391,7 +403,7 @@ public class AbilitySummonSlime extends AbilityRaceSpecific implements ITickable
             return;
         }
         Capabilities.getEntityProperties(summoner, properties -> {
-            for (xzeroair.trinkets.traits.AbilityHandler.AbilityHolder holder : properties.getAbilityHandler()
+            for (AbilityHolder holder : properties.getAbilityHandler()
                     .getActiveAbilities()
                     .values()) {
                 if (holder.getAbility() instanceof AbilitySummonSlime) {

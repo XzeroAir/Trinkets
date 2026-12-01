@@ -6,11 +6,12 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 
 public interface ITrinketContainerHandler extends IItemHandlerModifiable {
 
-	boolean isItemValidForSlot(int slot, ItemStack stack, EntityLivingBase player);
+    boolean isItemValidForSlot(int slot, ItemStack stack, EntityLivingBase player);
 
-	boolean isEventBlocked();
-	void setEventBlock(boolean blockEvents);
+    boolean isEventBlocked();
 
-	void setPlayer(EntityLivingBase player);
+    void setEventBlock(boolean blockEvents);
+
+    void setPlayer(EntityLivingBase player);
 
 }

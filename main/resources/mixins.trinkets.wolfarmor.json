@@ -1,0 +1,10 @@
+{
+  "required": false,
+  "package": "xzeroair.trinkets.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "target": "@env(DEFAULT)",
+  "minVersion": "0.7",
+  "mixins": ["WolfArmorEntityMixin"],
+
+  "injectors": {"defaultRequire": 1}
+}

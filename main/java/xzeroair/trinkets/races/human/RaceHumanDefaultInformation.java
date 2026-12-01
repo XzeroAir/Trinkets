@@ -15,6 +15,11 @@ public class RaceHumanDefaultInformation extends RaceDefaultInformationWrapper {
     }
 
     @Override
+    public int getGenderSizeOffset(int gender) {
+        return this.serverConfig.SIZE.getGenderOffset(gender);
+    }
+
+    @Override
     public int getHeight() {
         return this.serverConfig.SIZE.height;
     }
@@ -23,7 +28,7 @@ public class RaceHumanDefaultInformation extends RaceDefaultInformationWrapper {
     public int getWidth() {
         return this.serverConfig.SIZE.width;
     }
-    
+
     @Override
     public String[] getAttributes() {
         return this.serverConfig.ATTRIBUTES;

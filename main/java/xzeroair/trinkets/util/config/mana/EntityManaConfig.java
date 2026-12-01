@@ -2,6 +2,7 @@ package xzeroair.trinkets.util.config.mana;
 
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
+import xzeroair.trinkets.util.config.compat.ConfigWizardryCompat;
 
 public class EntityManaConfig {
 
@@ -36,30 +37,55 @@ public class EntityManaConfig {
     @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_ITEMS_RECOVERY_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_ITEMS_RECOVERY)
     public String[] recovery = new String[]{
-            //@formatter:off
-			"xat:dwarf_stout;*;100%",
-			"xat:elf_sap;*;100%",
-			"xat:faelis_food;*;100%",
-			"xat:fairy_dew;*;100%",
-			"xat:goblin_soup;*;100%",
-			"xat:titan_spirit;*;100%",
-			"xat:taurus_tea;*;100%",
-			"xat:dragon_gem;*;100%",
-			"xat:mana_crystal;*;100%",
-			"xat:mana_reagent;*;100%",
-			"xat:mana_candy;*;50",
-			"minecraft:golden_apple;0;20",
-			"minecraft:golden_apple;1;50",
-			"simpledifficulty:juice;0;10%",
-			"simpledifficulty:juice;5;50%",
-			"botania:manacookie;0;10%",
-			//@formatter:on
-    };
+            "{\"item\":\"xat:dwarf_stout\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:elf_sap\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:faelis_food\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:fairy_dew\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:goblin_soup\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:titan_spirit\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:taurus_tea\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:dragon_gem\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:mana_crystal\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:mana_reagent\",\"amount\":100,\"percent\":true}",
+            "{\"item\":\"xat:mana_candy\",\"amount\":50}",
+            "{\"item\":\"minecraft:golden_apple\",\"metadata\":0,\"amount\":20}",
+            "{\"item\":\"minecraft:golden_apple\",\"metadata\":1,\"amount\":50}",
+            "{\"item\":\"simpledifficulty:juice\",\"metadata\":0,\"amount\":10,\"percent\":true}",
+            "{\"item\":\"simpledifficulty:juice\",\"metadata\":5,\"amount\":50,\"percent\":true}",
+            "{\"item\":\"botania:manacookie\",\"metadata\":0,\"amount\":10,\"percent\":true}",
+            };
 
     @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_ITEMS_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_ITEMS_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_ITEMS)
     public MagicItemsConfig MAGIC_ITEMS = new MagicItemsConfig();
+
+    @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_COMPAT)
+    public Compatibility COMPATIBILITY = new Compatibility();
+
+    @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_DEFAULT_MAX_MANA_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_DEFAULT_MAX_MANA_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_DEFAULT_MAX_MANA)
+    @Config.RangeDouble(min = 0, max = Float.MAX_VALUE)
+    @Config.RequiresWorldRestart
+    public float default_max_mana = 100F;
+
+    @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_DEFAULT_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_DEFAULT_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_DEFAULT_AFFINITY)
+    @Config.RangeDouble(min = 0)
+    @Config.RequiresWorldRestart
+    public double default_affinity = 1D;
+
+    public static class Compatibility {
+
+        @Config.Name(ConstantsConfigLang.CONFIG_ELECTROBLOBS_WIZARDRY_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_ELECTROBLOBS_WIZARDRY_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_ELECTROBLOBS_WIZARDRY)
+        public ConfigWizardryCompat WIZARDRY = new ConfigWizardryCompat();
+    }
 
     public class MagicItemsConfig {
 

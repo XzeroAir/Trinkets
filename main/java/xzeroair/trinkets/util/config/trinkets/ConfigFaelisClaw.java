@@ -3,6 +3,7 @@ package xzeroair.trinkets.util.config.trinkets;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityViciousStrike;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 import xzeroair.trinkets.util.config.trinkets.shared.BaubleCompat;
 
@@ -54,9 +55,7 @@ public class ConfigFaelisClaw {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.attackDamage, Amount:0.25, Operation:1"
-            //@formatter:on
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.25,\"operation\":1}"
     };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
@@ -73,20 +72,23 @@ public class ConfigFaelisClaw {
 
         @Config.Name(ConstantsConfigLang.CONFIG_BAUBLES_NAME)
         @Config.Comment({
-                //@formatter:off
-					"If the mod Baubles is installed what bauble slot should it use",
-					"Available Types:",
-					"Trinket, Any, All",
-					"Amulet, Necklace, Pendant",
-					"Ring, Rings",
-					"Belt",
-					"Head, Hat",
-					"Body, Chest",
-					"Charm"
-					//@formatter:on
+                "If the mod Baubles is installed what bauble slot should it use",
+                "Available Types:",
+                "Trinket, Any, All",
+                "Amulet, Necklace, Pendant",
+                "Ring, Rings",
+                "Belt",
+                "Head, Hat",
+                "Body, Chest",
+                "Charm"
         })
         @Config.LangKey(ConstantsConfigLang.CONFIG_BAUBLES)
         public BaubleCompat BAUBLES = new BaubleCompat("trinket");
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{"ddd_slashing=25%"}, new String[]{}, new String[]{});
+
     }
 
 }

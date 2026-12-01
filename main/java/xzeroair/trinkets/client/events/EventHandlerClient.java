@@ -2,45 +2,36 @@ package xzeroair.trinkets.client.events;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemArmor;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.client.event.PlayerSPPushOutOfBlocksEvent;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import net.minecraftforge.oredict.OreDictionary;
+import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.capabilities.Capabilities;
-import xzeroair.trinkets.capabilities.race.EntityProperties;
+import xzeroair.trinkets.capabilities.race.KeybindHandler.keyEnum;
 import xzeroair.trinkets.client.keybinds.ModKeyBindings;
 import xzeroair.trinkets.entity.EntityAlphaWolf;
-import xzeroair.trinkets.init.EntityRaces;
+import xzeroair.trinkets.events.EventBaseHandler;
+import xzeroair.trinkets.init.ModItems;
 import xzeroair.trinkets.network.NetworkHandler;
 import xzeroair.trinkets.network.trinketcontainer.OpenTrinketGui;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
-import xzeroair.trinkets.util.config.ConfigHelper;
-import xzeroair.trinkets.util.config.ConfigHelper.ConfigEquipmentObject;
-import xzeroair.trinkets.util.config.ConfigHelper.MPRecoveryItem;
+import xzeroair.trinkets.util.TrinketsRegistryNames;
+
+import javax.annotation.Nonnull;
 
 @SideOnly(Side.CLIENT)
-public class EventHandlerClient {
+public class EventHandlerClient extends EventBaseHandler {
 
     public static final EventHandlerClient instance = new EventHandlerClient();
 
-    //	@SubscribeEvent
-    //	public void mouseEvent(MouseEvent event) {
-    //		System.out.println(event.getButton());
-    //	}
 
     @SubscribeEvent
     public void clientTickEvent(TickEvent.ClientTickEvent event) {
@@ -49,15 +40,17 @@ public class EventHandlerClient {
             this.handleTrinketContainerKeybind(player);
         }
         if (event.phase == Phase.END) {
+            final EntityPlayerSP accessoryPlayer = Minecraft.getMinecraft().player;
+            if (accessoryPlayer != null && accessoryPlayer.isEntityAlive() && accessoryPlayer.getEntityWorld() != null) {
+                TrinketHelper.forEachAccessory(accessoryPlayer, (stack, item) -> item.eventClientTick(stack, accessoryPlayer));
+            }
             if (!FMLClientHandler.instance().getClient().inGameHasFocus) {
                 return;
             }
             final EntityPlayerSP player = Minecraft.getMinecraft().player;
-            if ((player != null) && (player.world != null)) {
-                this.handleAlphaWolfJump(player);
-                final EntityProperties cap = Capabilities.getEntityProperties(player, prop -> {
+            if ((player != null) && (player.getEntityWorld() != null)) {
+                Capabilities.getEntityProperties(player, prop -> {
                     prop.getKeybindHandler().handleClientInput();
-                    this.blockMovementDuringTransformation(player, prop);
                 });
             }
         }
@@ -69,15 +62,15 @@ public class EventHandlerClient {
         }
     }
 
+    /** Retained for callers of the old client helper; normal jumping belongs to the mount. */
     public void handleAlphaWolfJump(EntityPlayerSP player) {
         try {
             if (player.isRiding()) {
                 final Entity mount = player.getRidingEntity();
                 if (mount instanceof EntityAlphaWolf) {
                     final EntityAlphaWolf wolf = (EntityAlphaWolf) mount;
-                    if (player.movementInput.jump) {
-                        wolf.setJumping(true);
-                    }
+                    wolf.setJumping(Capabilities.getEntityProperties(player, false,
+                            (prop, rtn) -> prop.getKeybindHandler().isMovementInputDown(keyEnum.JUMP)));
                 }
             }
         } catch (final Exception e) {
@@ -85,124 +78,44 @@ public class EventHandlerClient {
         }
     }
 
-    public void blockMovementDuringTransformation(EntityPlayerSP player, EntityProperties prop) {
-        if (TrinketsConfig.getClientStore().BLOCK_MOVEMENT && prop.getRaceHandler().isTransforming()) {
-            if ((player.posX != player.prevPosX) || (player.posZ != player.prevPosZ)) {
-                player.setPositionAndUpdate(player.prevPosX, player.posY, player.prevPosZ);
+    @SubscribeEvent
+    public void onCollideWithBlock(@Nonnull PlayerSPPushOutOfBlocksEvent event) {
+        final EntityPlayer player = event.getEntityPlayer();
+        Capabilities.getEntityProperties(player, prop -> {
+            // Vanilla samples whole-block headspace, which can reject a fitting resized body.
+            // Keep its recovery when the actual box intersects a block or another mod owns size.
+            if (prop.getRaceHandler().canApplySize()
+                    && (player.width != prop.getDefaultWidth() || player.height != prop.getDefaultHeight())
+                    && player.getEntityWorld().getCollisionBoxes(player, player.getEntityBoundingBox()).isEmpty()) {
+                this.cancelEvent(event);
             }
-            if (player == Minecraft.getMinecraft().player) {
-                KeyBinding.setKeyBindState(Minecraft.getMinecraft().gameSettings.keyBindForward.getKeyCode(), false);
-                KeyBinding.setKeyBindState(Minecraft.getMinecraft().gameSettings.keyBindBack.getKeyCode(), false);
-                KeyBinding.setKeyBindState(Minecraft.getMinecraft().gameSettings.keyBindLeft.getKeyCode(), false);
-                KeyBinding.setKeyBindState(Minecraft.getMinecraft().gameSettings.keyBindRight.getKeyCode(), false);
-                //							if (((EntityPlayer) player).capabilities.isFlying) {
-                KeyBinding.setKeyBindState(Minecraft.getMinecraft().gameSettings.keyBindJump.getKeyCode(), false);
-                KeyBinding.setKeyBindState(Minecraft.getMinecraft().gameSettings.keyBindSneak.getKeyCode(), false);
-                //							}
-            }
-        }
+        });
     }
 
     @SubscribeEvent
-    public void ItemToolTipEvent(ItemTooltipEvent event) {
-        final EntityPlayer player = event.getEntityPlayer();
+    public void onSoundPlayback(PlaySoundEvent event) {
+        if (!event.getSound().getSoundLocation().toString().contentEquals(Reference.MINECRAFT_ENDER_MAN_SCREAM)) {
+            return;
+        }
+        final EntityPlayerSP player = Minecraft.getMinecraft().player;
         if ((player == null) || (player.getEntityWorld() == null)) {
             return;
         }
-        final GuiScreen screen = Minecraft.getMinecraft().currentScreen;
-        if ((screen == null) || screen.doesGuiPauseGame()) {
+        boolean hasAbility = TrinketHelper.entityHasAbility(player, TrinketsRegistryNames.ModAbilities.ENDER_QUEEN);
+        if (hasAbility) {
+            event.setResultSound(null);
             return;
         }
-        final ItemStack stack = event.getItemStack();
-        final Item item = stack.getItem();
-        final String regName = item.getRegistryName().toString();
-        final String ModID = item.getRegistryName().getNamespace();
-        final String ItemID = item.getRegistryName().getPath();
-        if (TrinketsConfig.CLIENT.debug.showOreDictEntries) {
-            for (final int or : OreDictionary.getOreIDs(stack)) {
-                event.getToolTip().add(OreDictionary.getOreName(or));
-            }
+        boolean hasArmorEquipped = !(TrinketHelper.getHead(player, stack -> (stack.getItem()
+                .getRegistryName()
+                .toString()
+                .compareTo(Reference.MODID + ":" + TrinketsRegistryNames.ModItems.ENDER_TIARA) == 0)).isEmpty());
+        if (hasArmorEquipped) {
+            event.setResultSound(null);
+            return;
         }
-        if (TrinketsConfig.CLIENT.debug.debugArmorMaterials || TrinketsConfig.SERVER.RACES.FAELIS.HEAVY_ARMOR_PENALTY) {
-            final String itemType = ConfigEquipmentObject.getItemType(stack);
-            if (!itemType.isEmpty()) {
-                final String ItemMaterial = ConfigEquipmentObject.getItemMaterial(stack).toLowerCase();
-                if (TrinketsConfig.CLIENT.debug.debugArmorMaterials && !ItemMaterial.isEmpty()) {
-                    event.getToolTip().add(ItemMaterial);
-                }
-                if (TrinketsConfig.SERVER.RACES.FAELIS.HEAVY_ARMOR_PENALTY) {
-                    boolean isFaelis = Capabilities.getEntityProperties(player, false, (prop, rtn) -> prop.getCurrentRaceCache()
-                                                                                                          .compareRace(EntityRaces.faelis));
-                    if (isFaelis) {
-                        ConfigEquipmentObject entry = null;
-                        if (item instanceof ItemArmor) {
-                            final ItemArmor armor = ((ItemArmor) item);
-                            final String armorType = armor.armorType.getName();
-                            entry = ConfigHelper.TrinketConfigStorage.getEquipmentEntry(regName + ":" + armorType, regName, "ObjectMaterial:" + ItemMaterial + ":" + armorType, "ObjectMaterial:" + ItemMaterial);
-                            if (entry != null) {
-                                String color = entry.getEquipmentWeight() > 0 ? "" + TextFormatting.RED : "" + TextFormatting.BLUE;
-                                //								event.getToolTip().add("Weight: " + color + entry.getEquipmentWeight());
-                                event.getToolTip()
-                                     .add(new TextComponentTranslation("xat.tooltip.weight").getFormattedText() + " " + color + entry.getEquipmentWeight());
-                            }
-                            //						} else if (item instanceof ItemShield) {
-                        } else {
-                            String[] mS = new String[]{regName + ":" + "mainhand", regName, "ObjectMaterial:" + ItemMaterial + ":" + "mainhand" + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "mainhand" + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + "mainhand", "ObjectMaterial:" + ItemMaterial + ":" + "hand", "ObjectMaterial:" + ItemMaterial,};
-                            final ConfigEquipmentObject main = ConfigHelper.TrinketConfigStorage.getEquipmentEntry((k, v) -> v.doesItemMatchEntry(stack), mS);
-                            String[] oS = new String[]{regName + ":" + "offhand", regName, "ObjectMaterial:" + ItemMaterial + ":" + "offhand" + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "offhand" + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + "offhand", "ObjectMaterial:" + ItemMaterial + ":" + "hand", "ObjectMaterial:" + ItemMaterial};
-                            final ConfigEquipmentObject off = ConfigHelper.TrinketConfigStorage.getEquipmentEntry((k, v) -> v.doesItemMatchEntry(stack), oS);
-                            double mW = main == null ? 0 : main.getEquipmentWeight();
-                            String color1 = mW > 0 ? "" + TextFormatting.RED : "" + TextFormatting.BLUE;
-                            double oW = off == null ? 0 : off.getEquipmentWeight();
-                            String color2 = oW > 0 ? "" + TextFormatting.RED : "" + TextFormatting.BLUE;
-
-                            if ((mW != 0) || (oW != 0)) {
-                                if (mW != oW) {
-                                    if (mW != 0) {
-                                        event.getToolTip().add("Weight: " + color1 + mW + " - Mainhand");
-                                        if (oW != 0) {
-                                            event.getToolTip().add("Weight: " + color2 + oW + " - Offhand");
-                                        }
-                                    } else {
-                                        event.getToolTip().add("Weight: " + color2 + oW + " - Offhand");
-                                    }
-                                } else {
-                                    event.getToolTip().add("Weight: " + color1 + mW);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        if (TrinketHelper.AccessoryCheck(player, ModItems.trinkets.TrinketEnderTiara)) {
+            event.setResultSound(null);
         }
-        if (TrinketsConfig.SERVER.MAGIC.mana_enabled) {
-            try {
-                final MPRecoveryItem recoveryItem = ConfigHelper.TrinketConfigStorage.getRecoveryItem(stack);
-                if ((recoveryItem != null) && (recoveryItem.getAmount() != 0F)) {
-                    final float amount = recoveryItem.getAmount();
-                    final float displayAmount = amount < 0 ? -amount : amount;
-                    final String additive = amount > 0 ? TextFormatting.DARK_AQUA + "+" : TextFormatting.DARK_RED + "-";
-                    if (recoveryItem.isMultiplied()) {
-                        event.getToolTip().add(additive + displayAmount + "% MP");
-                    } else {
-                        event.getToolTip().add(additive + displayAmount + " MP");
-                    }
-                }
-            } catch (final Exception e) {
-                e.printStackTrace();
-            }
-        }
-//        if (stack.getItem().equals(Items.POTIONITEM)) {
-//            final PotionType pot = PotionUtils.getPotionFromItem(stack);
-//            if (ModPotionTypes.TrinketPotionTypes.containsValue(pot)) {
-//                final TranslationHelper helper = TranslationHelper.INSTANCE;
-//                for (int i = 1; i < 10; i++) {
-//                    String string = helper.getLangTranslation("xat.item.potion." + pot.getRegistryName().getPath() + ".tooltip" + i);
-//                    if (!helper.isStringEmpty(string)) {
-//                        event.getToolTip().add(string);
-//                    }
-//                }
-//            }
-//        }
     }
 }

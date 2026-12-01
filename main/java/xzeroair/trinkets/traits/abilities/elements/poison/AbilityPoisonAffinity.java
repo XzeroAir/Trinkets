@@ -12,7 +12,7 @@ import xzeroair.trinkets.traits.abilities.interfaces.IAttackAbility;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityAffinityPoison;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
+import xzeroair.trinkets.util.damage.DamageTypeConfigParser;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper.KeyEntry;

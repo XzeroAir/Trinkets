@@ -26,6 +26,7 @@ import xzeroair.trinkets.entity.ai.EntityAIResponsiveMeleeAttack;
 import xzeroair.trinkets.entity.wrapper.EntityWrapperBehaviorTemplate;
 import xzeroair.trinkets.entity.wrapper.EntityWrapperBehaviorTemplates;
 import xzeroair.trinkets.entity.wrapper.ShoulderDismountMode;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 
 import javax.annotation.Nonnull;
@@ -34,11 +35,8 @@ import java.util.ArrayList;
 import java.util.UUID;
 
 /**
- * A living world entity that presents a supported contained entity through renderer delegation.
- *
- * <p>This entity owns its world presence and future replacement behavior. The contained entity is
- * never added to the world; it only preserves controlled source state and provides the concrete
- * type required by the selected source renderer.</p>
+ * Renders a contained entity while keeping the wrapper as the only entity in the world.
+ * The contained entity supplies the saved state and renderer, but is never spawned.
  */
 public class EntitySummonWrapper extends EntityCreature implements IEntityOwnable {
 
@@ -53,7 +51,7 @@ public class EntitySummonWrapper extends EntityCreature implements IEntityOwnabl
     private static final byte NO_SHOULDER_SLOT = 0;
     private static final byte LEFT_SHOULDER_SLOT = 1;
     private static final byte RIGHT_SHOULDER_SLOT = 2;
-    private static final float KNIGHT_ATTACK_DAMAGE = 2.0F;
+    protected static float KNIGHT_ATTACK_DAMAGE = 2.0F;
     private static final DataParameter<String> SOURCE_ID = EntityDataManager.createKey(EntitySummonWrapper.class, DataSerializers.STRING);
     private static final DataParameter<NBTTagCompound> SOURCE_DATA = EntityDataManager.createKey(EntitySummonWrapper.class, DataSerializers.COMPOUND_TAG);
     private static final DataParameter<String> BEHAVIOR_TEMPLATE = EntityDataManager.createKey(EntitySummonWrapper.class, DataSerializers.STRING);
@@ -89,10 +87,7 @@ public class EntitySummonWrapper extends EntityCreature implements IEntityOwnabl
         return entityClass != null && EntityLivingBase.class.isAssignableFrom(entityClass) && !EntitySummonWrapper.class.isAssignableFrom(entityClass);
     }
 
-    /**
-     * Configures this wrapper from a source living entity after the requesting mechanic has applied
-     * its own source whitelist policy.
-     */
+    /** Copies a living entity into the wrapper. The caller must check which source types are allowed. */
     public boolean setSource(@Nonnull EntityLivingBase source) {
         final ResourceLocation sourceId = EntityList.getKey(source);
         if (sourceId == null) {
@@ -268,14 +263,13 @@ public class EntitySummonWrapper extends EntityCreature implements IEntityOwnabl
 
     private boolean isShoulderSlotAvailable(EntityPlayer summoner, byte shoulderSlot) {
         if ((shoulderSlot == LEFT_SHOULDER_SLOT && !summoner.getLeftShoulderEntity()
-                                                            .isEmpty()) || (shoulderSlot == RIGHT_SHOULDER_SLOT && !summoner.getRightShoulderEntity()
-                                                                                                                            .isEmpty())) {
+                .isEmpty()) || (shoulderSlot == RIGHT_SHOULDER_SLOT && !summoner.getRightShoulderEntity().isEmpty())) {
             return false;
         }
         for (final EntitySummonWrapper wrapper : this.world.getEntitiesWithinAABB(EntitySummonWrapper.class, summoner.getEntityBoundingBox()
-                                                                                                                     .grow(1.0D))) {
+                .grow(1.0D))) {
             if (wrapper != this && shoulderSlot == wrapper.getDataManager()
-                                                          .get(SHOULDER_SLOT) && this.summonerUuid != null && this.summonerUuid.equals(wrapper.summonerUuid)) {
+                    .get(SHOULDER_SLOT) && this.summonerUuid != null && this.summonerUuid.equals(wrapper.summonerUuid)) {
                 return false;
             }
         }
@@ -484,7 +478,7 @@ public class EntitySummonWrapper extends EntityCreature implements IEntityOwnabl
 
     @Override
     protected boolean processInteract(EntityPlayer player, EnumHand hand) {
-        if (this.world.isRemote) {
+        if (!EntityHelper.isServerWorld(this)) {
             return true;
         }
         if (player != this.getSummoner()) {
@@ -520,15 +514,23 @@ public class EntitySummonWrapper extends EntityCreature implements IEntityOwnabl
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
         final IAttributeInstance attackDamage = this.getAttributeMap()
-                                                    .registerAttribute(SharedMonsterAttributes.ATTACK_DAMAGE);
+                .registerAttribute(SharedMonsterAttributes.ATTACK_DAMAGE);
         attackDamage.setBaseValue(KNIGHT_ATTACK_DAMAGE);
     }
 
     @Override
     public boolean attackEntityAsMob(Entity target) {
         this.setLastAttackedEntity(target);
-        return target.attackEntityFrom(DamageSource.causeMobDamage(this), (float) this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE)
-                                                                                      .getAttributeValue());
+        final float health = target instanceof EntityLivingBase ? ((EntityLivingBase) target).getHealth() : 0F;
+        final boolean hit = target.attackEntityFrom(DamageSource.causeMobDamage(this), (float) this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE)
+                .getAttributeValue());
+        if (hit && EntityHelper.isServerWorld(this) && target instanceof EntityLivingBase && ((EntityLivingBase) target).getHealth() < health) {
+            final EntityWrapperBehaviorTemplate template = this.getBehaviorTemplate();
+            if (template != null) {
+                template.attackedEntity(this, (EntityLivingBase) target);
+            }
+        }
+        return hit;
     }
 
     private boolean isTemporarySummonValid() {
@@ -542,14 +544,14 @@ public class EntitySummonWrapper extends EntityCreature implements IEntityOwnabl
 
     @Override
     public void onUpdate() {
-        if (this.world.isRemote) {
+        if (EntityHelper.isClientWorld(this)) {
             this.previousActiveWidth = this.visualActiveWidth;
             this.previousActiveHeight = this.visualActiveHeight;
             this.visualActiveWidth += (this.getActiveWidth() - this.visualActiveWidth) * 0.5F;
             this.visualActiveHeight += (this.getActiveHeight() - this.visualActiveHeight) * 0.5F;
         }
         super.onUpdate();
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             if (this.hasCollisionGrace()) {
                 this.setCollisionGraceTicks(this.getDataManager().get(COLLISION_GRACE_TICKS) - 1);
             }

@@ -32,7 +32,7 @@ public class EntityAIResponsiveMeleeAttack extends EntityAIAttackMelee {
         super.updateTask();
         final EntityLivingBase target = this.wrapper.getAttackTarget();
         if (target != null && target.isEntityAlive() && this.wrapper.getDistanceSq(target) > 4.0D && (!this.wrapper.getNavigator()
-                                                                                                                   .tryMoveToEntityLiving(target, this.speed) || !this.reachesTarget(target))) {
+                .tryMoveToEntityLiving(target, this.speed) || !this.reachesTarget(target))) {
             this.wrapper.pathFailed(target);
         }
     }

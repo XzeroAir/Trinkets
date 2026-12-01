@@ -6,6 +6,11 @@ import xzeroair.trinkets.util.config.compat.ConfigFireResistanceTiersCompat;
 
 public class ConfigAbilityImmunityFire {
 
+    @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_PROTECTION_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_PROTECTION_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_PROTECTION)
+    public ConfigElementalProtection PROTECTION = new ConfigElementalProtection();
+
     public ConfigAbilityImmunityFire() {
         this(3600);
     }

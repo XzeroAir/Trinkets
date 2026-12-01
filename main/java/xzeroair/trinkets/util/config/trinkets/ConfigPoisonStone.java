@@ -4,6 +4,7 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityAffinityPoison;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityPoison;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 import xzeroair.trinkets.util.config.trinkets.shared.BaubleCompat;
 
@@ -49,17 +50,15 @@ public class ConfigPoisonStone {
     @Config.Comment(ConstantsConfigLang.CONFIG_RESISTANCES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RESISTANCES)
     public String[] EFFECTS_TO_REMOVE = {
-            //@formatter:off
-            "minecraft:poison",
-            "minecraft:hunger",
-            "lycanitesmobs:plague"
-            //@formatter:on
+            "{\"potion\":{\"id\":\"minecraft:poison\"}}",
+            "{\"potion\":{\"id\":\"minecraft:hunger\"}}",
+            "{\"potion\":{\"id\":\"lycanitesmobs:plague\"}}"
     };
 
     @Config.Name("03. " + ConstantsConfigLang.CONFIG_DAMAGE_TYPES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
-    public String[] DAMAGE_TYPES_TO_IGNORE = {"*;isPoison"};
+    public String[] DAMAGE_TYPES_TO_IGNORE = {"\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Poison\"]}},\"effect\":{\"type\":\"immune\"}"};
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
@@ -80,7 +79,6 @@ public class ConfigPoisonStone {
 
         @Config.Name(ConstantsConfigLang.CONFIG_BAUBLES_NAME)
         @Config.Comment({
-                //@formatter:off
                 "If the mod Baubles is installed what bauble slot should it use",
                 "Available Types:",
                 "Trinket, Any, All",
@@ -90,10 +88,14 @@ public class ConfigPoisonStone {
                 "Head, Hat",
                 "Body, Chest",
                 "Charm"
-                //@formatter:on
         })
         @Config.LangKey(ConstantsConfigLang.CONFIG_BAUBLES)
         public BaubleCompat BAUBLES = new BaubleCompat("trinket");
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{"ddd_poison=10%"}, new String[]{"ddd_poison=100%"}, new String[]{});
+
     }
 
 }

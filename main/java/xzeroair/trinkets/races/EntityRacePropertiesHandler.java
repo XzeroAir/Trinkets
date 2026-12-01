@@ -1,40 +1,40 @@
 package xzeroair.trinkets.races;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.item.EntityBoat;
+import net.minecraft.entity.item.EntityMinecart;
+import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemArmor;
+import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.*;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.*;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.RayTraceResult.Type;
+import net.minecraft.world.World;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.Trinkets;
-import xzeroair.trinkets.attributes.JumpAttribute;
-import xzeroair.trinkets.attributes.UpdatingAttribute;
 import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.capabilities.race.RaceCache;
 import xzeroair.trinkets.client.races.IRenderRaceHandler;
 import xzeroair.trinkets.client.races.RaceEmptyRenderer;
+import xzeroair.trinkets.entity.EntityAlphaWolf;
 import xzeroair.trinkets.enums.EnumRenderLocation;
 import xzeroair.trinkets.init.Elements;
 import xzeroair.trinkets.init.EntityRaces;
+import xzeroair.trinkets.init.TrinketsDamageSource;
 import xzeroair.trinkets.network.IncreasedReachPacket;
 import xzeroair.trinkets.network.NetworkHandler;
+import xzeroair.trinkets.traits.abilities.AbilityClimbing;
 import xzeroair.trinkets.traits.abilities.AbilityElytraFlight;
 import xzeroair.trinkets.traits.abilities.compat.survival.AbilityColdImmunity;
 import xzeroair.trinkets.traits.abilities.compat.survival.AbilityHeatImmunity;
@@ -47,18 +47,26 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.compat.SurvivalCompat;
 import xzeroair.trinkets.util.compat.SwimmingSizeCompat;
+import xzeroair.trinkets.util.compat.aquaacrobatics.AquaAcrobaticsCompat;
 import xzeroair.trinkets.util.compat.artemislib.SizeAttribute;
+import xzeroair.trinkets.util.compat.ddd.DDDConfigHelper;
+import xzeroair.trinkets.util.compat.lycanitesmobs.LycanitesCompat;
 import xzeroair.trinkets.util.config.ConfigDefaultReusedConstants;
 import xzeroair.trinkets.util.config.ConfigHelper;
-import xzeroair.trinkets.util.config.ConfigHelper.AttributeEntry;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
+import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.config.race.RaceSizeConfig;
+import xzeroair.trinkets.util.damage.DamageTypeConfigParser;
 import xzeroair.trinkets.util.helpers.*;
 import xzeroair.trinkets.util.interfaces.IDescriptionInterface;
+import xzeroair.trinkets.util.rules.RaceAttributeRules;
+import xzeroair.trinkets.util.rules.RuleEffects;
+import xzeroair.trinkets.util.rules.RuleEntity;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.*;
-import java.util.function.Predicate;
 
 public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDescriptionInterface {
 
@@ -68,11 +76,19 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     protected static final float SIZE_PRECISION = 1000.0F;
     protected static final float SERVER_EYE_HEIGHT_STEP = 0.25F;
     protected static final float CLIENT_EYE_HEIGHT_STEP = 0.05F;
+    protected static double ALPHA_WOLF_CAMERA_SCALE = 1.25D;
+    protected static int CRUSHING_INTERVAL = 20;
+    protected static float CRUSHING_DAMAGE = 4F;
+    protected static float CRUSHING_LEEWAY = 0.1F;
+    protected static float LYCANITES_MOUNT_EYE_CLEARANCE = 0.1F;
 
     protected boolean firstUpdate;
     protected boolean firstTransformUpdate;
+    protected RuleEffects.Active potionEffects = new RuleEffects.Active();
     protected boolean adjustCamera;
     protected boolean swimming;
+    protected int crushingTicks;
+    protected float sizeShortfall;
     private float previousClientCameraEyeHeight;
     private float clientCameraEyeHeight;
     private boolean hasClientCameraEyeHeight;
@@ -96,11 +112,11 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     protected int traitVariant;
     protected int traitAuxVariant;
 
-    protected float healthBeforeTransformation; // TODO Store the Health before, then calculate the health afterwards
+    protected float healthBeforeTransformation;
     protected float maxHealthBeforeTransformation;
     protected double transformationProgress;
     protected float swimmingSizeProgress;
-    protected float swimmingThrustProgress;
+    protected float previousSwimmingSizeProgress;
 
     @SideOnly(Side.CLIENT)
     protected IRenderRaceHandler RendererRace;
@@ -108,14 +124,12 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     protected Map<Integer, IAbilityInterface> raceAbilities;
     private int index = 0;
     protected Map<String, IAbilityInterface> activeAbilities;
-    protected String[] attributes;
-    protected List<UpdatingAttribute> attributeList;
-    protected final UpdatingAttribute equipmentWeightMovement;
-    protected final UpdatingAttribute equipmentWeightJump;
-    private final Map<String, ConfigHelper.ConfigEquipmentObject> equipmentWeightEntries = new LinkedHashMap<>();
+
+    private final Map<String, List<ConfigHelper.ConfigEquipmentObject>> equipmentWeightEntries = new LinkedHashMap<>();
     private String[] equipmentWeightConfig;
 
     private int cachedConfigVersion = 1;
+    private int cachedAttributeGender = -1;
 
     public EntityRacePropertiesHandler(@Nonnull EntityLivingBase e, EntityProperties parentProperties, @Nonnull RaceCache cache) {
         this.entity = e;
@@ -134,13 +148,8 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         this.setShowTraits(true);
         this.setTraitVariant(0);
         this.adjustCamera = TrinketsConfig.CLIENT.CAMERA_HEIGHT;
-        this.attributes = new String[0];
-        this.attributeList = new ArrayList<>();
         this.raceAbilities = new TreeMap<>();
         this.activeAbilities = new TreeMap<>();
-        final UUID equipmentWeightId = UUID.fromString("1c9ba72a-a558-4ccc-a997-777bf3a9859a");
-        this.equipmentWeightMovement = new UpdatingAttribute(equipmentWeightId, SharedMonsterAttributes.MOVEMENT_SPEED).setSavedInNBT(false);
-        this.equipmentWeightJump = new UpdatingAttribute(equipmentWeightId, JumpAttribute.Jump).setSavedInNBT(false);
     }
 
     public EntityProperties getProperties() {
@@ -151,66 +160,46 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         return this.getElementAttributes();
     }
 
+    public List<ConfigHelper.AttributeEntry> getResolvedAttributes() {
+        return RaceAttributeRules.resolve(this.getAttributes(), this.getGender(), new RuleEntity(this.getEntity()) {
+            @Override
+            public Boolean test(String input, String name) {
+                // Selection previews have their own handler, not the entity's active capability.
+                if (input.equals("gender")) {
+                    int gender = EntityRacePropertiesHandler.this.getGender();
+                    return gender < 0 || gender > 2 ? null : name.equals(gender == 0 ? "Normal" : gender == 1 ? "Male" : "Female");
+                }
+                return super.test(input, name);
+            }
+        });
+    }
+
     protected String[] getElementAttributes() {
         return this.getRace().getRaceInformation().getAttributes();
     }
 
-    protected void removeOldAttributes(double progress) {
-        if (progress != 0) {
-            final RaceCache previous = this.getProperties().getPreviousRaceCache();
-            String[] raceAttributes = previous.getRace()
-                    .getRaceHandler(this.getEntity(), this.getProperties(), previous)
-                    .getAttributes();
-            for (String entry : raceAttributes) {
-                AttributeEntry attributeShell = ConfigHelper.getAttributeEntry(entry);
-                if (attributeShell != null) {
-                    String name = attributeShell.getAttribute();
-                    double amount = attributeShell.getAmount();
-                    int operation = attributeShell.getOperation();
-                    UpdatingAttribute attribute = new UpdatingAttribute(previous.getRace()
-                            .getName() + "." + name, previous.getRace().getUUID(), name).setSavedInNBT(false);
-                    attribute.addModifier(this.getEntity(), (amount * progress), operation);
-                }
-            }
-        }
-    }
-
     protected void rebuildAttributeCache() {
-        if (!this.attributeList.isEmpty()) {
-            this.attributeList.clear();
-        }
-        for (String entry : this.getAttributes()) {
-            AttributeEntry attributeShell = ConfigHelper.getAttributeEntry(entry);
-            if (attributeShell != null) {
-                String name = attributeShell.getAttribute();
-                double amount = attributeShell.getAmount();
-                int operation = attributeShell.getOperation();
-                UpdatingAttribute attribute = new UpdatingAttribute(this.getRace()
-                        .getName() + "." + name, this.getRace().getUUID(), name).setAmount(amount)
-                        .setOperation(operation)
-                        .setSavedInNBT(true);
-                this.attributeList.add(attribute);
-            }
-        }
+        final String[] definitions = this.getAttributes();
+        this.getProperties().getRaceAttributeController().setTarget("race", definitions, this.gender, false);
+        this.getProperties().getRaceAttributeController().setTarget("gender", definitions, this.gender, true);
+        this.cachedConfigVersion = TrinketsConfig.getConfigVersion();
+        this.cachedAttributeGender = this.gender;
+        DebugHelper.info(() -> "[Race/AttributeTarget] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing")
+                + " entity=" + this.getEntity().getEntityId() + " dimension=" + this.getEntity().dimension
+                + " race=" + this.getRace()
+                .getRegistryName() + " gender=" + this.gender + " configVersion=" + this.cachedConfigVersion);
     }
 
     protected void addAttributes(double progress) {
-        if (this.cachedConfigVersion != TrinketsConfig.getConfigVersion()) {
+        if (this.cachedConfigVersion != TrinketsConfig.getConfigVersion() || this.cachedAttributeGender != this.gender) {
             this.rebuildAttributeCache();
-            this.cachedConfigVersion = TrinketsConfig.getConfigVersion();
         }
-//        System.out.println(progress + "|");
-        for (UpdatingAttribute attribute : this.attributeList) {
-            attribute.addModifier(this.getEntity(), (attribute.amount * progress), attribute.operation);
-        }
+        this.getProperties().getRaceAttributeController().apply(progress);
     }
 
     protected void addNewAttributes() {
         double d = Math.round(this.TransformationProgress() * 1000D) / 1000D;
-        this.removeOldAttributes(1D - d);
-        if (d != 0) {
-            this.addAttributes(d);
-        }
+        this.addAttributes(d);
     }
 
     public EntityRace getRace() {
@@ -219,6 +208,12 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
 
     public RaceCache getRaceCache() {
         return this.raceCache;
+    }
+
+    /** Return null to keep the block's normal footstep sound. */
+    @Nullable
+    public SoundEvent getStepSound() {
+        return null;
     }
 
     public void addAbility(@Nonnull IAbilityInterface ability) {
@@ -251,6 +246,23 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         this.addSurvivalAbilities(config, Elements.NEUTRAL);
     }
 
+    protected void addSurvivalAbilities(ConfigSurvivalCompat config, Element element) {
+        if (SurvivalCompat.isSurvivalModsActive()) {
+            if (config.immuneToHeat) {
+                this.addAbility((new AbilityHeatImmunity(config.immuneToHeat).setRequiredElement(element)));
+            }
+            if (config.immuneToCold) {
+                this.addAbility((new AbilityColdImmunity(config.immuneToCold).setRequiredElement(element)));
+            }
+            if (config.immuneToThirst) {
+                this.addAbility((new AbilityThirstImmunity(config.immuneToThirst).setRequiredElement(element)));
+            }
+            if (config.immuneToParasites) {
+                this.addAbility((new AbilityParasitesImmunity(config.immuneToParasites).setRequiredElement(element)));
+            }
+        }
+    }
+
     protected void addElementAbilities() {
         Element element = this.getRaceCache().getPrimaryElement();
         if (element == Elements.AIR) {
@@ -271,6 +283,8 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
             this.addPoisonAbilities(element);
         } else if (element == Elements.VOID) {
             this.addVoidAbilities(element);
+        } else if (element == Elements.WOOD) {
+            this.addWoodAbilities(element);
         } else if (element == Elements.WATER) {
             this.addWaterAbilities(element);
         } else {
@@ -305,6 +319,9 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     protected void addVoidAbilities(Element element) {
     }
 
+    protected void addWoodAbilities(Element element) {
+    }
+
     protected void addWaterAbilities(Element element) {
     }
 
@@ -331,37 +348,45 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         return this.getElementEffectsToRemove();
     }
 
+    @Override
+    public boolean potionBeingApplied(PotionEffect effect) {
+        return PotionHelper.isPotionEffect(this.getEntity(), effect, this.getActiveEffectsToRemove());
+    }
+
     public String[] getActiveDamageTypesToIgnore() {
         return this.getElementDamageTypesToIgnore();
     }
 
-    protected void addSurvivalAbilities(ConfigSurvivalCompat config, Element element) {
-        if (SurvivalCompat.isSurvivalModsActive()) {
-            if (config.immuneToHeat) {
-                this.addAbility((new AbilityHeatImmunity(config.immuneToHeat).setRequiredElement(element)));
-            }
-            if (config.immuneToCold) {
-                this.addAbility((new AbilityColdImmunity(config.immuneToCold).setRequiredElement(element)));
-            }
-            if (config.immuneToThirst) {
-                this.addAbility((new AbilityThirstImmunity(config.immuneToThirst).setRequiredElement(element)));
-            }
-            if (config.immuneToParasites) {
-                this.addAbility((new AbilityParasitesImmunity(config.immuneToParasites).setRequiredElement(element)));
-            }
-        }
+    public boolean hasMatchingDamageRule(int stage, DamageSource source, float damage) {
+        return DamageTypeConfigParser.parseDamageTypeConfig(stage, source, damage, this.getRaceCache()
+                        .getPrimaryElement(), this.getActiveDamageTypesToIgnore())
+                .getFirst() || (stage == 0 && DamageTypeConfigParser.hasNumericAttackRule(source, damage, this.getRaceCache()
+                .getPrimaryElement(), this.getActiveDamageTypesToIgnore()));
+    }
+
+    /** Race-specific behavior after shared config rules; do not parse those configs again here. */
+    public float applyHurtRules(DamageSource source, float damage) {
+        return damage;
     }
 
     protected boolean isMountAllowed(Entity mount, boolean canMount, boolean canControlBoats, boolean mountWhitelist, String[] mountList) {
-        if (EntityHelper.isCreative(this.getEntity())) return true;
-        if (!canMount) return false;
+        if (EntityHelper.isCreative(this.getEntity())) {
+            return true;
+        }
+        if (!canMount) {
+            return false;
+        }
         if (mountList.length > 0) {
             try {
                 final ResourceLocation registryName = EntityRegistry.getEntry(mount.getClass()).getRegistryName();
                 final List<String> configuredMounts = Arrays.asList(mountList);
                 final boolean listed = configuredMounts.contains(registryName.getNamespace() + ":*") || configuredMounts.contains(registryName.toString());
-                if (listed) return this.canControlBoat(mount, canControlBoats) && mountWhitelist;
-                if (!this.canControlBoat(mount, canControlBoats)) return false;
+                if (listed) {
+                    return this.canControlBoat(mount, canControlBoats) && mountWhitelist;
+                }
+                if (!this.canControlBoat(mount, canControlBoats)) {
+                    return false;
+                }
             } catch (final Exception e) {
                 e.printStackTrace();
             }
@@ -371,15 +396,19 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     }
 
     private boolean canControlBoat(Entity mount, boolean canControlBoats) {
-        if (canControlBoats || !(mount instanceof EntityBoat)) return true;
+        if (canControlBoats || !(mount instanceof EntityBoat)) {
+            return true;
+        }
         final Entity controller = ((EntityBoat) mount).getControllingPassenger();
         return controller != null && controller != this.getEntity();
     }
 
     protected void checkMount() {
-        if (!this.getEntity().world.isRemote && this.getEntity().isRiding()) {
+        if (EntityHelper.isServerWorld(this.getEntity()) && this.getEntity().isRiding()) {
             final Entity mount = this.getEntity().getRidingEntity();
-            if (mount != null && !this.mountEntity(mount)) this.getEntity().dismountRidingEntity();
+            if (mount != null && !this.mountEntity(mount)) {
+                this.getEntity().dismountRidingEntity();
+            }
         }
     }
 
@@ -432,10 +461,17 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         this.rebuildAttributeCache();
         this.registerRaceAbilities();
         this.registerActiveRaceAbilities();
+        DebugHelper.info(() -> "[Race/Initialize] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing")
+                + " entity=" + this.getEntity().getEntityId() + " dimension=" + this.getEntity().dimension
+                + " race=" + this.getRace().getRegistryName() + " element=" + this.getRaceCache()
+                .getPrimaryElement()
+                .getName()
+                + " abilities=" + this.getActiveAbilities().keySet());
     }
 
     public void onTransform() {
         this.startTransformation();
+        this.transformationProgress = this.getDimensionTransformationProgress();
         this.initializeState();
     }
 
@@ -443,12 +479,13 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
      * Use {@link #endTransformation()} instead
      */
     public void onTransformEnd() {
+        this.potionEffects.remove(this.getEntity());
         this.endTransformation();
         SizeAttribute artemis = this.getArtemisAttributeSize();
         if (artemis != null) {
             artemis.removeModifiers();
         }
-        if (!this.getEntity().world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getEntity())) {
             this.savedNBTData(this.getProperties().getTag());
         }
         if (!this.getActiveAbilities().isEmpty()) {
@@ -459,20 +496,29 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         }
     }
 
-    public void onTick() {
-        if (!TrinketsConfig.EXPERIMENTAL_MIXINS.RACE_SCALED_PLAYER_DIMENSIONS) {
-            this.updateSize();
-            this.applyCurrentSize();
-        } else {
-            this.updateEyeHeight();
+    /** Releases the old race's mount after its effects are removed and the new race cache is selected. */
+    public void dismountForRaceChange() {
+        if (this.getEntity().getRidingEntity() instanceof EntityAlphaWolf) {
+            this.getEntity().dismountRidingEntity();
         }
+    }
+
+    public void onLogout() {
+    }
+
+    public void onTick() {
         if (this.isTransforming()) {
             this.addNewAttributes();
-            this.whileTranforming();
+            this.whileTransforming();
         } else if (this.isTransformed()) {
             this.addAttributes(1);
             if (this.firstTransformUpdate) {
-                if (!this.getEntity().world.isRemote) {
+                DebugHelper.info(() -> "[Race/Transformed] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing")
+                        + " entity=" + this.getEntity().getEntityId() + " dimension=" + this.getEntity().dimension
+                        + " tick=" + this.getEntity().ticksExisted + " race=" + this.getRace().getRegistryName()
+                        + " element=" + this.getRaceCache().getPrimaryElement().getName()
+                        + " width=" + this.getEntity().width + " height=" + this.getEntity().height);
+                if (EntityHelper.isServerWorld(this.getEntity())) {
                     float newMaxHealth = this.getEntity().getMaxHealth();
                     float difference = this.healthBeforeTransformation - this.maxHealthBeforeTransformation;
                     float healAmount = (this.maxHealthBeforeTransformation - newMaxHealth) + difference;
@@ -480,8 +526,6 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
                         this.getEntity().heal(healAmount);
                     }
                 }
-                final EntityRace previous = this.getProperties().getPreviousRaceCache().getRace();
-                AttributeHelper.removeAttributesByUUID(this.getEntity(), previous.getUUID());
             }
             SizeAttribute artemis = this.getArtemisAttributeSize();
             if (artemis != null) {
@@ -497,17 +541,10 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         }
     }
 
-    public void applyCurrentSize() {
-        if ((this.isTransforming() || this.isTransformed()) && !SwimmingSizeCompat.isSwimming(this.getEntity())) {
-            this.applySize();
-            this.updateEyeHeight();
-        }
-    }
-
     @Override
-    public void whileTranforming() {
+    public void whileTransforming() {
         try {
-            if (this.getEntity().world.isRemote) {
+            if (EntityHelper.isClientWorld(this.getEntity())) {
                 this.getRaceRenderer().whileTransforming(this.getEntity());
             }
         } catch (Exception e) {
@@ -517,8 +554,12 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
 
     @Override
     public void whileTransformed() {
+        String[] effects = this.getActiveEffectsToAdd();
+        this.potionEffects.select(this.getEntity(), effects);
+        PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getActiveEffectsToRemove());
+        PotionHelper.addAllPotionEffectsFromConfig(this.getEntity(), effects);
         try {
-            if (this.getEntity().world.isRemote) {
+            if (EntityHelper.isClientWorld(this.getEntity())) {
                 this.getRaceRenderer().whileTransformed(this.getEntity());
             }
         } catch (Exception e) {
@@ -526,100 +567,155 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         }
     }
 
-    protected void applyEquipmentWeight(boolean enabled, String[] equipment, boolean exempt) {
-        if (this.getEntity().world.isRemote || !enabled || exempt) {
-            this.clearEquipmentWeight();
-            return;
+    public double getEquipmentWeight() {
+        return 0D;
+    }
+
+    @Nullable
+    public ConfigRaceEquipmentWeight getEquipmentWeightConfig() {
+        return null;
+    }
+
+    /** Calculates the configured equipment weight for this stack and slot without equipping it. */
+    @Nullable
+    public ConfigHelper.ConfigEquipmentObject getEquipmentWeightEntry(ItemStack stack, EntityEquipmentSlot slot) {
+        final ConfigRaceEquipmentWeight config = this.getEquipmentWeightConfig();
+        if (config == null || !config.ENABLED || stack.isEmpty()) {
+            return null;
         }
-        final Map<String, ConfigHelper.ConfigEquipmentObject> entries = this.getEquipmentWeightEntries(equipment);
+        return this.getEquipmentWeightEntry(this.getEquipmentWeightEntries(config.EQUIPMENT), stack, slot);
+    }
+
+    public boolean isEquipmentWeightExempt() {
+        return false;
+    }
+
+    protected double getEquipmentWeight(boolean enabled, String[] equipment) {
+        if (!enabled) {
+            return 0D;
+        }
+        final Map<String, List<ConfigHelper.ConfigEquipmentObject>> entries = this.getEquipmentWeightEntries(equipment);
         double amount = 0D;
-        for (final ItemStack stack : this.getEntity().getEquipmentAndArmor()) {
+        for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
+            ItemStack stack = this.getEntity().getItemStackFromSlot(slot);
             if (!stack.isEmpty()) {
-                final ConfigHelper.ConfigEquipmentObject entry = this.getEquipmentWeightEntry(entries, stack);
+                final ConfigHelper.ConfigEquipmentObject entry = this.getEquipmentWeightEntry(entries, stack, slot);
                 if (entry != null) {
-                    amount -= entry.getEquipmentWeight();
+                    amount += entry.getEquipmentWeight();
                 }
             }
         }
-        if (amount != 0D) {
-            this.equipmentWeightMovement.addModifier(this.getEntity(), amount, 2);
-            this.equipmentWeightJump.addModifier(this.getEntity(), amount, 2);
-        } else {
-            this.clearEquipmentWeight();
-        }
+        return amount;
     }
 
-    protected void clearEquipmentWeight() {
-        this.equipmentWeightMovement.removeModifier(this.getEntity());
-        this.equipmentWeightJump.removeModifier(this.getEntity());
-    }
-
-    private Map<String, ConfigHelper.ConfigEquipmentObject> getEquipmentWeightEntries(String[] equipment) {
+    private Map<String, List<ConfigHelper.ConfigEquipmentObject>> getEquipmentWeightEntries(String[] equipment) {
         if (this.equipmentWeightConfig == equipment) {
             return this.equipmentWeightEntries;
         }
         this.equipmentWeightConfig = equipment;
-        this.equipmentWeightEntries.clear();
+        if (!this.equipmentWeightEntries.isEmpty()) {
+            this.equipmentWeightEntries.clear();
+        }
         for (final String value : equipment) {
             final ConfigHelper.ConfigEquipmentObject entry = new ConfigHelper.ConfigEquipmentObject(value);
             if (!entry.isEmpty()) {
                 final String slot = entry.getEquipmentSlot();
                 final String type = entry.getEquipmentType();
-                this.equipmentWeightEntries.put(entry.getObjectRegistryName() + (slot.isEmpty() ? "" : ":" + slot) + (type.isEmpty() ? "" : ":" + type), entry);
+                String key = entry.getObjectRegistryName() + (slot.isEmpty() ? "" : ":" + slot) + (type.isEmpty() ? "" : ":" + type);
+                this.equipmentWeightEntries.computeIfAbsent(key, name -> new ArrayList<>()).add(entry);
             }
         }
         return this.equipmentWeightEntries;
     }
 
-    private ConfigHelper.ConfigEquipmentObject getEquipmentWeightEntry(Map<String, ConfigHelper.ConfigEquipmentObject> entries, ItemStack stack) {
-        final Item item = stack.getItem();
-        final String registryName = item.getRegistryName().toString();
-        final String itemType = ConfigHelper.ConfigEquipmentObject.getItemType(stack);
-        if (itemType.isEmpty()) {
+    @Nullable
+    private ConfigHelper.ConfigEquipmentObject getEquipmentWeightEntry(Map<String, List<ConfigHelper.ConfigEquipmentObject>> entries, ItemStack stack, EntityEquipmentSlot slot) {
+        if (stack.isEmpty() || slot == null) {
             return null;
         }
-        final String material = ConfigHelper.ConfigEquipmentObject.getItemMaterial(stack).toLowerCase();
-        if (item instanceof ItemArmor) {
-            final String armorType = ((ItemArmor) item).armorType.getName();
-            return ConfigHelper.TrinketConfigStorage.getListEntry(entries, (Predicate<ConfigHelper.ConfigEquipmentObject>) null, registryName + ":" + armorType, registryName, "ObjectMaterial:" + material + ":" + armorType, "ObjectMaterial:" + material);
+        String registryName = stack.getItem().getRegistryName().toString();
+        String itemType = ConfigHelper.ConfigEquipmentObject.getItemType(stack);
+        String equipmentSlot = slot.getName();
+        String slotGroup = slot.getSlotType() == EntityEquipmentSlot.Type.HAND ? "hand" : "armor";
+        ConfigHelper.ConfigEquipmentObject entry = this.getEquipmentWeightEntry(entries, stack, registryName, equipmentSlot, slotGroup, itemType);
+        if (entry != null) {
+            return entry;
         }
-        final String hand = stack.isItemEqual(this.getEntity()
-                .getHeldItemMainhand()) ? "mainhand" : stack.isItemEqual(this.getEntity()
-                .getHeldItemOffhand()) ? "offhand" : "hand";
-        final String[] matches = new String[]{registryName + ":" + hand, registryName, "ObjectMaterial:" + material + ":" + hand + ":" + itemType, "ObjectMaterial:" + material + ":" + hand + ":tool", "ObjectMaterial:" + material + ":hand:" + itemType, "ObjectMaterial:" + material + ":hand:tool", "ObjectMaterial:" + material + ":" + itemType, "ObjectMaterial:" + material + ":tool", "ObjectMaterial:" + material + ":" + hand, "ObjectMaterial:" + material + ":hand", "ObjectMaterial:" + material};
-        return ConfigHelper.TrinketConfigStorage.getListEntry(entries, (key, value) -> value.doesItemMatchEntry(stack), matches);
+        String material = ConfigHelper.ConfigEquipmentObject.getItemMaterial(stack).toLowerCase(Locale.ROOT);
+        return this.getEquipmentWeightEntry(entries, stack, "ObjectMaterial:" + material, equipmentSlot, slotGroup, itemType);
+    }
+
+    @Nullable
+    private ConfigHelper.ConfigEquipmentObject getEquipmentWeightEntry(Map<String, List<ConfigHelper.ConfigEquipmentObject>> entries, ItemStack stack, String registryName, String slot, String slotGroup, String itemType) {
+        String[] matches = new String[]{
+                registryName + ":" + slot + ":" + itemType,
+                registryName + ":" + slot + ":tool",
+                registryName + ":" + slotGroup + ":" + itemType,
+                registryName + ":" + slotGroup + ":tool",
+                registryName + ":" + itemType,
+                registryName + ":tool",
+                registryName + ":" + slot,
+                registryName + ":" + slotGroup,
+                registryName
+        };
+        for (String key : matches) {
+            List<ConfigHelper.ConfigEquipmentObject> candidates = entries.get(key);
+            if (candidates != null) {
+                // Keep last-entry precedence without discarding other metadata variants.
+                for (int i = candidates.size() - 1; i >= 0; i--) {
+                    ConfigHelper.ConfigEquipmentObject entry = candidates.get(i);
+                    String entrySlot = entry.getEquipmentSlot();
+                    if ((entrySlot.isEmpty() || entrySlot.equals(slot) || entrySlot.equals(slotGroup)) && entry.doesItemMatchEntry(stack)) {
+                        return entry;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     protected float cooldown = 0;
 
     @Override
     public void interact(PlayerInteractEvent event) {
-        if (TrinketsConfig.getClientStore().REACH_FIX) {
-            final EntityPlayer player = event.getEntityPlayer();
-            final boolean isClient = player.world.isRemote;
-            if (isClient) {
-                if ((this.cooldown != 0)) {
-                    return;
-                }
-                final KeyBinding lClick = Minecraft.getMinecraft().gameSettings.keyBindAttack;
-                final KeyBinding rClick = Minecraft.getMinecraft().gameSettings.keyBindUseItem;
-                final IAttributeInstance reach = player.getAttributeMap()
-                        .getAttributeInstance(EntityPlayer.REACH_DISTANCE);
-                if ((reach.getAttributeValue() > 5)) {
-                    final RayTraceResult result = RayTraceHelper.rayTrace(player, reach.getAttributeValue() * 0.8);
-                    if ((result != null) && (result.typeOfHit == Type.ENTITY)) {
-                        final Entity entity = result.entityHit;
-                        final Vec3d vec = result.hitVec;
-                        if (lClick.isKeyDown()) {
-                            NetworkHandler.sendToServer(new IncreasedReachPacket(player, EnumHand.MAIN_HAND, entity, vec.x, vec.y, vec.z));
-                            this.cooldown = player.getCooldownPeriod();
-                            Trinkets.proxy.renderEffect(Reference.EFFECT_SWEEP_ATTACK, player.getEntityWorld(), result.hitVec.x, result.hitVec.y + (entity.height * 0.5F), result.hitVec.z, 0, 0, 0, 0, 1, 1);
-                        } else if (rClick.isKeyDown()) {
-                            NetworkHandler.sendToServer(new IncreasedReachPacket(player, EnumHand.OFF_HAND, entity, vec.x, vec.y, vec.z));
-                        }
-                    }
-                }
+        final boolean attack = event instanceof PlayerInteractEvent.LeftClickEmpty || event instanceof PlayerInteractEvent.LeftClickBlock;
+        final boolean interact = event instanceof PlayerInteractEvent.RightClickEmpty || event instanceof PlayerInteractEvent.RightClickItem
+                || event instanceof PlayerInteractEvent.RightClickBlock;
+        // Entity interaction hooks belong to the dispatched action, not another input.
+        if ((!attack && !interact) || event.isCanceled()) {
+            return;
+        }
+        final EntityPlayer player = event.getEntityPlayer();
+        final World world = EntityHelper.getWorld(player);
+        if (EntityHelper.isClientWorld(world)) {
+            final RayTraceResult selected = Minecraft.getMinecraft().objectMouseOver;
+            if (selected != null && selected.typeOfHit == Type.ENTITY) {
+                return;
             }
+        }
+        final RayTraceResult hit = ReachHelper.getReachTarget(player);
+        if (hit == null) {
+            return;
+        }
+        // Forge can still send the ordinary block/item packet after client cancellation.
+        // Cancel its server event too; ReachHelper permits our own item fallback through.
+        if (event.isCancelable()) {
+            event.setCanceled(true);
+            if (interact) {
+                event.setCancellationResult(EnumActionResult.SUCCESS);
+            }
+        }
+        if (!EntityHelper.isClientWorld(world) || (interact && event.getHand() != EnumHand.MAIN_HAND)) {
+            return;
+        }
+        if (attack && this.cooldown != 0) {
+            return;
+        }
+        NetworkHandler.sendToServer(new IncreasedReachPacket(player, attack, hit.entityHit, hit.hitVec));
+        if (attack) {
+            this.cooldown = player.getCooldownPeriod();
+            Trinkets.proxy.renderEffect(Reference.EFFECT_SWEEP_ATTACK, world, hit.hitVec.x,
+                    hit.hitVec.y + (hit.entityHit.height * 0.5F), hit.hitVec.z, 0, 0, 0, 0, 1, 1);
         }
     }
 
@@ -638,12 +734,27 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     }
 
     public double getThirdPersonCameraScale() {
-        final int previousTargetHeight = this.getProperties().getPreviousRaceCache().getRace().getRaceHeight();
-        final int targetHeight = this.getTargetHeight();
-        final double progress = this.TransformationProgress();
-        return (previousTargetHeight + ((targetHeight - previousTargetHeight) * progress)) * 0.01D;
+        // Follow current dimensions even when only gender size changes after race completion.
+        final double scale = this.getProperties().getHeightValue() * 0.01D;
+        final Entity mount = this.entity.getRidingEntity();
+        if (mount instanceof AbstractHorse || LycanitesCompat.isMount(mount)) {
+            // Keep the mount in view without lifting a small rider's eyes above their body.
+            return Math.max(scale, Math.max(mount.width, mount.height) / this.getProperties().getDefaultHeight());
+        }
+        return mount instanceof EntityAlphaWolf ? scale * ALPHA_WOLF_CAMERA_SCALE : scale;
     }
 
+    public double getMountedRenderOffset() {
+        if (!this.entity.isRiding() || (this.entity instanceof EntityPlayer && this.entity.getRidingEntity() instanceof EntityAlphaWolf) || this.getProperties()
+                .isNormalSize() || !(this.isTransforming() || this.isTransformed())) {
+            return 0D;
+        }
+        // The existing mounted model pivot, reduced to its net translation before scaling.
+        final double scale = this.getProperties().getHeightValue() * 0.01D;
+        return ((-2D * this.entity.getYOffset()) - 0.1D) * (1D - scale);
+    }
+
+    /** Advance configured size percentages once at tick START, independently of physical clearance. */
     public void updateSize() {
         final int targetHeight = this.getTargetHeight();
         final int targetWidth = this.getTargetWidth();
@@ -657,14 +768,10 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
             this.getProperties().setHeightValue(h);
             this.getProperties().setWidthValue(w);
 
-            final int previousRaceTargetHeight = this.getProperties().getPreviousRaceCache().getRace().getRaceHeight();
-            final int previousRaceTargetWidth = this.getProperties().getPreviousRaceCache().getRace().getRaceWidth();
+            final double finalValue = this.getDimensionTransformationProgress();
 
-            final double heightProgress = this.transformProgress(previousRaceTargetHeight, targetHeight, height);
-            final double widthProgress = this.transformProgress(previousRaceTargetWidth, targetWidth, width);
-            final double finalValue = MathHelper.clamp((heightProgress + widthProgress) / 2.0D, 0.0D, 1.0D);
-
-            if (this.transformationProgress != finalValue) {
+            // A completed race stays complete during later gender/config/health-driven resizing.
+            if (this.transformationProgress < 1D && this.transformationProgress != finalValue) {
                 this.transformationProgress = finalValue;
             }
         }
@@ -686,7 +793,36 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         return current + Math.copySign(step, target - current);
     }
 
+    protected double getDimensionTransformationProgress() {
+        if (!this.isTransforming()) {
+            return 1D;
+        }
+        final EntityRace previous = this.getProperties().getPreviousRaceCache().getRace();
+        final int previousOffset = this.getPreviousGenderSizeOffset();
+        final double height = this.transformProgress(RaceSizeConfig.adjustSize(previous.getRaceHeight(), previousOffset), this.getTargetHeight(), this.getProperties()
+                .getHeightValue());
+        final double width = this.transformProgress(RaceSizeConfig.adjustSize(previous.getRaceWidth(), previousOffset), this.getTargetWidth(), this.getProperties()
+                .getWidthValue());
+        return MathHelper.clamp((height + width) / 2D, 0D, 1D);
+    }
+
+    private int getPreviousGenderSizeOffset() {
+        final EntityRace previous = this.getProperties().getPreviousRaceCache().getRace();
+        final EntityRace profileRace = previous.isNone() ? EntityRaces.human : previous;
+        final String key = profileRace.getRegistryName().toString();
+        final NBTTagCompound root = this.getProperties().getTag();
+        if (!NBTHelper.hasTagCompound(root, key)) {
+            return previous.getRaceInformation().getGenderSizeOffset(0);
+        }
+        final NBTTagCompound profile = root.getCompoundTag(key);
+        final int gender = NBTHelper.getInteger(profile, "Gender", 0);
+        return previous.getRaceInformation().getGenderSizeOffset(gender);
+    }
+
     protected double transformProgress(int previousTarget, int currentTarget, int currentValue) {
+        if (previousTarget == currentTarget) {
+            return currentValue == currentTarget ? 1D : 0D;
+        }
         double rtn = MathHelper.pct(currentValue + 0.0D, previousTarget + 0.0D, currentTarget + 0.0D);
         if (rtn < 0.01D) {
             return 0D;
@@ -698,12 +834,13 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         return this.swimming;
     }
 
+    public float getSwimmingProgress(float partialTicks) {
+        return this.isSwimmingEnabled() ? this.previousSwimmingSizeProgress + ((this.swimmingSizeProgress - this.previousSwimmingSizeProgress) * partialTicks) : 0F;
+    }
+
     public void updateSwimming() {
-        final BlockPos bodyPosition = this.getEntity().getPosition();
-        final IBlockState bodyBlock = this.getEntity().world.getBlockState(bodyPosition);
-        final Block block = bodyBlock.getBlock();
-        final boolean canSwim = this.isSwimmingEnabled() && !this.getEntity()
-                .isRiding() && (this.getEntity().isInWater() || this.getEntity().isInLava()) && block != Blocks.AIR;
+        this.previousSwimmingSizeProgress = this.swimmingSizeProgress;
+        final boolean canSwim = this.canSwim();
         final boolean continueSwimming = this.swimming && this.getEntity().isSneaking();
         final boolean activeSwimMotion = this.getEntity().isSprinting() || continueSwimming;
         if (canSwim && activeSwimMotion) {
@@ -711,37 +848,55 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
             if (this.getEntity().isSprinting()) {
                 this.swimmingSizeProgress = Math.min(this.swimmingSizeProgress + 0.05F, 1.0F);
             }
-            this.swimmingThrustProgress = 1.0F;
         } else {
             this.swimmingSizeProgress = Math.max(this.swimmingSizeProgress - 0.05F, 0.0F);
             this.swimming = canSwim && this.swimmingSizeProgress > 0F;
-            this.swimmingThrustProgress = this.swimming ? Math.max(this.swimmingThrustProgress - 0.075F, 0.0F) : 0.0F;
         }
-        if (canSwim && !this.swimming && !this.getEntity().isSneaking() && this.getEntity().motionY < 0D) {
-            this.getEntity().motionY += SwimmingMotionHelper.NORMAL_BUOYANCY;
-        }
-        this.applySwimmingMotion();
     }
 
-    protected void applySwimmingMotion() {
-        if (this.isSwimming() && this.swimmingThrustProgress > 0F) {
-            SwimmingMotionHelper.apply(this.getEntity(), this.getProperties()
-                    .getKeybindHandler(), false, this.swimmingThrustProgress);
+    /** Apply after vanilla movement, so Jump damping includes Forge's liquid impulse. */
+    public void applySwimmingMotion() {
+        if (this.canSwim()) {
+            SwimmingMotionHelper.applyDirectional(this.getEntity(), this.getProperties());
         }
+    }
+
+    private boolean canSwim() {
+        final EntityLivingBase entity = this.getEntity();
+        if (!this.isSwimmingEnabled() || entity.isRiding()) {
+            return false;
+        }
+        if (entity instanceof EntityPlayer) {
+            final EntityPlayer player = (EntityPlayer) entity;
+            if (player.isSpectator() || player.capabilities.isFlying) {
+                return false;
+            }
+        }
+        return (entity.isInWater() || entity.isInLava()) && entity.world.getBlockState(entity.getPosition())
+                .getBlock() != Blocks.AIR;
     }
 
     protected boolean isSwimmingEnabled() {
-        return !SwimmingSizeCompat.hasExternalSwimmingMod()
-                && (this.getEntity().world.isRemote ? TrinketsConfig.getClientStore().SWIMMING : TrinketsConfig.SERVER.MISC.SWIMMING);
+        return !SwimmingSizeCompat.hasExternalSwimmingMod() && (EntityHelper.isClientWorld(this.getEntity()) ? TrinketsConfig.getClientStore().SWIMMING : EntityHelper.isServerWorld(this.getEntity()) && TrinketsConfig.SERVER.MISC.SWIMMING);
     }
 
-    protected void updateEyeHeight() {
+    public void updateEyeHeight() {
+        final World world = this.getEntity().getEntityWorld();
+        if (world == null) {
+            return;
+        }
         if (!(this.getEntity() instanceof EntityPlayer)) {
             return;
         }
         final EntityPlayer player = (EntityPlayer) this.getEntity();
+        if (AquaAcrobaticsCompat.ownsSize(player)) {
+            // AA owns both the physical posture eye and its visual interpolation.
+            AquaAcrobaticsCompat.updateSize(player);
+            this.hasClientCameraEyeHeight = false;
+            return;
+        }
         if (!this.adjustCamera) {
-            if (this.getEntity().world.isRemote) {
+            if (EntityHelper.isClientWorld(world)) {
                 this.hasClientCameraEyeHeight = false;
             }
             return;
@@ -749,53 +904,85 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         if (!TrinketsConfig.CLIENT.CAMERA_HEIGHT) {
             this.resetEyeHeight(player);
             this.adjustCamera = false;
-            if (this.getEntity().world.isRemote) {
+            if (EntityHelper.isClientWorld(world)) {
                 this.hasClientCameraEyeHeight = false;
             }
             return;
         }
         final float targetEyeHeight = this.getTargetEyeHeight(player);
-        if (this.getEntity().world.isRemote) {
-            if (!this.hasClientCameraEyeHeight) {
-                this.clientCameraEyeHeight = player.eyeHeight;
-            }
-            this.previousClientCameraEyeHeight = this.clientCameraEyeHeight;
-            this.clientCameraEyeHeight = stepTowards(this.clientCameraEyeHeight, targetEyeHeight, CLIENT_EYE_HEIGHT_STEP);
-            this.hasClientCameraEyeHeight = true;
+        if (EntityHelper.isClientWorld(world)) {
             player.eyeHeight = targetEyeHeight;
-        } else {
+            // Seed the camera from restored physical height, not the new player's default.
+            // Vanilla adjusts the effective eye height again for sneaking and short poses.
+            if (!this.hasClientCameraEyeHeight) {
+                this.clientCameraEyeHeight = player.getEyeHeight();
+                this.previousClientCameraEyeHeight = this.clientCameraEyeHeight;
+            } else {
+                this.previousClientCameraEyeHeight = this.clientCameraEyeHeight;
+                this.clientCameraEyeHeight = stepTowards(this.clientCameraEyeHeight, player.getEyeHeight(), CLIENT_EYE_HEIGHT_STEP);
+            }
+            this.hasClientCameraEyeHeight = true;
+        } else if (EntityHelper.isServerWorld(world)) {
             player.eyeHeight = targetEyeHeight < player.eyeHeight ? targetEyeHeight : stepTowards(player.eyeHeight, targetEyeHeight, SERVER_EYE_HEIGHT_STEP);
         }
     }
 
     public float getClientEyeHeightOffset(float partialTicks) {
-        if (!this.getEntity().world.isRemote || !this.hasClientCameraEyeHeight || !(this.getEntity() instanceof EntityPlayer)) {
+        if (!EntityHelper.isClientWorld(this.getEntity()) || !this.hasClientCameraEyeHeight || !(this.getEntity() instanceof EntityPlayer)) {
             return 0F;
         }
         final EntityPlayer player = (EntityPlayer) this.getEntity();
         final float interpolatedEyeHeight = this.previousClientCameraEyeHeight + ((this.clientCameraEyeHeight - this.previousClientCameraEyeHeight) * partialTicks);
-        return player.eyeHeight - interpolatedEyeHeight;
+        return player.getEyeHeight() - interpolatedEyeHeight;
     }
 
     public float getTargetEyeHeight(@Nonnull EntityPlayer player) {
         final boolean adjustedSize = ((this.isTransforming() || this.isTransformed()) && this.getProperties()
                 .getHeightValue() != 100) || (this.swimmingSizeProgress > 0F && !SwimmingSizeCompat.isSwimming(this.getEntity())) || this.isElytraFlying() || this.isGliding();
-        if (!adjustedSize) {
+        if (!adjustedSize && this.getEntity().height >= this.getHeight()) {
             return player.getDefaultEyeHeight();
         }
-        float eyeHeight = Math.round(this.getHeight() * 0.85F * 1000F) / 1000F;
+        final Entity mount = player.getRidingEntity();
+        final boolean adjustedMount = mount instanceof EntityMinecart || mount instanceof EntityBoat || mount instanceof AbstractHorse || mount instanceof EntityAlphaWolf || LycanitesCompat.isMount(mount);
+        float eyeHeight = player.getDefaultEyeHeight() * (Math.min(this.getHeight(), this.getEntity().height) / this.getProperties()
+                .getDefaultHeight());
+        if (adjustedMount) {
+            // Follow the model's proportions, not the minimum collision height of tiny riders.
+            eyeHeight = this.getHeight(player.getDefaultEyeHeight());
+        }
+        eyeHeight = Math.round(eyeHeight * 1000F) / 1000F;
         if (player.isPlayerSleeping()) {
             eyeHeight = 0.2F;
         } else if (player.isSneaking()) {
             eyeHeight -= eyeHeight / 20F;
         }
-        if (player.isRiding()) {
-            Entity mount = player.getRidingEntity();
-            if (mount != null) {
-                eyeHeight = MathHelper.clamp(eyeHeight, mount.height, eyeHeight);
-            }
+        if (adjustedMount) {
+            // Match the visible seated body instead of sharing a mount-height floor.
+            eyeHeight += this.getMountedRenderOffset();
+        } else if (mount != null) {
+            // Custom mounts keep their existing behavior until their camera ownership is tested.
+            eyeHeight = MathHelper.clamp(eyeHeight, mount.height, eyeHeight);
         }
-        return Math.max(eyeHeight, 0.2F);
+        // Apply clearance to the effective eye; Forge subtracts this again in getEyeHeight().
+        final float sneakOffset = !player.isPlayerSleeping() && (player.isSneaking() || player.height == 1.65F) ? 0.08F : 0F;
+        if (mount == null && !player.isPlayerSleeping()) {
+            // Vanilla's third-person probes extend 0.1 above the eye; suffocation samples extend 0.05.
+            // Keep both below the physical top, with one size-rounding step of clearance.
+            eyeHeight = Math.min(eyeHeight, this.getEntity().height - 0.1F - (1F / SIZE_PRECISION) + sneakOffset);
+        }
+        return Math.max(this.getMountedEyeHeight(eyeHeight - sneakOffset) + sneakOffset, 0.2F);
+    }
+
+    public float getMountedEyeHeight(float eyeHeight) {
+        final float scale = this.getProperties().getHeightValue() * 0.01F;
+        final Entity mount = this.getEntity().getRidingEntity();
+        if (scale >= 1F || !(this.isTransforming() || this.isTransformed()) || !LycanitesCompat.isMount(mount)) {
+            return eyeHeight;
+        }
+        // Lycanites moves its passenger separately. Use the seat, not the rider's previous position.
+        final double top = mount.getEntityBoundingBox().maxY - mount.posY;
+        final double seat = mount.getMountedYOffset() + this.getEntity().getYOffset();
+        return (float) Math.max(eyeHeight, top - seat + LYCANITES_MOUNT_EYE_CLEARANCE * (1F - scale));
     }
 
     private void resetEyeHeight(@Nonnull EntityPlayer player) {
@@ -805,7 +992,9 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     }
 
     public int getTargetHeight() {
-        return this.targetHeight;
+        return RaceSizeConfig.adjustSize(this.targetHeight, this.getRace()
+                .getRaceInformation()
+                .getGenderSizeOffset(this.gender));
     }
 
     public void setTargetHeight(int targetHeight) {
@@ -813,13 +1002,16 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     }
 
     public int getTargetWidth() {
-        return this.targetWidth;
+        return RaceSizeConfig.adjustSize(this.targetWidth, this.getRace()
+                .getRaceInformation()
+                .getGenderSizeOffset(this.gender));
     }
 
     public void setTargetWidth(int targetWidth) {
         this.targetWidth = targetWidth;
     }
 
+    /** Current requested native height, including posture; entity.height holds the resolved height. */
     public float getHeight() {
         if (this.getEntity().isPlayerSleeping()) {
             return this.clampHeight(0.2F);
@@ -839,6 +1031,12 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         return this.clampHeight(height);
     }
 
+    /** Scale a pose or model baseline without imposing the native collision limits. */
+    public float getHeight(float height) {
+        return (float) (height * (this.getProperties().getHeightValue() * 0.01));
+    }
+
+    /** Current requested native width; entity.width holds the collision-resolved width. */
     public float getWidth() {
         if (this.getEntity().isPlayerSleeping()) {
             return this.clampWidth(0.2F);
@@ -848,8 +1046,23 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         return this.clampWidth(width);
     }
 
+    /** Resolve an external pose's base width independently from its height. */
+    public float getWidth(float width) {
+        final float scaledWidth = (float) (width * (this.getProperties().getWidthValue() * 0.01));
+        if ((this.isTransforming() || this.isTransformed()) && this.getProperties().getWidthValue() < 100) {
+            return Math.max(scaledWidth, MIN_WIDTH);
+        }
+        return scaledWidth;
+    }
+
     public boolean isElytraFlying() {
         return this.getEntity().isElytraFlying();
+    }
+
+    public boolean isClimbing() {
+        IAbilityInterface ability = this.getProperties().getAbilityHandler()
+                .getAbility(TrinketsRegistryNames.MODID + ":" + TrinketsRegistryNames.ModAbilities.CLIMBING);
+        return ability instanceof AbilityClimbing && ((AbilityClimbing) ability).isClimbing(this.getEntity());
     }
 
     public boolean isGliding() {
@@ -862,6 +1075,7 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         return ability instanceof AbilityElytraFlight && ((AbilityElytraFlight) ability).isGliding();
     }
 
+    /** Requested bounds, not the entity's collision-resolved box. */
     public AxisAlignedBB getBoundingBox() {
         final float width = this.getWidth();
         final float height = this.getHeight();
@@ -869,24 +1083,40 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         return new AxisAlignedBB(this.getEntity().posX - halfWidth, this.getEntity().posY, this.getEntity().posZ - halfWidth, this.getEntity().posX + halfWidth, this.getEntity().posY + height, this.getEntity().posZ + halfWidth);
     }
 
-    protected void applySize() {
-        if (Trinkets.MOD_COMPAT.ArtemisLib && TrinketsConfig.compat.ARTEMIS_LIB) {
+    public boolean canApplySize() {
+        return (this.isTransforming() || this.isTransformed() || this.sizeShortfall > 0.0001F) && !this.getEntity()
+                .isChild()
+                && !(Trinkets.MOD_COMPAT.ArtemisLib && TrinketsConfig.compat.ARTEMIS_LIB)
+                && !AquaAcrobaticsCompat.ownsSize(this.getEntity()) && !SwimmingSizeCompat.isSwimming(this.getEntity());
+    }
+
+    /** Apply the current requested dimensions; this does not advance progression or update eyes. */
+    public void applySize() {
+        if (this.canApplySize()) {
+            this.sizeShortfall = SizeCollisionHelper.apply(this.getEntity(), this.getWidth(), this.getHeight());
+        } else {
+            this.sizeShortfall = 0F;
+        }
+    }
+
+    /** Called once at END after size resolution, never from a render or Mixin callback. */
+    public void updateCrushing() {
+        if (!EntityHelper.isServerWorld(this.getEntity()) || !this.canApplySize() || this.getEntity().noClip || !this.getEntity()
+                .isEntityAlive()) {
+            this.crushingTicks = 0;
             return;
         }
-        if (this.getEntity().isChild()) {
+        // Swimming can remain low under a ceiling, but still needs enough room across.
+        final float shortfall = this.isSwimming() ? Math.min(this.sizeShortfall, Math.max(0F, 1F - (this.getEntity().width / this.getWidth()))) : this.sizeShortfall;
+        // Small posture differences are harmless; retain the resolver's rounding tolerance.
+        if (shortfall <= CRUSHING_LEEWAY + 0.0001F) {
+            this.crushingTicks = 0;
             return;
         }
-        final float width = this.getWidth();
-        final float height = this.getHeight();
-        if ((width != this.getEntity().width) || (height != this.getEntity().height)) {
-//            try {
-//                TrinketReflectionHelper.ENTITY_SETSIZE.invoke(this.getEntity(), width, height);
-//            } catch (Exception ignored) {
-//            }
-            this.getEntity().width = width;
-            this.getEntity().height = height;
+        if (++this.crushingTicks >= CRUSHING_INTERVAL) {
+            this.crushingTicks = 0;
+            this.getEntity().attackEntityFrom(TrinketsDamageSource.crushing, shortfall * CRUSHING_DAMAGE);
         }
-        this.getEntity().setEntityBoundingBox(this.getBoundingBox());
     }
 
     protected float clampWidth(float width) {
@@ -912,8 +1142,7 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
     }
 
     public void copyFrom(@Nonnull EntityRacePropertiesHandler source, boolean wasDeath, boolean keepInv) {
-        final boolean isNormal = this.getRace().isNone();
-        if (!isNormal) {
+        if (this.getRaceCache().compare(source.getRaceCache())) {
             this.transformationProgress = source.transformationProgress;
             this.healthBeforeTransformation = source.healthBeforeTransformation;
             this.maxHealthBeforeTransformation = source.maxHealthBeforeTransformation;
@@ -927,6 +1156,7 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
                 this.traitAuxVariant = source.traitAuxVariant;
                 this.targetHeight = source.targetHeight;
                 this.targetWidth = source.targetWidth;
+                this.setGender(source.gender);
             }
         }
     }
@@ -980,6 +1210,11 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         final int auxiliaryVariant = NBTHelper.getInteger(tag, "TraitAuxVariant", this.traitAuxVariant);
         final int gender = NBTHelper.getInteger(tag, "Gender", this.gender);
         if ((colorOption < 0) || (colorOption > 2) || !this.isValidVariant(primaryVariant, primaryVariants) || !this.isValidVariant(auxiliaryVariant, auxiliaryVariants) || !this.isValidGender(gender)) {
+            DebugHelper.warn(() -> "[Race/ProfileRejected] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing")
+                    + " entity=" + this.getEntity().getEntityId() + " dimension=" + this.getEntity().dimension
+                    + " race=" + this.getRace().getRegistryName() + " gender=" + gender + " colorOption=" + colorOption
+                    + " primaryVariant=" + primaryVariant + " primaryLimit=" + primaryVariants
+                    + " auxiliaryVariant=" + auxiliaryVariant + " auxiliaryLimit=" + auxiliaryVariants);
             return false;
         }
         NBTHelper.hasBoolean(tag, "ShowTrait", value -> this.showTraits = value);
@@ -990,6 +1225,11 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
         NBTHelper.hasInteger(tag, "TraitVariant", value -> this.traitVariant = value);
         NBTHelper.hasInteger(tag, "TraitAuxVariant", value -> this.traitAuxVariant = value);
         NBTHelper.hasInteger(tag, "Gender", this::setGender);
+        DebugHelper.info(() -> "[Race/ProfileApplied] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing")
+                + " entity=" + this.getEntity().getEntityId() + " dimension=" + this.getEntity().dimension
+                + " race=" + this.getRace()
+                .getRegistryName() + " gender=" + this.gender + " colorOption=" + this.colorOption
+                + " primaryVariant=" + this.traitVariant + " auxiliaryVariant=" + this.traitAuxVariant);
         return true;
     }
 
@@ -1084,6 +1324,24 @@ public abstract class EntityRacePropertiesHandler implements IRaceHandler, IDesc
 
     public EntityLivingBase getEntity() {
         return this.entity;
+    }
+
+    /** Select the active owner/element settings; null leaves DDD unchanged. */
+    public ConfigDDD getDDDConfig() {
+        return null;
+    }
+
+    /** DDD damage amounts keyed by registered type ID. baseDamage is the original hit total. */
+    public void onDDDAttack(EntityLivingBase target, DamageSource source, float baseDamage, Map<String, Float> damage) {
+        ConfigDDD config = this.getDDDConfig();
+        if (DDDConfigHelper.isAttackEligible(config, this.getEntity(), source)) {
+            DDDConfigHelper.applyAttack(config, baseDamage, damage);
+        }
+    }
+
+    /** Adds signed DDD resistances and immunities to the defenses already collected for this hit. */
+    public void onDDDDefense(DamageSource source, Map<String, Float> resistances, Set<String> immunities) {
+        DDDConfigHelper.applyDefense(this.getDDDConfig(), resistances, immunities);
     }
 
     @Override

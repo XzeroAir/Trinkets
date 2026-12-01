@@ -1,7 +1,6 @@
 package xzeroair.trinkets.client.gui.entityPropertiesGui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.I18n;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -18,6 +17,7 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.fml.client.GuiScrollingList;
+import net.minecraftforge.fml.client.config.GuiButtonExt;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.registries.ForgeRegistry;
@@ -27,32 +27,31 @@ import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.capabilities.race.RaceCache;
-import xzeroair.trinkets.client.ConstantsTextureResourceLocation;
 import xzeroair.trinkets.client.gui.ITrinketGuiInterface;
+import xzeroair.trinkets.client.gui.entityPropertiesGui.GuiEntityProperties.ColorOption;
 import xzeroair.trinkets.client.renderLayers.RaceSelectionPreviewContext;
 import xzeroair.trinkets.enums.EnumRenderLocation;
 import xzeroair.trinkets.init.Elements;
+import xzeroair.trinkets.init.EntityRaces;
 import xzeroair.trinkets.network.NetworkHandler;
 import xzeroair.trinkets.network.SelectRacePacket;
 import xzeroair.trinkets.races.EntityRace;
 import xzeroair.trinkets.races.EntityRacePropertiesHandler;
-import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
-import xzeroair.trinkets.util.Reference;
-import xzeroair.trinkets.util.ConstantsConfigLang;
+import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.ConstantsTextTranslations;
+import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.config.ConfigHelper;
-import xzeroair.trinkets.util.config.ConfigHelper.AttributeEntry;
+import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 import xzeroair.trinkets.util.helpers.DrawingHelper;
+import xzeroair.trinkets.util.helpers.PotionHelper;
 
 import javax.annotation.Nullable;
 import java.awt.*;
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.util.*;
 import java.util.List;
-import java.util.UUID;
 
 @SideOnly(Side.CLIENT)
 public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInterface {
@@ -61,7 +60,7 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
     public EntityRace selectedRace;
     public Element selectedPrimaryElement;
     public Element selectedSecondaryElement;
-    // Selected Gender is validated server-side and persisted in the selected race profile.
+    // The server validates gender and saves it in the selected race profile.
     public int selectedGender;
     protected final EntityProperties properties;
     public int buttonPressed;
@@ -71,10 +70,10 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
     public int OVERVIEW = 4;
     public int STATS = 5;
     public int ABILITIES = 6;
-    public int GENDER_NORMAL = 7;
-    public int GENDER_MALE = 8;
-    public int GENDER_FEMALE = 9;
+    public int GENDER = 7;
     public int FLIP = 10;
+    public int PROPERTIES = 11;
+    public int COLOR_OPTION = 12;
     protected ArrayList<RaceCache> raceCaches;
     protected ArrayList<Element> elementCache;
 
@@ -105,6 +104,7 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
     @Nullable
     private EntityRacePropertiesHandler previewRaceHandler;
     private boolean previewFlipped;
+    private int selectedColorOption;
 
     private final int buttonMargin = 1;
 
@@ -113,12 +113,15 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
             this.raceSelected = -1;
             this.selectedRace = null;
             this.abilitySelected = -1;
+            this.updateElementSelection();
             this.updateCache();
             return;
         }
         this.raceSelected = index;
-        this.selectedRace = ((index >= 0) && (index < this.raceCaches.size())) ? this.raceCaches.get(this.raceSelected).getRace() : null;
+        this.selectedRace = ((index >= 0) && (index < this.raceCaches.size())) ? this.raceCaches.get(this.raceSelected)
+                .getRace() : null;
         this.abilitySelected = -1;
+        this.updateElementSelection();
         this.updateCache();
     }
 
@@ -162,9 +165,9 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
 
     @Override
     public void initGui() {
-        this.buttonList.clear();
-//        raceCaches.clear();
-//        elementCache.clear();
+        if (!this.buttonList.isEmpty()) {
+            this.buttonList.clear();
+        }
         super.initGui();
 
         this.raceSelected = -1;
@@ -174,7 +177,6 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         this.elementListWidth = 0;
         String[] altSelectionConfig = TrinketsConfig.getClientStore().RACE_SELECTION_BLACKLIST;
 
-        //		addButton(new GuiButton(buttonId, x, y, widthIn, heightIn, buttonText))
         if (!this.properties.isFirstLogin()) {
             this.addButton(new GuiPropertiesButton(this.BACK, 2, 2, 50, 20, "<--"));
         }
@@ -190,7 +192,9 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
                 }
                 boolean forbid = false;
                 for (final String blkList : altSelectionConfig) {
-                    if ((entry.getName().equalsIgnoreCase(blkList)) || (entry.getRegistryName().toString().equalsIgnoreCase(blkList))) {
+                    if ((entry.getName().equalsIgnoreCase(blkList)) || (entry.getRegistryName()
+                            .toString()
+                            .equalsIgnoreCase(blkList))) {
                         forbid = true;
                         break;
                     }
@@ -205,36 +209,57 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
             }
         } catch (Exception ignored) {
         }
-        int fromTop = 32;
+        this.raceCaches.sort(Comparator.comparing((RaceCache cache) -> cache.getRace() != EntityRaces.human)
+                .thenComparing(cache -> cache.getRace().getDisplayName(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(cache -> cache.getRace().getRegistryName().toString()));
+        int fromTop = 58;
         int fromBottom = 60;
 
         this.raceListWidth = Math.min(this.raceListWidth + 12, 150);
         this.raceSelection = new RaceSelectionList(4, this, this.raceCaches, this.raceListWidth, this.height, fromTop, this.height - fromBottom, 10, 18);
-//        this(ID, parent, cache, listWidth, parent.height, 32, (parent.height - 88) + 4, 10, slotHeight);
-        final ForgeRegistry<Element> elements = Element.Registry;
-        this.elementCache = new ArrayList<>();
-        for (Element ele : elements.getValuesCollection()) {
-            int txtLength = this.getFontRenderer().getStringWidth(ele.getDisplayName().trim());
-            this.elementCache.add(ele);
-            if (this.elementListWidth <= txtLength) {
-                this.elementListWidth = txtLength;
-            }
-        }
-        this.elementListWidth = Math.min(this.elementListWidth + 12, 150);
-        this.elementSelection = new ElementSelectionList(5, this, this.elementCache, this.elementListWidth, this.height, fromTop, this.height - fromBottom, this.width - (160), 18, true);
+        this.updateElementSelection();
         this.updateContentLayout();
-        final int genderButtonWidth = this.previewSize / 3;
         final int genderButtonTop = this.previewTop + this.previewSize + 4;
-        this.addButton(new GuiPropertiesButton(this.GENDER_NORMAL, this.previewLeft, genderButtonTop, genderButtonWidth, 20, I18n.format("gui.xat.race.gender.normal")));
-        this.addButton(new GuiPropertiesButton(this.GENDER_MALE, this.previewLeft + genderButtonWidth, genderButtonTop, genderButtonWidth, 20, I18n.format("gui.xat.race.gender.male")));
-        this.addButton(new GuiPropertiesButton(this.GENDER_FEMALE, this.previewLeft + (genderButtonWidth * 2), genderButtonTop, this.previewSize - (genderButtonWidth * 2), 20, I18n.format("gui.xat.race.gender.female")));
+        this.addButton(new GuiButtonExt(this.GENDER, this.previewLeft, genderButtonTop, this.previewSize, 20, this.getSelectedGenderName()));
         this.addButton(new GuiPropertiesButton(this.FLIP, this.previewLeft, genderButtonTop + 22, this.previewSize, 20, ConstantsTextTranslations.GUI_FLIP_PLAYER.getFormattedText()));
-        this.addButton(new GuiPropertiesButton(this.OVERVIEW, this.contentLeft, 32, 54, 20, I18n.format("gui.xat.race.selection.overview")));
-        this.addButton(new GuiPropertiesButton(this.STATS, this.contentLeft + 56, 32, 42, 20, I18n.format("gui.xat.race.selection.stats")));
-        this.addButton(new GuiPropertiesButton(this.ABILITIES, this.contentLeft + 100, 32, 54, 20, I18n.format(ConstantsConfigLang.CONFIG_ABILITIES)));
+        this.addButton(new GuiPropertiesButton(this.COLOR_OPTION, this.previewLeft, genderButtonTop + 44, this.previewSize, 20, ColorOption.color(this.selectedColorOption)
+                .name()));
+        final int tabLeft = Math.max(10, Math.min(this.raceListWidth + 30, this.width - 230));
+        this.addButton(new GuiPropertiesButton(this.OVERVIEW, tabLeft, 32, 54, 20, ConstantsTextTranslations.TOOLTIP_OVERVIEW.getUnformattedComponentText()));
+        this.addButton(new GuiPropertiesButton(this.STATS, tabLeft + 56, 32, 42, 20, ConstantsTextTranslations.TOOLTIP_STATS.getUnformattedComponentText()));
+        this.addButton(new GuiPropertiesButton(this.ABILITIES, tabLeft + 100, 32, 54, 20, ConstantsTextTranslations.GUI_ABILITIES.getUnformattedComponentText()));
+        this.addButton(new GuiPropertiesButton(this.PROPERTIES, tabLeft + 156, 32, 64, 20, ConstantsTextTranslations.TOOLTIP_PROPERTIES.getUnformattedComponentText()));
         this.updateTabButtons();
         this.updateGenderButtons();
         this.updateCache();
+    }
+
+    private void updateElementSelection() {
+        final Element previous = this.selectedPrimaryElement;
+        final List<Element> ordered = Arrays.asList(Elements.NEUTRAL, Elements.AIR, Elements.DARK, Elements.EARTH, Elements.FIRE, Elements.ICE, Elements.LIGHT, Elements.LIGHTNING, Elements.POISON, Elements.VOID, Elements.WATER, Elements.WOOD);
+        this.elementCache = new ArrayList<>();
+        for (Element element : ordered) {
+            if ((this.selectedRace == null) || ConfigHelper.isElementSelectable(this.selectedRace, element, TrinketsConfig.getClientStore().ELEMENT_SELECTION_BLACKLIST)) {
+                this.elementCache.add(element);
+            }
+        }
+        final List<Element> additional = new ArrayList<>(Element.Registry.getValuesCollection());
+        additional.removeAll(ordered);
+        additional.sort(Comparator.comparing(element -> element.getRegistryName().toString()));
+        for (Element element : additional) {
+            if ((this.selectedRace == null) || ConfigHelper.isElementSelectable(this.selectedRace, element, TrinketsConfig.getClientStore().ELEMENT_SELECTION_BLACKLIST)) {
+                this.elementCache.add(element);
+            }
+        }
+        this.primaryElementSelected = this.elementCache.indexOf(previous);
+        this.selectedPrimaryElement = this.primaryElementSelected < 0 ? null : previous;
+        this.elementListWidth = 0;
+        for (Element element : this.elementCache) {
+            this.elementListWidth = Math.max(this.elementListWidth, this.getFontRenderer()
+                    .getStringWidth(element.getDisplayName().trim()));
+        }
+        this.elementListWidth = Math.min(this.elementListWidth + 12, 150);
+        this.elementSelection = new ElementSelectionList(5, this, this.elementCache, this.elementListWidth, this.height, 58, this.height - 60, this.width - 160, 18, true);
     }
 
     @Override
@@ -248,19 +273,11 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
     }
 
-    /**
-     * Called when the mouse is clicked. Args : mouseX, mouseY, clickedButton
-     */
     @Override
     protected void mouseClicked(int x, int y, int button) throws IOException {
         super.mouseClicked(x, y, button);
     }
 
-    /**
-     * Fired when a key is typed (except F11 which toggles full screen). This is the
-     * equivalent of KeyListener.keyTyped(KeyEvent e). Args : character (character
-     * on the key), keyCode (lwjgl Keyboard key code)
-     */
     @Override
     protected void keyTyped(char c, int keyCode) throws IOException {
         super.keyTyped(c, keyCode);
@@ -268,7 +285,6 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
             this.player.closeScreen();
             this.displayNormalInventory();
         }
-        //		search.textboxKeyTyped(c, keyCode);
     }
 
     public void displayNormalInventory() {
@@ -276,24 +292,17 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         this.mc.displayGuiScreen(gui);
     }
 
-    /**
-     * Called from the main game loop to update the screen.
-     */
     @Override
     public void updateScreen() {
         super.updateScreen();
     }
 
-    /**
-     * Called by the controls from the buttonList when activated. (Mouse pressed for
-     * buttons)
-     */
     @Override
     protected void actionPerformed(GuiButton button) throws IOException {
         this.buttonPressed = button.id;
         super.actionPerformed(button);
-        if ((button.id == this.GENDER_NORMAL) || (button.id == this.GENDER_MALE) || (button.id == this.GENDER_FEMALE)) {
-            this.selectedGender = button.id - this.GENDER_NORMAL;
+        if (button.id == this.GENDER) {
+            this.selectedGender = (this.selectedGender + 1) % 3;
             this.updateGenderButtons();
             this.updateCache();
             return;
@@ -302,7 +311,13 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
             this.previewFlipped = !this.previewFlipped;
             return;
         }
-        if ((button.id == this.OVERVIEW) || (button.id == this.STATS) || (button.id == this.ABILITIES)) {
+        if (button.id == this.COLOR_OPTION) {
+            this.selectedColorOption = (this.selectedColorOption + 1) % ColorOption.getMaxLength();
+            button.displayString = ColorOption.color(this.selectedColorOption).name();
+            this.updateCache();
+            return;
+        }
+        if ((button.id == this.OVERVIEW) || (button.id == this.STATS) || (button.id == this.ABILITIES) || (button.id == this.PROPERTIES)) {
             this.selectedTab = button.id;
             this.updateTabButtons();
             this.updateCache();
@@ -311,7 +326,7 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         }
         if (button.id == this.CONFIRM) {
             if (this.selectedRace != null) {
-                NetworkHandler.sendToServer(new SelectRacePacket(this.selectedRace, this.selectedPrimaryElement, this.selectedGender));
+                NetworkHandler.sendToServer(new SelectRacePacket(this.selectedRace, this.selectedPrimaryElement, this.selectedGender, this.selectedColorOption));
                 this.mc.player.closeScreen();
             }
         }
@@ -333,12 +348,8 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         return super.doesGuiPauseGame();
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        //TODO Rendering Might still be broken?
         this.oldMouseX = mouseX;
         this.oldMouseY = mouseY;
         GlStateManager.translate(0, 0, -500);
@@ -379,8 +390,8 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         this.drawPreview();
         GlStateManager.popMatrix();
 
-        int x = this.width - 60;//(width / 2);
-        int y = this.height - 30;//(height / 2);
+        int x = this.width - 60;
+        int y = this.height - 30;
         if (this.selectedRace != null) {
             int pX = x - 16;
             int pY = y - 20;
@@ -388,7 +399,6 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
             int txtLength = this.fontRenderer.getStringWidth(name);
             int distToAdd = txtLength % 2 == 0 ? 0 : 1;
             DrawingHelper.Draw(pX, pY, -100, 0, 0, 0, 0, (txtLength + distToAdd) + 10, 14, 0, 0, 0, 0, 0, 0.5F);
-//            fontRenderer.drawStringWithShadow(name, pX + 6, pY + 3, selectedRace.getPrimaryColor());
             this.fontRenderer.drawStringWithShadow(name, pX + 6, pY + 3, 0xFFAA00);
         }
         if (this.selectedPrimaryElement != null) {
@@ -398,15 +408,15 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
             int txtLength = this.fontRenderer.getStringWidth(name);
             int distToAdd = txtLength % 2 == 0 ? 0 : 1;
             DrawingHelper.Draw(pX, pY, -100, 0, 0, 0, 0, (txtLength + distToAdd) + 10, 14, 0, 0, 0, 0, 0, 0.5F);
-//            this.fontRenderer.drawStringWithShadow(name, pX + 6, pY + 3, selectedPrimaryElement.getPrimaryColor());
             this.fontRenderer.drawStringWithShadow(name, pX + 6, pY + 3, 0xFFAA00);
-            // font.drawString(font.trimStringToWidth(name, listWidth - 10), left + 3, top + 2, 0xFFFFFF);
+        }
+        for (final GuiButton button : this.buttonList) {
+            if ((button.id == this.GENDER) && button.visible && button.isMouseOver() && (this.fontRenderer.getStringWidth(button.displayString) > button.width - 6)) {
+                this.drawHoveringText(Collections.singletonList(button.displayString), mouseX, mouseY);
+            }
         }
     }
 
-    /**
-     * Handles mouse input.
-     */
     @Override
     public void handleMouseInput() throws IOException {
         final int mouseX = (Mouse.getEventX() * this.width) / this.mc.displayWidth;
@@ -421,6 +431,9 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         }
         if (this.abilitySelection != null) {
             this.abilitySelection.handleMouseInput(mouseX, mouseY);
+        }
+        if (this.raceDescriptions != null) {
+            this.raceDescriptions.handleMouseInput(mouseX, mouseY);
         }
     }
 
@@ -442,6 +455,12 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         this.elementDescriptions = null;
         this.abilitySelection = null;
         this.updateContentLayout();
+        final Element effectiveElement = this.selectedPrimaryElement == null ? Elements.NEUTRAL : this.selectedPrimaryElement;
+        for (GuiButton button : this.buttonList) {
+            if (button.id == this.CONFIRM) {
+                button.enabled = this.selectedRace != null && ConfigHelper.isElementSelectable(this.selectedRace, effectiveElement, TrinketsConfig.getClientStore().ELEMENT_SELECTION_BLACKLIST);
+            }
+        }
         if (this.selectedRace == null) {
             this.previewPlayer = null;
             this.previewRaceHandler = null;
@@ -451,15 +470,21 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
             final List<String> lines = new ArrayList<>();
             final RaceCache cache = new RaceCache(this.selectedRace, this.selectedPrimaryElement == null ? Elements.NEUTRAL : this.selectedPrimaryElement);
             this.updatePreview(cache);
-            final EntityRacePropertiesHandler handler = this.selectedRace.getRaceHandler(this.player, this.properties, cache);
+            final EntityRacePropertiesHandler handler = this.previewRaceHandler;
+            if (handler == null) {
+                return;
+            }
             ResourceLocation logoPath = null;
             Dimension logoDims = new Dimension(0, 0);
             if (this.selectedTab == this.OVERVIEW) {
-                logoPath = ConstantsTextureResourceLocation.getPotionIconForRace(this.selectedRace, cache.getPrimaryElement());
+                logoPath = PotionHelper.getPotionIconForRace(this.selectedRace, cache.getPrimaryElement());
                 logoDims = new Dimension(18 * 2, 18 * 2);
                 handler.getDescription(lines, EnumRenderLocation.ALWAYS.getId(), EnumRenderLocation.GUI.getId());
             } else if (this.selectedTab == this.STATS) {
                 this.addStats(lines, handler);
+            } else if (this.selectedTab == this.PROPERTIES) {
+                handler.registerRaceAbilities();
+                RaceGuiDetails.addProperties(lines, handler);
             } else if (this.selectedTab == this.ABILITIES) {
                 handler.registerRaceAbilities();
                 this.abilityCache = new ArrayList<>();
@@ -477,7 +502,7 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
                 if (this.abilitySelected >= 0) {
                     this.addAbilityDetails(lines, this.abilityCache.get(this.abilitySelected));
                 } else {
-                    lines.add(TextFormatting.GRAY + I18n.format("gui.xat.race.selection.no_abilities"));
+                    lines.add(TextFormatting.GRAY + ConstantsTextTranslations.GUI_NO_ABILITIES.getUnformattedComponentText());
                 }
             }
             final int contentTop = this.selectedTab == this.STATS ? 82 : 58;
@@ -517,7 +542,10 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         if ((this.previewPlayer != null) && (this.previewRaceHandler != null)) {
             final int centerX = this.previewLeft + (this.previewSize / 2);
             final int bottomY = this.previewTop + this.previewSize - 4;
-            final double scale = this.previewSize * 0.45D;
+            final double scale = this.previewSize * 0.45D
+                    * (RaceSizeConfig.adjustSize(this.previewRaceHandler.getRace().getRaceHeight(),
+                    this.previewRaceHandler.getRace().getRaceInformation().getGenderSizeOffset(this.selectedGender))
+                    / (double) this.previewRaceHandler.getRace().getRaceHeight());
             RaceSelectionPreviewContext.begin(this.previewPlayer, this.previewRaceHandler);
             try {
                 DrawingHelper.drawEntityOnScreen(centerX, bottomY, scale, this.previewFlipped, 180, centerX - this.oldMouseX, (this.previewTop + (this.previewSize / 2)) - this.oldMouseY, this.previewPlayer);
@@ -539,12 +567,16 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         previewProperties.setCurrentRaceCache(cache);
         final EntityRacePropertiesHandler previewHandler = this.selectedRace.getRaceHandler(this.previewPlayer, previewProperties, cache);
         previewHandler.setGender(this.selectedGender);
+        if (this.selectedRace == EntityRaces.taurus || this.selectedRace == EntityRaces.dwarf) {
+            previewHandler.setTraitVariant(this.selectedGender == 1 ? 1 : 0);
+        }
+        previewHandler.setColorOption(this.selectedColorOption);
         this.previewRaceHandler = previewHandler;
     }
 
     private void updateTabButtons() {
         for (final GuiButton button : this.buttonList) {
-            if ((button.id == this.OVERVIEW) || (button.id == this.STATS) || (button.id == this.ABILITIES)) {
+            if ((button.id == this.OVERVIEW) || (button.id == this.STATS) || (button.id == this.ABILITIES) || (button.id == this.PROPERTIES)) {
                 button.enabled = button.id != this.selectedTab;
             }
         }
@@ -552,19 +584,14 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
 
     private void updateGenderButtons() {
         for (final GuiButton button : this.buttonList) {
-            if ((button.id == this.GENDER_NORMAL) || (button.id == this.GENDER_MALE) || (button.id == this.GENDER_FEMALE)) {
-                final int gender = button.id - this.GENDER_NORMAL;
+            if (button.id == this.GENDER) {
                 button.visible = (this.selectedTab == this.OVERVIEW) || (this.selectedTab == this.STATS);
-                button.enabled = gender != this.selectedGender;
-                if (this.selectedTab == this.OVERVIEW) {
-                    final int genderButtonWidth = this.previewSize / 3;
-                    button.x = this.previewLeft + (gender * genderButtonWidth);
-                    button.y = this.previewTop + this.previewSize + 4;
-                    button.width = gender == 2 ? this.previewSize - (genderButtonWidth * 2) : genderButtonWidth;
-                } else if (this.selectedTab == this.STATS) {
-                    button.x = this.contentLeft + (gender * 50);
-                    button.y = 58;
-                    button.width = 50;
+                button.enabled = true;
+                button.displayString = this.getSelectedGenderName();
+                if (button.visible) {
+                    button.x = this.selectedTab == this.OVERVIEW ? this.previewLeft : this.contentLeft;
+                    button.y = this.selectedTab == this.OVERVIEW ? this.previewTop + this.previewSize + 4 : 58;
+                    button.width = this.selectedTab == this.OVERVIEW ? this.previewSize : 120;
                 }
             }
         }
@@ -575,42 +602,30 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
                 button.y = this.previewTop + this.previewSize + 26;
                 button.width = this.previewSize;
             }
+            if (button.id == this.COLOR_OPTION) {
+                button.visible = this.selectedTab == this.OVERVIEW;
+                button.x = this.previewLeft;
+                button.y = this.previewTop + this.previewSize + 48;
+                button.width = this.previewSize;
+            }
         }
     }
 
     private void addStats(List<String> lines, EntityRacePropertiesHandler handler) {
-        lines.add(TextFormatting.GOLD + this.selectedRace.getDisplayName() + " " + I18n.format("gui.xat.race.selection.stats"));
-        lines.add(I18n.format("gui.xat.race.gender") + ": " + this.getSelectedGenderName());
+        lines.add(TextFormatting.GOLD + this.selectedRace.getDisplayName() + " " + ConstantsTextTranslations.TOOLTIP_STATS.getUnformattedComponentText());
+        lines.add(ConstantsTextTranslations.TOOLTIP_GENDER.getUnformattedComponentText() + ": " + this.getSelectedGenderName());
         lines.add(null);
-        lines.add(I18n.format(ConstantsConfigLang.CONFIG_MAGIC_AFFINITY) + ": " + this.selectedRace.getMagicAffinity());
-        lines.add(I18n.format(ConstantsConfigLang.CONFIG_HEIGHT) + ": " + this.selectedRace.getRaceInformation().getHeight() + "%");
-        lines.add(I18n.format(ConstantsConfigLang.CONFIG_WIDTH) + ": " + this.selectedRace.getRaceInformation().getWidth() + "%");
-        if (this.selectedRace.canFly()) {
-            lines.add(I18n.format("gui.xat.race.selection.natural_flight") + ": " + I18n.format("gui.xat.race.selection.yes"));
-        }
-        lines.add(null);
-        lines.add(TextFormatting.GOLD + I18n.format(ConstantsConfigLang.CONFIG_ATTRIBUTES));
-        final String[] attributes = handler.getAttributes();
-        if ((attributes == null) || (attributes.length == 0)) {
-            lines.add(TextFormatting.GRAY + "No configured attribute modifiers.");
-            return;
-        }
-        for (final String entry : attributes) {
-            final AttributeEntry attribute = ConfigHelper.getAttributeEntry(entry);
-            if (attribute != null) {
-                lines.add(this.formatAttribute(attribute));
-            }
-        }
+        RaceGuiDetails.addStats(lines, handler);
     }
 
     private String getSelectedGenderName() {
         switch (this.selectedGender) {
             case 1:
-                return I18n.format("gui.xat.race.gender.male");
+                return ConstantsTextTranslations.TOOLTIP_MALE.getUnformattedComponentText();
             case 2:
-                return I18n.format("gui.xat.race.gender.female");
+                return ConstantsTextTranslations.TOOLTIP_FEMALE.getUnformattedComponentText();
             default:
-                return I18n.format("gui.xat.race.gender.normal");
+                return ConstantsTextTranslations.GUI_RACE_NORMAL.getUnformattedComponentText();
         }
     }
 
@@ -625,10 +640,11 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
     private void addAbilityDetails(List<String> lines, IAbilityInterface ability) {
         lines.add(TextFormatting.GOLD + ability.getDisplayName());
         if (!ability.isAbilityEnabled()) {
-            lines.add(I18n.format("xat.tooltip.disabled"));
+            lines.add(ConstantsTextTranslations.TOOLTIP_DISABLED.getUnformattedComponentText());
         }
         if (ability.getRequiredElement() != null) {
-            lines.add(TextFormatting.GRAY + I18n.format("gui.xat.race.selection.requires") + ": " + ability.getRequiredElement().getDisplayName());
+            lines.add(TextFormatting.GRAY + ConstantsTextTranslations.TOOLTIP_REQUIRES.getUnformattedComponentText() + ": " + ability.getRequiredElement()
+                    .getDisplayName());
         }
         lines.add(null);
         ability.getDescription(lines, EnumRenderLocation.ALWAYS.getId(), EnumRenderLocation.GUI.getId());
@@ -642,31 +658,8 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
         this.updateCache();
     }
 
-    private String formatAttribute(AttributeEntry attribute) {
-        final String translationKey = "attribute.name." + attribute.getAttribute();
-        String name = I18n.hasKey(translationKey) ? I18n.format(translationKey) : attribute.getAttribute();
-        if (!I18n.hasKey(translationKey)) {
-            final int namespace = name.lastIndexOf('.');
-            if (namespace >= 0) {
-                name = name.substring(namespace + 1);
-            }
-            name = name.replaceAll("([a-z])([A-Z])", "$1 $2");
-            if (!name.isEmpty()) {
-                name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
-            }
-        }
-        final TextFormatting amountColor = attribute.getAmount() >= 0 ? TextFormatting.GREEN : TextFormatting.RED;
-        return TextFormatting.GRAY + name + TextFormatting.WHITE + ": " + amountColor + this.formatAttributeAmount(attribute.getAmount(), attribute.getOperation()) + TextFormatting.DARK_GRAY + " (OP:" + attribute.getOperation() + ")";
-    }
-
-    private String formatAttributeAmount(double amount, int operation) {
-        final BigDecimal value = BigDecimal.valueOf(amount);
-        final BigDecimal displayValue = operation == 0 ? value : value.movePointRight(2);
-        final String sign = displayValue.signum() >= 0 ? "+" : "";
-        return sign + displayValue.stripTrailingZeros().toPlainString() + (operation == 0 ? "" : "%");
-    }
-
     private class Info extends GuiScrollingList {
+
         @Nullable
         private final ResourceLocation logoPath;
         private final Dimension logoDims;
@@ -768,7 +761,9 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
                 final int offset = (this.left + (this.listWidth / 2)) - (this.logoDims.width / 2);
                 wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
                 wr.pos(offset, top + this.logoDims.height, GuiRaceSelectionScreen.this.zLevel).tex(0, 1).endVertex();
-                wr.pos(offset + this.logoDims.width, top + this.logoDims.height, GuiRaceSelectionScreen.this.zLevel).tex(1, 1).endVertex();
+                wr.pos(offset + this.logoDims.width, top + this.logoDims.height, GuiRaceSelectionScreen.this.zLevel)
+                        .tex(1, 1)
+                        .endVertex();
                 wr.pos(offset + this.logoDims.width, top, GuiRaceSelectionScreen.this.zLevel).tex(1, 0).endVertex();
                 wr.pos(offset, top, GuiRaceSelectionScreen.this.zLevel).tex(0, 0).endVertex();
                 tess.draw();
@@ -779,7 +774,8 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
             for (final ITextComponent line : this.lines) {
                 if (line != null) {
                     GlStateManager.enableBlend();
-                    GuiRaceSelectionScreen.this.getFontRenderer().drawStringWithShadow(line.getFormattedText(), this.left + 4, top, 0xFFFFFF);
+                    GuiRaceSelectionScreen.this.getFontRenderer()
+                            .drawStringWithShadow(line.getFormattedText(), this.left + 4, top, 0xFFFFFF);
                     GlStateManager.disableAlpha();
                     GlStateManager.disableBlend();
                 }
@@ -855,7 +851,6 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
 
         @Override
         protected void drawBackground() {
-            //		parent.drawDefaultBackground();
         }
 
         @Override
@@ -869,7 +864,9 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
 
         @Override
         protected void drawSlot(int idx, int right, int top, int height, Tessellator tess) {
-            if (idx >= this.cache.size()) return;
+            if (idx >= this.cache.size()) {
+                return;
+            }
             final RaceCache race = this.cache.get(idx);
             final String name = race == null ? "ERROR" : TextFormatting.GOLD + race.getRace().getDisplayName();
             final FontRenderer font = this.parent.getFontRenderer();
@@ -914,7 +911,9 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
 
         @Override
         protected void drawSlot(int idx, int right, int top, int height, Tessellator tess) {
-            if (idx >= this.cache.size()) return;
+            if (idx >= this.cache.size()) {
+                return;
+            }
             final IAbilityInterface ability = this.cache.get(idx);
             final FontRenderer font = this.parent.getFontRenderer();
             font.drawString(font.trimStringToWidth(ability.getDisplayName(), this.listWidth - 10), this.left + 3, top + 2, 0xFFAA00);
@@ -966,7 +965,6 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
 
         @Override
         protected void drawBackground() {
-            //		parent.drawDefaultBackground();
         }
 
         @Override
@@ -980,7 +978,9 @@ public class GuiRaceSelectionScreen extends GuiScreen implements ITrinketGuiInte
 
         @Override
         protected void drawSlot(int idx, int right, int top, int height, Tessellator tess) {
-            if (idx >= this.cache.size()) return;
+            if (idx >= this.cache.size()) {
+                return;
+            }
             final Element ele = this.cache.get(idx);
             final String name = ele == null ? "ERROR" : TextFormatting.GOLD + ele.getDisplayName();
             final FontRenderer font = this.parent.getFontRenderer();

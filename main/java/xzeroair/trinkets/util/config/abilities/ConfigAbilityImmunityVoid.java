@@ -5,6 +5,11 @@ import xzeroair.trinkets.util.ConstantsConfigLang;
 
 public class ConfigAbilityImmunityVoid {
 
+    @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_PROTECTION_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_PROTECTION_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_PROTECTION)
+    public ConfigElementalProtection PROTECTION = new ConfigElementalProtection();
+
     public ConfigAbilityImmunityVoid() {
         this(true);
     }

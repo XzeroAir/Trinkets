@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "package": "xzeroair.trinkets.mixin",
+  "refmap": "mixins.xat.refmap.json",
+  "compatibilityLevel": "JAVA_8",
+  "target": "@env(DEFAULT)",
+  "minVersion": "0.7",
+  "mixins": [
+    "EntityLivingBaseFireResistanceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -15,7 +15,7 @@ import java.util.Map;
 
 public class WorldMana extends WorldSavedData {
 
-    private static final String NAME = "ManaData"; //needs to be unique add ModId?
+    private static final String NAME = "ManaData"; // TODO: Namespace the saved-data key without losing existing ManaData saves.
 
     private final Map<ChunkPos, ManaSphere> spheres = new HashMap<>();
     private int ticker = 10;
@@ -25,8 +25,7 @@ public class WorldMana extends WorldSavedData {
     }
 
     public static WorldMana get(World world) {
-        final MapStorage storage = world.getPerWorldStorage(); //per Demension
-        //		world.getMapStorage(); All worlds
+        final MapStorage storage = world.getPerWorldStorage(); // Store mana separately for each dimension.
         WorldMana instance = (WorldMana) storage.getOrLoadData(WorldMana.class, NAME);
 
         if (instance == null) {
@@ -138,9 +137,6 @@ public class WorldMana extends WorldSavedData {
         for (final EntityPlayer player : world.playerEntities) {
             final float manaStrength = this.getManaStrength(world, player.getPosition());
             final float maxInfluence = this.getManaInfluence(world, player.getPosition());
-            //			System.out.println(manaStrength);
-            //			final ManaStats playerMana = Capabilities.getEntityMana(player);
-            //			NetworkHandler.INSTANCE.sendTo(new PacketSendMana(manaStrength,  maxInfluence, playerMana.getMana()), (EntityPlayerMP) player);
         }
     }
 
@@ -154,7 +150,6 @@ public class WorldMana extends WorldSavedData {
             }
             sphere = new ManaSphere(center, radius);
             this.spheres.put(cp, sphere);
-            //			System.out.println(center);
             this.markDirty();
         }
         return sphere;

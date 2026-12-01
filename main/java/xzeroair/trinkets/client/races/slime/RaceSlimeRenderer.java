@@ -34,7 +34,8 @@ public class RaceSlimeRenderer extends RaceDefaultRenderer<RaceSlimeRenderer, Ra
         if (!this.getHandler().showTraits()) {
             return;
         }
-        final float[] color = ColorHelper.getRGBColor(this.getHandler().getPrimaryTraitColor());
+        final float[] color = ColorHelper.getRGBColor(this.getHandler().getColorOption() == 1 ? this.getHandler()
+                .getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor());
         GlStateManager.pushMatrix();
         GlStateManager.disableCull();
         GlStateManager.enableBlend();
@@ -54,7 +55,8 @@ public class RaceSlimeRenderer extends RaceDefaultRenderer<RaceSlimeRenderer, Ra
     @Override
     public void doRenderHand(EnumHand hand, ItemStack itemStack, float swingProgress, float interpolatedPitch, float equipProgress, float partialTicks) {
         final EntityLivingBase entity = Minecraft.getMinecraft().player;
-        if ((hand != EnumHand.MAIN_HAND) || !itemStack.isEmpty() || entity.isInvisible() || !this.getHandler().showTraits()) {
+        if ((hand != EnumHand.MAIN_HAND) || !itemStack.isEmpty() || entity.isInvisible() || !this.getHandler()
+                .showTraits()) {
             return;
         }
 
@@ -75,7 +77,8 @@ public class RaceSlimeRenderer extends RaceDefaultRenderer<RaceSlimeRenderer, Ra
         final float swingZ = -0.4F * MathHelper.sin(swingProgress * (float) Math.PI);
         final float swingSquare = MathHelper.sin(swingProgress * swingProgress * (float) Math.PI);
         final float swingAngle = MathHelper.sin(swingRoot * (float) Math.PI);
-        final float[] color = ColorHelper.getRGBColor(this.getHandler().getPrimaryTraitColor());
+        final float[] color = ColorHelper.getRGBColor(this.getHandler().getColorOption() == 1 ? this.getHandler()
+                .getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor());
         final ModelPlayer model = renderer.getMainModel();
         final ModelRenderer arm = handSide == EnumHandSide.RIGHT ? model.bipedRightArm : model.bipedLeftArm;
         final ModelRenderer armWear = handSide == EnumHandSide.RIGHT ? model.bipedRightArmwear : model.bipedLeftArmwear;

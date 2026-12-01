@@ -2,7 +2,6 @@ package xzeroair.trinkets.enums;
 
 public enum CustomTeddyBearTypes {
 
-    //@formatter:off
     NORMAL(0, ""),
     REMBO(1, "rembos"),
     SCARY(2, "scary"),
@@ -18,7 +17,6 @@ public enum CustomTeddyBearTypes {
     BOOM(12, "boom"),
     RIXXI(13, "rixxi"),
     SNOWIE(14, "snowie");
-    //@formatter:on
 
     private final int id;
     private final String name;

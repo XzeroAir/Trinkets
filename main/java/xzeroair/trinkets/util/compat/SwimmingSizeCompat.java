@@ -7,8 +7,8 @@ import xzeroair.trinkets.util.compat.ido.IdoCompat;
 import xzeroair.trinkets.util.compat.tropicraft.TropicraftCompat;
 
 /**
- * Lets enabled external swimming compatibility own temporary player dimensions
- * and swimming mechanics without directly linking their APIs.
+ * Checks external swimming support and the entity's swimming state.
+ * Race movement defers to enabled integrations.
  */
 public final class SwimmingSizeCompat {
 
@@ -16,15 +16,10 @@ public final class SwimmingSizeCompat {
     }
 
     public static boolean hasExternalSwimmingMod() {
-        return BetterDivingCompat.isModEnabled()
-                || IdoCompat.isModEnabled()
-                || TropicraftCompat.isModEnabled()
-                || AquaAcrobaticsCompat.isModEnabled();
+        return BetterDivingCompat.isModEnabled() || IdoCompat.isModEnabled() || TropicraftCompat.isModEnabled() || AquaAcrobaticsCompat.isModEnabled();
     }
 
     public static boolean isSwimming(EntityLivingBase entity) {
-        return IdoCompat.isSwimming(entity)
-                || TropicraftCompat.isSwimming(entity)
-                || AquaAcrobaticsCompat.isSwimming(entity);
+        return IdoCompat.isSwimming(entity) || TropicraftCompat.isSwimming(entity) || AquaAcrobaticsCompat.isSwimming(entity);
     }
 }

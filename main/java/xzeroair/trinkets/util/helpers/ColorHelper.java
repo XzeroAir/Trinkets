@@ -22,14 +22,6 @@ public class ColorHelper {
         return (((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff));
     }
 
-    /**
-     * Experimental
-     */
-    @Deprecated
-    public static int getDecimalFromRGBA(int r, int g, int b, int a) {
-        return (((a & 0xff) << 24) | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff));
-    }
-
     public static int getDecimalFromRGB(float r, float g, float b) {
         final int rR = Math.round(r * 255);
         final int rG = Math.round(g * 255);
@@ -37,9 +29,11 @@ public class ColorHelper {
         return getDecimalFromRGB(rR, rG, rB);
     }
 
-    /**
-     * Experimental
-     */
+    @Deprecated
+    public static int getDecimalFromRGBA(int r, int g, int b, int a) {
+        return (((a & 0xff) << 24) | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff));
+    }
+
     @Deprecated
     public static int getDecimalFromRGBA(float r, float g, float b, float a) {
         final int rR = Math.round(r * 255);
@@ -57,26 +51,16 @@ public class ColorHelper {
         final float r = ((decimal & 0xFF0000) >> 16) / 255f;
         final float g = ((decimal & 0x00FF00) >> 8) / 255f;
         final float b = (decimal & 0x0000FF) / 255f;
-        return new float[]{r, g, b};
+        return new float[]{
+                r,
+                g,
+                b
+        };
     }
 
     public static String convertDecimalColorToHexadecimal(int color) {
         String hex = Integer.toHexString(color & 0xFFFFFF);
         return "#" + ("000000" + hex).substring(hex.length());
-//        String hex = Integer.toHexString(color & 0xffffff);
-//        if (hex.length() < 6) {
-//            if (hex.length() == 5) {
-//                hex = "0" + hex;
-//            }
-//            if (hex.length() == 4) {
-//                hex = "00" + hex;
-//            }
-//            if (hex.length() == 3) {
-//                hex = "000" + hex;
-//            }
-//        }
-//        hex = "#" + hex;
-//        return hex;
     }
 
     public static int convertHexToDecimal(String color) {

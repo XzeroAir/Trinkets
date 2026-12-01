@@ -1,0 +1,49 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "wing": "xat:races/fairy/fairy_wings_fake",
+    "particle": "xat:races/fairy/fairy_wings_fake"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        -14,
+        0
+      ],
+      "to": [
+        0,
+        2,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "east": {
+          "uv": [
+            8,
+            4,
+            4,
+            12
+          ],
+          "texture": "#wing"
+        }
+      }
+    },
+    {
+      "from": [0, -14, 0],
+      "to": [0, 2, 8],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            4,
+            0,
+            12
+          ],
+          "texture": "#wing"
+        }
+      }
+    }
+  ]
+}

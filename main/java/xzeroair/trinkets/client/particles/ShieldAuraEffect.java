@@ -59,7 +59,7 @@ public class ShieldAuraEffect extends Particle {
 
         float alpha = 0.5f + 0.3f * (float) Math.sin(time * 0.2f);
         double x = 0;
-        double y = 0;//entity.height * 0.5;
+        double y = 0;
         double z = 0;
         float tPos = entity.width * 0.5F;
         float yPos = entity.height * 0.5F;
@@ -67,13 +67,8 @@ public class ShieldAuraEffect extends Particle {
         final float f6 = (float) ((this.prevPosY + ((this.posY - this.prevPosY) * partialTicks)) - interpPosY);
         final float f7 = (float) ((this.prevPosZ + ((this.posZ - this.prevPosZ) * partialTicks)) - interpPosZ);
         GlStateManager.pushMatrix();
-//        GlStateManager.translate(0, yPos, -0.0);
-//        GlStateManager.rotate(90F, 0, 0, 1);
         GlStateManager.translate(f5, f6, f7);
         TrinketRingEffects.renderRing(tessellator, buffer, segments, rotX, 0, 0, radius, 0.2F, 0.5F, 1.0F, alpha);
-//        renderRing(tessellator, buffer, segments, 0, rotY, 0, radius, 0.2F, 0.5F, 1.0F, alpha);
-//        renderRing(tessellator, buffer, segments, 0, 0, rotZ, radius, 0.2F, 0.5F, 1.0F, alpha);
-//        GlStateManager.rotate(-90F, 0, 0, 1);
         GlStateManager.popMatrix();
     }
 

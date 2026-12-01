@@ -10,7 +10,7 @@ import xzeroair.trinkets.races.titan.RaceTitan;
 
 public class RaceTitanRenderer extends RaceDefaultRenderer<RaceTitanRenderer, RaceTitan> {
 
-    private static final float WALK_ANIMATION_SPEED = 0.55F;
+    protected static float WALK_ANIMATION_SPEED = 0.55F;
 
     private float originalLimbSwing;
     private boolean modifiedLimbSwing;

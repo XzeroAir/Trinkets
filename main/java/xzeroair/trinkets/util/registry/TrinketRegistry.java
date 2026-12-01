@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public class TrinketRegistry<K, V> extends TrinketRegistrySimple<K, V> {
+
     /** The backing store that maps Integers to objects. */
     protected final IntIdentityHashBiMap<V> underlyingIntegerMap = new IntIdentityHashBiMap<>(256);
     /** A BiMap of objects (key) to their names (value). */

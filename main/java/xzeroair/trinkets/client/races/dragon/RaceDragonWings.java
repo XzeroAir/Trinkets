@@ -11,10 +11,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.client.model.DragonWingModel;
 import xzeroair.trinkets.client.races.IRenderModelInterface;
 import xzeroair.trinkets.util.Reference;
-import xzeroair.trinkets.util.helpers.ColorHelper;
-import xzeroair.trinkets.util.helpers.DrawingHelper;
 
 import javax.annotation.Nonnull;
 
@@ -30,10 +29,18 @@ public class RaceDragonWings implements IRenderModelInterface {
     @Override
     @SideOnly(Side.CLIENT)
     public void render(EntityLivingBase entity, RenderLivingBase renderer, boolean isFake, boolean isSlim, float partialTicks, float scale) {
-        int variant = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler().getTraitVariant());
-        int colorPrimary = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler().getColorOption() == 1 ? prop.getRaceHandler().getSecondaryTraitColor() : prop.getRaceHandler().getPrimaryTraitColor());
-        int colorSecondary = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler().getColorOption() > 0 ? prop.getRaceHandler().getPrimaryTraitColor() : prop.getRaceHandler().getSecondaryTraitColor());
-        int auxColor = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler().getTraitAuxColor());
+        int variant = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler()
+                .getTraitVariant());
+        int colorPrimary = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler()
+                                                                                              .getColorOption() == 1 ? prop.getRaceHandler()
+                                                                                              .getSecondaryTraitColor() : prop.getRaceHandler()
+                                                                                              .getPrimaryTraitColor());
+        int colorSecondary = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler()
+                                                                                                .getColorOption() > 0 ? prop.getRaceHandler()
+                                                                                                .getPrimaryTraitColor() : prop.getRaceHandler()
+                                                                                                .getSecondaryTraitColor());
+        int auxColor = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler()
+                .getTraitAuxColor());
         this.render(entity, renderer, isFake, isSlim, partialTicks, scale, variant, colorPrimary, colorSecondary, auxColor);
     }
 
@@ -64,33 +71,11 @@ public class RaceDragonWings implements IRenderModelInterface {
         final double rootY = isSlim ? -19.0D : -20.0D;
         final double rootZ = 0.0D;
 
-        final int rootWidth = 8;
-        final int rootHeight = 32;
-        final int rootUWidth = 16;
-        final int rootVHeight = 64;
-        final int rootTexWidth = 64;
-        final int rootTexHeight = 64;
-
         final int midWidth = 16;
-        final int midHeight = 32;
-        final int midUWidth = 32;
-        final int midVHeight = 64;
-        final int midTexWidth = 64;
-        final int midTexHeight = 64;
-
         final int tipWidth = 8;
-        final int tipHeight = 32;
-        final int tipUWidth = 16;
-        final int tipVHeight = 64;
-        final int tipTexWidth = 64;
-        final int tipTexHeight = 64;
 
         final double midX = rootX - midWidth;
         final double tipX = midX - tipWidth;
-
-        final float[] primaryRgb = ColorHelper.getRGBColor(colorPrimary);
-        final float[] secondaryRgb = ColorHelper.getRGBColor(colorSecondary);
-        final float alpha = 1.0F;
 
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
@@ -139,36 +124,21 @@ public class RaceDragonWings implements IRenderModelInterface {
         GlStateManager.rotate(-rootPitch, 1.0F, 0.0F, 0.0F);
         GlStateManager.rotate(-rootRoll, 0.0F, 0.0F, 1.0F);
 
-        if (colorPrimary == colorSecondary) {
-            DrawingHelper.Draw(TEXTURE, rootX, rootY, rootZ, 48, 0, rootUWidth, rootVHeight, rootWidth, rootHeight, rootTexWidth, rootTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-        } else {
-            DrawingHelper.Draw(TEXTURE_ARMS, rootX, rootY, rootZ, 48, 0, rootUWidth, rootVHeight, rootWidth, rootHeight, rootTexWidth, rootTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-            DrawingHelper.Draw(TEXTURE_LEATHER, rootX, rootY, rootZ, 48, 0, rootUWidth, rootVHeight, rootWidth, rootHeight, rootTexWidth, rootTexHeight, secondaryRgb[0], secondaryRgb[1], secondaryRgb[2], alpha);
-        }
+        (colorPrimary == colorSecondary ? DragonWingModel.ROOT_COMBINED : DragonWingModel.ROOT).renderSection(entity, rootX, rootY, rootZ, partialTicks, colorPrimary, colorSecondary);
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(rootX, rootY, rootZ);
         GlStateManager.rotate(-midYaw, 0.0F, 1.0F, 0.0F);
         GlStateManager.translate(-rootX, -rootY, -rootZ);
 
-        if (colorPrimary == colorSecondary) {
-            DrawingHelper.Draw(TEXTURE, midX, rootY, rootZ, 16, 0, midUWidth, midVHeight, midWidth, midHeight, midTexWidth, midTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-        } else {
-            DrawingHelper.Draw(TEXTURE_ARMS, midX, rootY, rootZ, 16, 0, midUWidth, midVHeight, midWidth, midHeight, midTexWidth, midTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-            DrawingHelper.Draw(TEXTURE_LEATHER, midX, rootY, rootZ, 16, 0, midUWidth, midVHeight, midWidth, midHeight, midTexWidth, midTexHeight, secondaryRgb[0], secondaryRgb[1], secondaryRgb[2], alpha);
-        }
+        (colorPrimary == colorSecondary ? DragonWingModel.MIDDLE_COMBINED : DragonWingModel.MIDDLE).renderSection(entity, midX, rootY, rootZ, partialTicks, colorPrimary, colorSecondary);
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(midX, rootY, rootZ);
         GlStateManager.rotate(-tipYaw, 0.0F, 1.0F, 0.0F);
         GlStateManager.translate(-midX, -rootY, -rootZ);
 
-        if (colorPrimary == colorSecondary) {
-            DrawingHelper.Draw(TEXTURE, tipX, rootY, rootZ, 0, 0, tipUWidth, tipVHeight, tipWidth, tipHeight, tipTexWidth, tipTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-        } else {
-            DrawingHelper.Draw(TEXTURE_ARMS, tipX, rootY, rootZ, 0, 0, tipUWidth, tipVHeight, tipWidth, tipHeight, tipTexWidth, tipTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-            DrawingHelper.Draw(TEXTURE_LEATHER, tipX, rootY, rootZ, 0, 0, tipUWidth, tipVHeight, tipWidth, tipHeight, tipTexWidth, tipTexHeight, secondaryRgb[0], secondaryRgb[1], secondaryRgb[2], alpha);
-        }
+        (colorPrimary == colorSecondary ? DragonWingModel.TIP_COMBINED : DragonWingModel.TIP).renderSection(entity, tipX, rootY, rootZ, partialTicks, colorPrimary, colorSecondary);
 
         GlStateManager.popMatrix();
         GlStateManager.popMatrix();
@@ -182,36 +152,21 @@ public class RaceDragonWings implements IRenderModelInterface {
         GlStateManager.rotate(rootPitch, 1.0F, 0.0F, 0.0F);
         GlStateManager.rotate(-rootRoll, 0.0F, 0.0F, 1.0F);
 
-        if (colorPrimary == colorSecondary) {
-            DrawingHelper.Draw(TEXTURE, rootX, rootY, rootZ, 48, 0, rootUWidth, rootVHeight, rootWidth, rootHeight, rootTexWidth, rootTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-        } else {
-            DrawingHelper.Draw(TEXTURE_ARMS, rootX, rootY, rootZ, 48, 0, rootUWidth, rootVHeight, rootWidth, rootHeight, rootTexWidth, rootTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-            DrawingHelper.Draw(TEXTURE_LEATHER, rootX, rootY, rootZ, 48, 0, rootUWidth, rootVHeight, rootWidth, rootHeight, rootTexWidth, rootTexHeight, secondaryRgb[0], secondaryRgb[1], secondaryRgb[2], alpha);
-        }
+        (colorPrimary == colorSecondary ? DragonWingModel.ROOT_COMBINED : DragonWingModel.ROOT).renderSection(entity, rootX, rootY, rootZ, partialTicks, colorPrimary, colorSecondary);
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(rootX, rootY, rootZ);
         GlStateManager.rotate(midYaw, 0.0F, 1.0F, 0.0F);
         GlStateManager.translate(-rootX, -rootY, -rootZ);
 
-        if (colorPrimary == colorSecondary) {
-            DrawingHelper.Draw(TEXTURE, midX, rootY, rootZ, 16, 0, midUWidth, midVHeight, midWidth, midHeight, midTexWidth, midTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-        } else {
-            DrawingHelper.Draw(TEXTURE_ARMS, midX, rootY, rootZ, 16, 0, midUWidth, midVHeight, midWidth, midHeight, midTexWidth, midTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-            DrawingHelper.Draw(TEXTURE_LEATHER, midX, rootY, rootZ, 16, 0, midUWidth, midVHeight, midWidth, midHeight, midTexWidth, midTexHeight, secondaryRgb[0], secondaryRgb[1], secondaryRgb[2], alpha);
-        }
+        (colorPrimary == colorSecondary ? DragonWingModel.MIDDLE_COMBINED : DragonWingModel.MIDDLE).renderSection(entity, midX, rootY, rootZ, partialTicks, colorPrimary, colorSecondary);
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(midX, rootY, rootZ);
         GlStateManager.rotate(tipYaw, 0.0F, 1.0F, 0.0F);
         GlStateManager.translate(-midX, -rootY, -rootZ);
 
-        if (colorPrimary == colorSecondary) {
-            DrawingHelper.Draw(TEXTURE, tipX, rootY, rootZ, 0, 0, tipUWidth, tipVHeight, tipWidth, tipHeight, tipTexWidth, tipTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-        } else {
-            DrawingHelper.Draw(TEXTURE_ARMS, tipX, rootY, rootZ, 0, 0, tipUWidth, tipVHeight, tipWidth, tipHeight, tipTexWidth, tipTexHeight, primaryRgb[0], primaryRgb[1], primaryRgb[2], alpha);
-            DrawingHelper.Draw(TEXTURE_LEATHER, tipX, rootY, rootZ, 0, 0, tipUWidth, tipVHeight, tipWidth, tipHeight, tipTexWidth, tipTexHeight, secondaryRgb[0], secondaryRgb[1], secondaryRgb[2], alpha);
-        }
+        (colorPrimary == colorSecondary ? DragonWingModel.TIP_COMBINED : DragonWingModel.TIP).renderSection(entity, tipX, rootY, rootZ, partialTicks, colorPrimary, colorSecondary);
 
         GlStateManager.popMatrix();
         GlStateManager.popMatrix();

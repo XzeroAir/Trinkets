@@ -1,17 +1,28 @@
 package xzeroair.trinkets.entity;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttribute;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntityGhast;
 import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.MobEffects;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSourceIndirect;
@@ -24,8 +35,11 @@ import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.World;
 import xzeroair.trinkets.attributes.JumpAttribute;
 import xzeroair.trinkets.attributes.UpdatingAttribute;
+import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.capabilities.race.KeybindHandler.keyEnum;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 import xzeroair.trinkets.util.helpers.RayTraceHelper;
 
@@ -40,11 +54,14 @@ public class EntityAlphaWolf extends EntityWolf {
 
     private static final String STORED_WOLF_TAG = "xat.wolf.stored";
     private static final String STORED_WOLF_ARMOR_TAG = "ArmorItem";
-    private static final int RETALIATION_COOLDOWN_TICKS = 40;
-    private static final double RETALIATION_RANGE_SQUARED = 25.0D;
-    private static final float RETALIATION_DAMAGE = 9.0F;
+    private static final DataParameter<ItemStack> ARMOR_APPEARANCE = EntityDataManager.createKey(EntityAlphaWolf.class, DataSerializers.ITEM_STACK);
+    private static final DataParameter<ItemStack> CHEST_APPEARANCE = EntityDataManager.createKey(EntityAlphaWolf.class, DataSerializers.ITEM_STACK);
+    protected static int RETALIATION_COOLDOWN_TICKS = 40;
+    protected static double RETALIATION_RANGE_SQUARED = 25.0D;
+    protected static float RETALIATION_DAMAGE = 9.0F;
 
     private NBTTagCompound storedWolf;
+    protected Multimap<String, AttributeModifier> wolfArmorModifiers = HashMultimap.create();
     private int retaliationCooldown;
 
     public EntityAlphaWolf(World world) {
@@ -55,9 +72,28 @@ public class EntityAlphaWolf extends EntityWolf {
     }
 
     @Override
+    protected void entityInit() {
+        super.entityInit();
+        this.dataManager.register(ARMOR_APPEARANCE, ItemStack.EMPTY);
+        this.dataManager.register(CHEST_APPEARANCE, ItemStack.EMPTY);
+    }
+
+    public ItemStack getArmorAppearance() {
+        return this.dataManager.get(ARMOR_APPEARANCE);
+    }
+
+    public ItemStack getChestAppearance() {
+        return this.dataManager.get(CHEST_APPEARANCE);
+    }
+
+    @Override
     protected void initEntityAI() {
-        this.tasks.taskEntries.clear();
-        this.targetTasks.taskEntries.clear();
+        if (!this.tasks.taskEntries.isEmpty()) {
+            this.tasks.taskEntries.clear();
+        }
+        if (!this.targetTasks.taskEntries.isEmpty()) {
+            this.targetTasks.taskEntries.clear();
+        }
     }
 
     @Override
@@ -87,7 +123,7 @@ public class EntityAlphaWolf extends EntityWolf {
         if (!canRide) {
             this.setDead();
         }
-        if (!this.isEntityAlive() || this.world.isRemote) {
+        if (!this.isEntityAlive() || !EntityHelper.isServerWorld(this)) {
             return;
         }
         if (this.retaliationCooldown > 0) {
@@ -122,7 +158,9 @@ public class EntityAlphaWolf extends EntityWolf {
 
     @Override
     public void setDead() {
-        if (!this.world.isRemote) {
+        final boolean restoreWolf = !this.isDead && EntityHelper.isServerWorld(this);
+        super.setDead();
+        if (restoreWolf) {
             try {
                 if (this.hasStoredWolf()) {
                     final Entity oldWolf = EntityList.createEntityFromNBT(this.storedWolf, this.world);
@@ -137,7 +175,6 @@ public class EntityAlphaWolf extends EntityWolf {
                 e.printStackTrace();
             }
         }
-        super.setDead();
     }
 
     @Override
@@ -167,13 +204,11 @@ public class EntityAlphaWolf extends EntityWolf {
 
     @Override
     protected void removePassenger(@Nonnull Entity passenger) {
-        //		System.out.println("Trigger?"); // Runs on the server when logging out due to the forced unmounting
         super.removePassenger(passenger);
     }
 
     @Override
     public void removePassengers() {
-        //		System.out.println("Trigger????");
         super.removePassengers();
     }
 
@@ -232,21 +267,14 @@ public class EntityAlphaWolf extends EntityWolf {
 
             this.setSprinting(entitylivingbase.isSprinting());
 
-            //			if (onGround && !this.isJumping()) {
-            //				strafe = 0.0F;
-            //				forward = 0.0F;
-            //			}
-
-            if (this.isJumping() && this.onGround) {
-                //				this.setJumping(true);
-                this.jump();
-            }
-
             this.jumpMovementFactor = this.getAIMoveSpeed() * 0.1F;
 
             if (this.canPassengerSteer()) {
+                if (this.isJumping() && this.onGround) {
+                    this.jump();
+                }
                 this.setAIMoveSpeed((float) this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED)
-                                                .getAttributeValue());
+                        .getAttributeValue());
                 super.travel(strafe, vertical, forward);
             } else if (entitylivingbase instanceof EntityPlayer) {
                 this.motionX = 0.0D;
@@ -276,7 +304,7 @@ public class EntityAlphaWolf extends EntityWolf {
 
     public void MountedAttack(EntityPlayer player, double maxDist) {
         final List<Entity> targets = new ArrayList<>();
-        final RayTraceHelper.Beam beam = new RayTraceHelper.Beam(this.world, this, this.getPositionEyes(1F), player.getLookVec(), maxDist, true);
+        final RayTraceHelper.Beam beam = new RayTraceHelper.Beam(this.world, this, this.getPositionEyes(1F), player.getLookVec(), maxDist);
         RayTraceHelper.rayTraceEntity(beam, target -> {
             if ((target instanceof EntityLivingBase) && (target != player) && this.shouldAttackEntity((EntityLivingBase) target, player)) {
                 targets.add(target);
@@ -285,12 +313,12 @@ public class EntityAlphaWolf extends EntityWolf {
         });
 
         targets.sort(Comparator.comparingDouble(target -> target.getPositionVector()
-                                                                .subtract(beam.getStart())
-                                                                .dotProduct(beam.getLookVec())));
+                .subtract(beam.getStart())
+                .dotProduct(beam.getLookVec())));
 
         boolean hitTarget = false;
         final float baseDamage = (float) this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE)
-                                             .getAttributeValue();
+                .getAttributeValue();
         for (int index = 0; index < targets.size(); index++) {
             final float damageMultiplier = index == 0 ? 1.0F : index == 1 ? 0.5F : 0.2F;
             hitTarget = this.attackEntityAsMob(targets.get(index), player, baseDamage * damageMultiplier) || hitTarget;
@@ -298,7 +326,7 @@ public class EntityAlphaWolf extends EntityWolf {
 
         final Vec3d lookVec = player.getLookVec();
         final Vec3d targetLoc = this.getPositionEyes(1F)
-                                    .add(lookVec.x * maxDist, lookVec.y * maxDist, lookVec.z * maxDist);
+                .add(lookVec.x * maxDist, lookVec.y * maxDist, lookVec.z * maxDist);
         final double d0 = targetLoc.x - this.posX;
         final double d1 = targetLoc.z - this.posZ;
         final float f = MathHelper.sqrt((d0 * d0) + (d1 * d1));
@@ -309,8 +337,8 @@ public class EntityAlphaWolf extends EntityWolf {
         if (f >= 1.0E-4D) {
             final double f1 = ((d0 / f) * multiplier * m1) + (this.motionX * m2);
             final double f2 = ((d1 / f) * multiplier * m1) + (this.motionZ * m2);
-            this.motionX += f1;//((d0 / f) * 0.5D * 0.800000011920929D) + (motionX * 0.20000000298023224D);
-            this.motionZ += f2;//((d1 / f) * 0.5D * 0.800000011920929D) + (motionZ * 0.20000000298023224D);
+            this.motionX += f1;
+            this.motionZ += f2;
         }
         if (hitTarget) {
             this.motionY = 0.42D;
@@ -319,18 +347,13 @@ public class EntityAlphaWolf extends EntityWolf {
 
     }
 
-    /*
-     * COMBAT LOGIC
-     */
+    // Combat
 
-    /**
-     * Called when this entity is attacked.
-     */
     @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
         final Entity attacker = source.getTrueSource();
         final boolean damaged = (!this.isBeingRidden() || (attacker == null) || !this.isRidingOrBeingRiddenBy(attacker)) && super.attackEntityFrom(source, amount);
-        if (damaged && !this.world.isRemote) {
+        if (damaged && EntityHelper.isServerWorld(this)) {
             this.retaliate(attacker);
         }
         return damaged;
@@ -385,17 +408,15 @@ public class EntityAlphaWolf extends EntityWolf {
         return hit;
     }
 
-    /*
-     * LOGIC GETTERS AND SETTERS
-     */
+    // State access
 
     public boolean isJumping() {
-        return this.isJumping;
+        final Entity rider = this.getControllingPassenger();
+        return this.isJumping || (rider instanceof EntityLivingBase && Capabilities.getEntityProperties(rider, false,
+                (prop, rtn) -> prop.getKeybindHandler().isMovementInputDown(keyEnum.JUMP)));
     }
 
-    /*
-     * DEFAULTS
-     */
+    // Defaults
     @Override
     protected float getJumpUpwardsMotion() {
         return (float) this.getEntityAttribute(JumpAttribute.Jump).getAttributeValue();
@@ -433,7 +454,7 @@ public class EntityAlphaWolf extends EntityWolf {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return null;//super.getAmbientSound();
+        return null;
     }
 
     @Override
@@ -451,18 +472,76 @@ public class EntityAlphaWolf extends EntityWolf {
         return false;
     }
 
-    /*
-     * STORAGE
-     */
+    // NBT storage
 
     public void storeOldWolf(@Nonnull EntityWolf wolf) {
         final NBTTagCompound tag = new NBTTagCompound();
         wolf.writeToNBT(tag);
-        this.storedWolf = tag;
+        this.storeOldWolf(tag);
     }
 
     public void storeOldWolf(NBTTagCompound tag) {
         this.storedWolf = tag;
+        this.updateStoredWolfArmor();
+        this.updateStoredWolfChest();
+    }
+
+    protected void updateStoredWolfChest() {
+        if (!EntityHelper.isServerWorld(this)) {
+            return;
+        }
+        this.dataManager.set(CHEST_APPEARANCE, ItemStack.EMPTY);
+        if (this.storedWolf == null || !this.storedWolf.getBoolean("HasChest")) {
+            return;
+        }
+        try {
+            final Item chest = NBTHelper.hasTagCompound(this.storedWolf, "ChestType") ? Item.getByNameOrId(this.storedWolf.getCompoundTag("ChestType")
+                    .getString("id")) : null;
+            // The native layer needs only the item type, never the chest's NBT or contents.
+            this.dataManager.set(CHEST_APPEARANCE, new ItemStack(chest == null ? Item.getItemFromBlock(Blocks.CHEST) : chest));
+        } catch (Exception | LinkageError e) {
+            e.printStackTrace();
+        }
+    }
+
+    protected void updateStoredWolfArmor() {
+        if (!EntityHelper.isServerWorld(this)) {
+            return;
+        }
+        this.getAttributeMap().removeAttributeModifiers(this.wolfArmorModifiers);
+        if (!this.wolfArmorModifiers.isEmpty()) {
+            this.wolfArmorModifiers.clear();
+        }
+        this.dataManager.set(ARMOR_APPEARANCE, ItemStack.EMPTY);
+        final NBTTagCompound tag = this.getStoredWolfArmorTag();
+        if (tag == null) {
+            return;
+        }
+        try {
+            final ItemStack armor = new ItemStack(tag);
+            if (armor.isEmpty()) {
+                return;
+            }
+            final Multimap<String, AttributeModifier> modifiers = armor.getAttributeModifiers(EntityEquipmentSlot.CHEST);
+            for (IAttribute attribute : new IAttribute[]{
+                    SharedMonsterAttributes.ARMOR,
+                    SharedMonsterAttributes.ARMOR_TOUGHNESS
+            }) {
+                for (AttributeModifier modifier : modifiers.get(attribute.getName())) {
+                    // Mirror protection only. The original wolf still owns the actual item.
+                    this.wolfArmorModifiers.put(attribute.getName(), new AttributeModifier(modifier.getID(), modifier.getName(), modifier.getAmount(), modifier.getOperation()).setSaved(false));
+                }
+            }
+            this.getAttributeMap().applyAttributeModifiers(this.wolfArmorModifiers);
+            // Display data only: never put the original item in Alpha Wolf equipment.
+            this.dataManager.set(ARMOR_APPEARANCE, armor.copy());
+        } catch (Exception | LinkageError e) {
+            this.getAttributeMap().removeAttributeModifiers(this.wolfArmorModifiers);
+            if (!this.wolfArmorModifiers.isEmpty()) {
+                this.wolfArmorModifiers.clear();
+            }
+            e.printStackTrace();
+        }
     }
 
     public boolean hasStoredWolf() {
@@ -501,5 +580,7 @@ public class EntityAlphaWolf extends EntityWolf {
     public void readEntityFromNBT(@Nonnull NBTTagCompound compound) {
         super.readEntityFromNBT(compound);
         this.storedWolf = compound.hasKey(STORED_WOLF_TAG, 10) ? compound.getCompoundTag(STORED_WOLF_TAG) : null;
+        this.updateStoredWolfArmor();
+        this.updateStoredWolfChest();
     }
 }

@@ -50,36 +50,14 @@ public class PositionSlider {
         this.height = height;
         this.posX = new GuiPropertiesSlider(id++, x, y + (height) + 1, width + 22, height, "X: " + posX, (float) posX, 1F, 0F, (sliderR) -> {
             this.positionX = sliderR.getSliderValue();
-//            sliderR.displayString = "R" + ": " + (int) ((sliderR.getSliderValue() * sliderR.getSliderMaxValue()) );
-//            if (colorChanged != null) {
-//                colorChanged.accept(this.color);
-//            }
         });
         this.posY = new GuiPropertiesSlider(id++, x, y + (height * 2) + 1, width + 22, height, "G: " + Math.round(posY * 255), (float) posY, 1F, 0F, (sliderG) -> {
             this.positionY = sliderG.getSliderValue();
-//            sliderG.displayString = "G" + ": " + (int) ((sliderG.getSliderValue() * sliderG.getSliderMaxValue()) * 255);
-//            if (colorChanged != null) {
-//                colorChanged.accept(this.color);
-//            }
         });
         this.posZ = new GuiPropertiesSlider(id++, x, y + (height * 3) + 1, width + 22, height, "B: " + Math.round(posZ * 255), (float) posZ, 1F, 0F, (sliderB) -> {
             this.positionZ = sliderB.getSliderValue();
-//            sliderB.displayString = "B" + ": " + (int) ((sliderB.getSliderValue() * sliderB.getSliderMaxValue()) * 255);
-//            if (colorChanged != null) {
-//                colorChanged.accept(this.color);
-//            }
         });
         this.reset = new GuiPropertiesButton(id++, x + width + 2, y, 20, height, "R", (button, pressed) -> {
-//            this.getR().setSliderValue(rgb[0]);
-//            this.getR().displayString = "R: " + ((int) (rgb[0] * 255));
-//            this.getG().setSliderValue(rgb[1]);
-//            this.getG().displayString = "G: " + ((int) (rgb[1] * 255));
-//            this.getB().setSliderValue(rgb[2]);
-//            this.getB().displayString = "B: " + ((int) (rgb[2] * 255));
-//            this.color = defaultColor;
-//            if (colorChanged != null) {
-//                colorChanged.accept(this.color);
-//            }
         });
         this.id = id;
     }

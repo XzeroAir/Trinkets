@@ -37,10 +37,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import xzeroair.trinkets.util.helpers.TargetingPredicates;
 import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.init.ModBlocks;
 import xzeroair.trinkets.util.Reference;
+import xzeroair.trinkets.util.helpers.EntityHelper;
+import xzeroair.trinkets.util.helpers.TargetingPredicates;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -48,6 +49,7 @@ import java.util.*;
 import java.util.function.Predicate;
 
 public class EntityAreaEffect extends Entity {
+
     private static final String ACTION_TYPE = "Type";
     private static final String ACTIONS_TAG = "Actions";
     private static final String ENTITY_BLACKLIST_TAG = "EntityBlacklist";
@@ -61,7 +63,7 @@ public class EntityAreaEffect extends Entity {
     private static final String ACTION_DAMAGE = "damage";
     private static final String WATER_BEHAVIOR_TAG = "WaterBehavior";
     private static final String LAVA_BEHAVIOR_TAG = "LavaBehavior";
-    private static final double LIQUID_MOVEMENT_PER_TICK = 0.1D;
+    protected static double LIQUID_MOVEMENT_PER_TICK = 0.1D;
     private static final DataParameter<Float> RADIUS = EntityDataManager.createKey(EntityAreaEffect.class, DataSerializers.FLOAT);
     private static final DataParameter<Float> VERTICAL_RADIUS = EntityDataManager.createKey(EntityAreaEffect.class, DataSerializers.FLOAT);
     private static final DataParameter<Integer> COLOR = EntityDataManager.createKey(EntityAreaEffect.class, DataSerializers.VARINT);
@@ -99,11 +101,16 @@ public class EntityAreaEffect extends Entity {
     private UUID ownerUniqueId;
 
     public enum LiquidBehavior {
-        EXPIRE, STAY, FLOAT, SINK
+        EXPIRE,
+        STAY,
+        FLOAT,
+        SINK
     }
 
     public enum TargetProfile {
-        DEFAULT, COMBAT, SUPPORT
+        DEFAULT,
+        COMBAT,
+        SUPPORT
     }
 
     public EntityAreaEffect(World worldIn) {
@@ -155,7 +162,7 @@ public class EntityAreaEffect extends Entity {
         this.setSize(radiusIn * 2.0F, Math.max(0.5F, this.getVerticalRadius() * 2.0F));
         this.setPosition(d0, d1, d2);
 
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             this.getDataManager().set(RADIUS, radiusIn);
         }
     }
@@ -171,7 +178,7 @@ public class EntityAreaEffect extends Entity {
         this.setSize(this.getRadius() * 2.0F, Math.max(0.5F, radiusIn * 2.0F));
         this.setPosition(d0, d1, d2);
 
-        if (!this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this)) {
             this.getDataManager().set(VERTICAL_RADIUS, radiusIn);
         }
     }
@@ -317,7 +324,7 @@ public class EntityAreaEffect extends Entity {
             this.getDataManager().set(COLOR, 0);
         } else {
             this.getDataManager()
-                .set(COLOR, PotionUtils.getPotionColorFromEffectList(PotionUtils.mergeEffects(this.potion, this.effects)));
+                    .set(COLOR, PotionUtils.getPotionColorFromEffectList(PotionUtils.mergeEffects(this.potion, this.effects)));
         }
     }
 
@@ -400,17 +407,21 @@ public class EntityAreaEffect extends Entity {
 
     @Override
     public void onUpdate() {
+        final World world = this.getEntityWorld();
+        if (world == null) {
+            return;
+        }
         super.onUpdate();
 
-        if (!this.world.isRemote && !this.handleLiquidBehavior()) {
+        if (EntityHelper.isServerWorld(world) && !this.handleLiquidBehavior()) {
             return;
         }
 
         this.updateGravityMotion();
 
-        if (this.world.isRemote) {
+        if (EntityHelper.isClientWorld(world)) {
             this.spawnClientParticles();
-        } else {
+        } else if (EntityHelper.isServerWorld(world)) {
             this.updateServerEffect();
         }
     }
@@ -615,7 +626,9 @@ public class EntityAreaEffect extends Entity {
         potions.addAll(this.effects);
 
         if (potions.isEmpty()) {
-            this.reapplicationDelayMap.clear();
+            if (!this.reapplicationDelayMap.isEmpty()) {
+                this.reapplicationDelayMap.clear();
+            }
             return radius;
         }
 
@@ -636,7 +649,7 @@ public class EntityAreaEffect extends Entity {
             for (PotionEffect potionEffect : potions) {
                 if (potionEffect.getPotion().isInstant()) {
                     potionEffect.getPotion()
-                                .affectEntity(this, this.getOwner(), living, potionEffect.getAmplifier(), 0.5D);
+                            .affectEntity(this, this.getOwner(), living, potionEffect.getAmplifier(), 0.5D);
                 } else {
                     living.addPotionEffect(new PotionEffect(potionEffect));
                 }
@@ -828,10 +841,18 @@ public class EntityAreaEffect extends Entity {
 
     @Override
     protected void readEntityFromNBT(NBTTagCompound compound) {
-        this.actions.clear();
-        this.effects.clear();
-        this.entityRegistryBlacklist.clear();
-        this.blockRegistryBlacklist.clear();
+        if (!this.actions.isEmpty()) {
+            this.actions.clear();
+        }
+        if (!this.effects.isEmpty()) {
+            this.effects.clear();
+        }
+        if (!this.entityRegistryBlacklist.isEmpty()) {
+            this.entityRegistryBlacklist.clear();
+        }
+        if (!this.blockRegistryBlacklist.isEmpty()) {
+            this.blockRegistryBlacklist.clear();
+        }
         this.colorSet = false;
         this.owner = null;
         this.setPotion(PotionTypes.EMPTY);
@@ -1074,6 +1095,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public interface AreaEffectAction {
+
         default boolean canAffectEntity(EntityAreaEffect area, Entity entity) {
             return false;
         }
@@ -1097,6 +1119,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public static class PotionAreaAction implements AreaEffectAction {
+
         private final PotionEffect effect;
         private final double instantStrength;
 
@@ -1119,7 +1142,7 @@ public class EntityAreaEffect extends Entity {
             EntityLivingBase living = (EntityLivingBase) entity;
             if (this.effect.getPotion().isInstant()) {
                 this.effect.getPotion()
-                           .affectEntity(area, area.getOwner(), living, this.effect.getAmplifier(), this.instantStrength);
+                        .affectEntity(area, area.getOwner(), living, this.effect.getAmplifier(), this.instantStrength);
             } else {
                 living.addPotionEffect(new PotionEffect(this.effect));
             }
@@ -1127,6 +1150,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public static class DamageAreaAction implements AreaEffectAction {
+
         private final float damage;
 
         public DamageAreaAction(float damage) {
@@ -1145,6 +1169,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public static abstract class ItemAreaAction implements AreaEffectAction {
+
         @Override
         public boolean canAffectEntity(EntityAreaEffect area, Entity entity) {
             if (!(entity instanceof EntityItem)) {
@@ -1172,6 +1197,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public static class RepairItemAreaAction extends ItemAreaAction {
+
         private final int repairAmount;
 
         public RepairItemAreaAction(int repairAmount) {
@@ -1196,6 +1222,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public static class GrowBlockAreaAction implements AreaEffectAction {
+
         private final int maxBlocksPerPulse;
         private int blocksGrownThisPulse;
         private int lastPulseTick = -1;
@@ -1248,6 +1275,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public static class PlaceFireAreaAction implements AreaEffectAction {
+
         private static final int RANDOM_PLACEMENT_TRIES = 24;
         private final int initialMaxBlocks;
         private final int delayedAttemptInterval;
@@ -1312,13 +1340,13 @@ public class EntityAreaEffect extends Entity {
 
         private boolean canPlaceFire(EntityAreaEffect area, BlockPos pos) {
             if (!area.world.getGameRules()
-                           .getBoolean(Reference.MINECRAFT_GAMERULE_MOBGRIEFING) || !area.canOwnerModifyBlock(pos, EnumFacing.UP)) {
+                    .getBoolean(Reference.MINECRAFT_GAMERULE_MOBGRIEFING) || !area.canOwnerModifyBlock(pos, EnumFacing.UP)) {
                 return false;
             }
 
             final IBlockState state = area.world.getBlockState(pos);
             return (area.world.isAirBlock(pos) || state.getMaterial()
-                                                       .isReplaceable()) && Blocks.FIRE.canPlaceBlockAt(area.world, pos);
+                    .isReplaceable()) && Blocks.FIRE.canPlaceBlockAt(area.world, pos);
         }
 
         private void placeFire(EntityAreaEffect area, BlockPos pos) {
@@ -1379,6 +1407,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public static class FreezeLiquidAreaAction implements AreaEffectAction {
+
         private final int maxBlocksPerPulse;
         private int blocksFrozenThisPulse;
         private int lastPulseTick = -1;
@@ -1391,7 +1420,7 @@ public class EntityAreaEffect extends Entity {
         public boolean canAffectBlock(EntityAreaEffect area, BlockPos pos) {
             this.resetPulse(area);
             if (this.maxBlocksPerPulse <= 0 || this.blocksFrozenThisPulse >= this.maxBlocksPerPulse || !area.world.getGameRules()
-                                                                                                                  .getBoolean(Reference.MINECRAFT_GAMERULE_MOBGRIEFING) || !area.canOwnerModifyBlock(pos, EnumFacing.UP)) {
+                    .getBoolean(Reference.MINECRAFT_GAMERULE_MOBGRIEFING) || !area.canOwnerModifyBlock(pos, EnumFacing.UP)) {
                 return false;
             }
 
@@ -1436,6 +1465,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     public static class PlaceSnowAreaAction implements AreaEffectAction {
+
         private static final int RANDOM_PLACEMENT_TRIES = 24;
         private final int maxBlocksPerPulse;
         private int blocksPlacedThisPulse;
@@ -1491,7 +1521,7 @@ public class EntityAreaEffect extends Entity {
 
         private boolean canPlaceSnow(EntityAreaEffect area, BlockPos pos) {
             if (!area.isBlockTargetAllowed(pos) || !area.isBlockInArea(pos, area.getRadius()) || area.blockReapplicationDelayMap.containsKey(pos.toLong()) || !area.world.getGameRules()
-                                                                                                                                                                         .getBoolean(Reference.MINECRAFT_GAMERULE_MOBGRIEFING) || !area.canOwnerModifyBlock(pos, EnumFacing.UP)) {
+                    .getBoolean(Reference.MINECRAFT_GAMERULE_MOBGRIEFING) || !area.canOwnerModifyBlock(pos, EnumFacing.UP)) {
                 return false;
             }
 
@@ -1501,7 +1531,7 @@ public class EntityAreaEffect extends Entity {
                 return block.getMetaFromState(state) < 7;
             }
             return (area.world.isAirBlock(pos) || state.getMaterial()
-                                                       .isReplaceable()) && Blocks.SNOW_LAYER.canPlaceBlockAt(area.world, pos);
+                    .isReplaceable()) && Blocks.SNOW_LAYER.canPlaceBlockAt(area.world, pos);
         }
 
         private void placeSnow(EntityAreaEffect area, BlockPos pos) {
@@ -1531,7 +1561,7 @@ public class EntityAreaEffect extends Entity {
     }
 
     protected static void spawnBonemealParticles(EntityAreaEffect area, BlockPos pos, int count, double horizontalSpread, double verticalSpread) {
-        if (area == null || area.world.isRemote) {
+        if (!EntityHelper.isServerWorld(area)) {
             return;
         }
 

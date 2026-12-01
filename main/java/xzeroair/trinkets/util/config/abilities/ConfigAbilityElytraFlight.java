@@ -55,4 +55,9 @@ public class ConfigAbilityElytraFlight {
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_ELYTRA_FLIGHT_COLLISION_DAMAGE)
     public boolean COLLISION_DAMAGE;
 
+    @Config.Name("06. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
+
 }

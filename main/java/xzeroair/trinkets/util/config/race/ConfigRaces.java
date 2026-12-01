@@ -28,7 +28,10 @@ public class ConfigRaces {
     @Config.Name("01. " + ConstantsConfigLang.CONFIG_RACES_MENU_BLACKLIST_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_MENU_BLACKLIST_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_MENU_BLACKLIST)
-    public String[] BLACKLIST = {"Dragon", "Taurus"};
+    public String[] BLACKLIST = {
+            "Dragon",
+            "Taurus"
+    };
 
     @Config.RequiresWorldRestart
     @Config.Name("02. " + ConstantsConfigLang.CONFIG_RACES_DEFAULT_HUMAN_NAME)
@@ -36,55 +39,71 @@ public class ConfigRaces {
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_DEFAULT_HUMAN)
     public boolean DEFAULT_HUMAN = true;
 
+    @Config.RequiresWorldRestart
+    @Config.Name("03. " + ConstantsConfigLang.CONFIG_RACES_MENU_ELEMENT_BLACKLIST_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_RACES_MENU_ELEMENT_BLACKLIST_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_MENU_ELEMENT_BLACKLIST)
+    public String[] ELEMENT_BLACKLIST = {};
+
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_HUMAN_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_HUMAN_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_HUMAN)
-    public HumanConfig HUMAN = new HumanConfig();
+    @Config.Ignore
+    public HumanConfig HUMAN = HumanConfigFile.HUMAN;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_ELF_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_ELF_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_ELF)
-    public ElfConfig ELF = new ElfConfig();
+    @Config.Ignore
+    public ElfConfig ELF = ElfConfigFile.ELF;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_DWARF_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_DWARF_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_DWARF)
-    public DwarfConfig DWARF = new DwarfConfig();
+    @Config.Ignore
+    public DwarfConfig DWARF = DwarfConfigFile.DWARF;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_FAIRY_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAIRY_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_FAIRY)
-    public FairyConfig FAIRY = new FairyConfig();
+    @Config.Ignore
+    public FairyConfig FAIRY = FairyConfigFile.FAIRY;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_FAELIS_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAELIS_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_FAELIS)
-    public FaelisConfig FAELIS = new FaelisConfig();
+    @Config.Ignore
+    public FaelisConfig FAELIS = FaelisConfigFile.FAELIS;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_GOBLIN_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_GOBLIN_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_GOBLIN)
-    public GoblinConfig GOBLIN = new GoblinConfig();
+    @Config.Ignore
+    public GoblinConfig GOBLIN = GoblinConfigFile.GOBLIN;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_SLIME_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_SLIME_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_SLIME)
-    public SlimeConfig SLIME = new SlimeConfig();
+    @Config.Ignore
+    public SlimeConfig SLIME = SlimeConfigFile.SLIME;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_TITAN_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_TITAN_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_TITAN)
-    public TitanConfig TITAN = new TitanConfig();
+    @Config.Ignore
+    public TitanConfig TITAN = TitanConfigFile.TITAN;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_TAURUS_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_TAURUS_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_TAURUS)
-    public TaurusConfig TAURUS = new TaurusConfig();
+    @Config.Ignore
+    public TaurusConfig TAURUS = TaurusConfigFile.TAURUS;
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_DRAGON_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_DRAGON_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_DRAGON)
-    public DragonConfig DRAGON = new DragonConfig();
+    @Config.Ignore
+    public DragonConfig DRAGON = DragonConfigFile.DRAGON;
 
 
 }

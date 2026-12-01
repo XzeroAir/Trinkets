@@ -25,6 +25,7 @@ import xzeroair.trinkets.traits.abilities.interfaces.ITickableAbility;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityHeavy;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 public class AbilityHeavy extends Ability implements ITickableAbility {
 
@@ -42,7 +43,7 @@ public class AbilityHeavy extends Ability implements ITickableAbility {
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        final boolean flag = this.isCreativePlayer(entity);// (entity instanceof EntityPlayer) && (((EntityPlayer) entity).isCreative() || ((EntityPlayer) entity).isSpectator());
+        final boolean flag = this.isCreativePlayer(entity);
         if (!flag) {
             final World world = entity.getEntityWorld();
             this.trample(entity);
@@ -53,7 +54,8 @@ public class AbilityHeavy extends Ability implements ITickableAbility {
                         boat.motionY -= 0.02F;
                     }
                 } else if (entity.isInWater()) {
-                    RayTraceResult result = world.rayTraceBlocks(entity.getPositionVector(), entity.getPositionVector().add(0, -3, 0), false, true, false);
+                    RayTraceResult result = world.rayTraceBlocks(entity.getPositionVector(), entity.getPositionVector()
+                            .add(0, -3, 0), false, true, false);
                     boolean nearSurface = (result != null) && (result.typeOfHit == Type.BLOCK);
                     if (entity.isInsideOfMaterial(Material.WATER) || !nearSurface) {
                         if (entity instanceof EntityPlayer) {
@@ -68,7 +70,7 @@ public class AbilityHeavy extends Ability implements ITickableAbility {
     }
 
     private void trample(EntityLivingBase entity) {
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             return;
         }
         if (this.CONFIG.TRAMPLE && !entity.isSneaking()) {
@@ -107,7 +109,7 @@ public class AbilityHeavy extends Ability implements ITickableAbility {
             return false;
         }
 
-        if (!entity.world.isRemote && (player instanceof EntityPlayerMP)) {
+        if (EntityHelper.isServerWorld(entity) && (player instanceof EntityPlayerMP)) {
             return ForgeHooks.onBlockBreakEvent(entity.world, ((EntityPlayerMP) player).interactionManager.getGameType(), (EntityPlayerMP) player, pos) != -1;
         }
 

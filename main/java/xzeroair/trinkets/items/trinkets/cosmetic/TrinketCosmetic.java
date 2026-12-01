@@ -32,10 +32,12 @@ import xzeroair.trinkets.client.races.taurus.RaceTaurusHorns;
 import xzeroair.trinkets.enums.RenderCosmeticFeature;
 import xzeroair.trinkets.init.EntityRaces;
 import xzeroair.trinkets.items.base.AccessoryBase;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 import javax.annotation.Nonnull;
 
 public class TrinketCosmetic extends AccessoryBase {
+
 
     public TrinketCosmetic(String name) {
         super(name);
@@ -52,9 +54,6 @@ public class TrinketCosmetic extends AccessoryBase {
     @Override
     public void getSubItems(@Nonnull CreativeTabs tab, @Nonnull NonNullList<ItemStack> items) {
         super.getSubItems(tab, items);
-//        for (int i = 1; i < RenderCosmeticFeature.getMaxLength(); i++) {
-//            items.add(new ItemStack(this, 1, i));
-//        }
     }
 
     @Override
@@ -62,30 +61,36 @@ public class TrinketCosmetic extends AccessoryBase {
     public void playerRenderLayer(@Nonnull ItemStack stack, EntityLivingBase player, RenderPlayer renderer, boolean isSlim, float partialTicks, float scale) {
         final RenderCosmeticFeature cosmetic = RenderCosmeticFeature.cosmetic(stack.getMetadata());
         switch (cosmetic) {
+            // TODO: Human and Titan cosmetic variants.
 //            case HUMAN:
 //                break;
             case FAIRY:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.fairy))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.fairy))) {
                     RaceFairyWings.INSTANCE.render(player, renderer, false, isSlim, partialTicks, scale);
                 }
                 break;
             case DWARF:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.dwarf))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.dwarf))) {
                     RaceDwarfBeard.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                 }
                 break;
             case ELF:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.elf))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.elf))) {
                     RaceElfEars.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                 }
                 break;
             case GOBLIN:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.goblin))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.goblin))) {
                     RaceGoblinEars.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                 }
                 break;
             case FAELIS:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.faelis))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.faelis))) {
                     RaceFaelisEars.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                     RaceFaelisClaws.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                 }
@@ -93,34 +98,40 @@ public class TrinketCosmetic extends AccessoryBase {
 //            case TITAN:
 //                break;
             case DRAGON:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.dragon))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.dragon))) {
                     RaceDragonWings.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                 }
                 break;
             case TAURUS:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.taurus))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.taurus))) {
                     RaceTaurusHorns.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                 }
                 break;
             case TAURUS_BELL:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.taurus))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.taurus))) {
                     RaceTaurusHorns.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                     RaceTaurusBell.INSTANCE.render(player, renderer, true, false, partialTicks, scale);
                 }
                 break;
             case TAURUS_F:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.taurus))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.taurus))) {
                     RaceTaurusFemaleHorns.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                 }
                 break;
             case TAURUS_F_BELL:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.taurus))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.taurus))) {
                     RaceTaurusFemaleHorns.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                     RaceTaurusBell.INSTANCE.render(player, renderer, true, true, partialTicks, scale);
                 }
                 break;
             case TAURIAN_BELL:
-                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache().compareRace(EntityRaces.taurus))) {
+                if (Capabilities.getEntityProperties(player, true, (prop, rtn) -> !prop.getCurrentRaceCache()
+                        .compareRace(EntityRaces.taurus))) {
                     RaceTaurusBell.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale);
                 }
                 break;
@@ -146,9 +157,12 @@ public class TrinketCosmetic extends AccessoryBase {
 
     @Override
     public ActionResult<ItemStack> onItemRightClick(@Nonnull World world, @Nonnull EntityPlayer player, @Nonnull EnumHand hand) {
+        final World playerWorld = player.getEntityWorld();
+        if (world == null || playerWorld == null) {
+            return new ActionResult<>(EnumActionResult.PASS, player.getHeldItem(hand));
+        }
         final ItemStack stack = player.getHeldItem(hand);
-        final boolean client = player.world.isRemote;
-        if (client) {
+        if (!EntityHelper.isServerWorld(playerWorld)) {
             return super.onItemRightClick(world, player, hand);
         }
         final boolean sneak = player.isSneaking();
@@ -205,15 +219,6 @@ public class TrinketCosmetic extends AccessoryBase {
         for (int i = 0; i < RenderCosmeticFeature.getMaxLength(); i++) {
             Trinkets.proxy.registerItemRenderer(this, i, "inventory");
         }
-//        Trinkets.proxy.registerItemRenderer(this, HUMAN, "inventory");
-//        Trinkets.proxy.registerItemRenderer(this, FAIRY, "inventory");
-//        Trinkets.proxy.registerItemRenderer(this, DWARF, "inventory");
-//        Trinkets.proxy.registerItemRenderer(this, ELF, "inventory");
-//        Trinkets.proxy.registerItemRenderer(this, GOBLIN, "inventory");
-//        Trinkets.proxy.registerItemRenderer(this, FAELIS, "inventory");
-//        Trinkets.proxy.registerItemRenderer(this, TITAN, "inventory");
-//        Trinkets.proxy.registerItemRenderer(this, DRAGON, "inventory");
-//        Trinkets.proxy.registerItemRenderer(this, TAURUS, "inventory");
     }
 
 

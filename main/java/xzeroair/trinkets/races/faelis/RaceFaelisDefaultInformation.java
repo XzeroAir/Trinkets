@@ -20,6 +20,11 @@ public class RaceFaelisDefaultInformation extends RaceDefaultInformationWrapper 
     }
 
     @Override
+    public int getGenderSizeOffset(int gender) {
+        return this.serverConfig.SIZE.getGenderOffset(gender);
+    }
+
+    @Override
     public int getHeight() {
         return this.serverConfig.SIZE.height;
     }

@@ -3,11 +3,9 @@ package xzeroair.trinkets.enums;
 public enum BowScalingMode {
 
 
-    //@formatter:off
     LINEAR("linear", 0),
     SOFT("soft", 1),
     KINETIC("kinetic", 2);
-    //@formatter:on
 
     private String name;
     private int id;

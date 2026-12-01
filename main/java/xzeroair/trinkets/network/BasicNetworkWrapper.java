@@ -9,44 +9,44 @@ import net.minecraftforge.fml.relauncher.Side;
 
 public class BasicNetworkWrapper {
 
-	public final SimpleNetworkWrapper network;
-	protected final PacketHandler handler;
-	private int id = 0;
+    public final SimpleNetworkWrapper network;
+    protected final PacketHandler handler;
+    private int id = 0;
 
-	public BasicNetworkWrapper(String channelName) {
-		network = NetworkRegistry.INSTANCE.newSimpleChannel(channelName);
-		handler = new PacketHandler();
-	}
+    public BasicNetworkWrapper(String channelName) {
+        network = NetworkRegistry.INSTANCE.newSimpleChannel(channelName);
+        handler = new PacketHandler();
+    }
 
-	/**
-	 * Packet will be received on both client and server side.
-	 */
-	public void registerPacket(Class<? extends BasicPacket> packetClazz) {
-		this.registerPacketClient(packetClazz);
-		this.registerPacketServer(packetClazz);
-	}
+    /**
+     * Packet will be received on both client and server side.
+     */
+    public void registerPacket(Class<? extends BasicPacket> packetClazz) {
+        this.registerPacketClient(packetClazz);
+        this.registerPacketServer(packetClazz);
+    }
 
-	public void registerPacketClient(Class<? extends BasicPacket> packetClazz) {
-		this.registerPacketImpl(packetClazz, Side.CLIENT);
-	}
+    public void registerPacketClient(Class<? extends BasicPacket> packetClazz) {
+        this.registerPacketImpl(packetClazz, Side.CLIENT);
+    }
 
-	public void registerPacketServer(Class<? extends BasicPacket> packetClazz) {
-		this.registerPacketImpl(packetClazz, Side.SERVER);
-	}
+    public void registerPacketServer(Class<? extends BasicPacket> packetClazz) {
+        this.registerPacketImpl(packetClazz, Side.SERVER);
+    }
 
-	private void registerPacketImpl(Class<? extends BasicPacket> packetClazz, Side side) {
-		network.registerMessage(handler, packetClazz, id++, side);
-	}
+    private void registerPacketImpl(Class<? extends BasicPacket> packetClazz, Side side) {
+        network.registerMessage(handler, packetClazz, id++, side);
+    }
 
-	public static class PacketHandler implements IMessageHandler<BasicPacket, IMessage> {
+    public static class PacketHandler implements IMessageHandler<BasicPacket, IMessage> {
 
-		@Override
-		public IMessage onMessage(BasicPacket message, MessageContext ctx) {
-			if (ctx.side == Side.SERVER) {
-				return message.handleServer(ctx.getServerHandler());
-			} else {
-				return message.handleClient(ctx.getClientHandler());
-			}
-		}
-	}
+        @Override
+        public IMessage onMessage(BasicPacket message, MessageContext ctx) {
+            if (ctx.side == Side.SERVER) {
+                return message.handleServer(ctx.getServerHandler());
+            } else {
+                return message.handleClient(ctx.getClientHandler());
+            }
+        }
+    }
 }

@@ -1,7 +1,6 @@
 package xzeroair.trinkets.entity.ai;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.player.EntityPlayer;
@@ -24,13 +23,14 @@ import java.util.List;
 import java.util.UUID;
 
 public class EnderMoveAI extends EntityAIBase {
+
     private static final int MAX_ACTIVE_FOLLOWERS = 3;
-    private static final int DYNAMIC_QUEEN_SEARCH_INTERVAL = 20;
-    private static final int TELEPORT_COOLDOWN_TICKS = 40;
-    private static final double DYNAMIC_QUEEN_RANGE_SQUARED = 256.0D;
-    private static final double FOLLOW_START_DISTANCE_SQUARED = 64.0D;
-    private static final double FOLLOW_STOP_DISTANCE_SQUARED = 36.0D;
-    private static final double TELEPORT_DISTANCE_SQUARED = 576.0D;
+    protected static int DYNAMIC_QUEEN_SEARCH_INTERVAL = 20;
+    protected static int TELEPORT_COOLDOWN_TICKS = 40;
+    protected static double DYNAMIC_QUEEN_RANGE_SQUARED = 256.0D;
+    protected static double FOLLOW_START_DISTANCE_SQUARED = 64.0D;
+    protected static double FOLLOW_STOP_DISTANCE_SQUARED = 36.0D;
+    protected static double TELEPORT_DISTANCE_SQUARED = 576.0D;
 
     private final EntityEnderman KNIGHT;
     private final PathNavigate navigation;
@@ -67,10 +67,12 @@ public class EnderMoveAI extends EntityAIBase {
 
     @Override
     public boolean shouldContinueExecuting() {
-        if ((this.QUEEN == null) || !this.isQueenActive(this.QUEEN) || !this.KNIGHT.getEntityData().getBoolean(EnderQueensKnightAI.FOLLOWING_TAG)) {
+        if ((this.QUEEN == null) || !this.isQueenActive(this.QUEEN) || !this.KNIGHT.getEntityData()
+                .getBoolean(EnderQueensKnightAI.FOLLOWING_TAG)) {
             return false;
         }
-        if (!this.KNIGHT.getEntityData().hasKey(EnderQueensKnightAI.QUEEN_UUID_TAG) && (this.KNIGHT.getDistanceSq(this.QUEEN) > DYNAMIC_QUEEN_RANGE_SQUARED)) {
+        if (!this.KNIGHT.getEntityData()
+                .hasKey(EnderQueensKnightAI.QUEEN_UUID_TAG) && (this.KNIGHT.getDistanceSq(this.QUEEN) > DYNAMIC_QUEEN_RANGE_SQUARED)) {
             return false;
         }
         return this.KNIGHT.getDistanceSq(this.QUEEN) > FOLLOW_STOP_DISTANCE_SQUARED;

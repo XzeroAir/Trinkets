@@ -132,6 +132,7 @@ public class GuiPropertiesButton extends GuiButton {
     }
 
     public static class ButtonFunctionWrapper {
+
         public Minecraft mc;
         public int mouseX;
         public int mouseY;

@@ -10,9 +10,11 @@ import net.minecraft.potion.Potion;
 import net.minecraft.util.NonNullList;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.Constants;
 import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.api.TrinketHelper.SlotInformation;
 import xzeroair.trinkets.api.TrinketHelper.SlotInformation.ItemHandlerType;
+import xzeroair.trinkets.attributes.ElementalAttributes;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.capabilities.race.RaceCache;
@@ -20,10 +22,13 @@ import xzeroair.trinkets.network.AbilityCacheSyncPacket;
 import xzeroair.trinkets.network.NetworkHandler;
 import xzeroair.trinkets.traits.abilities.interfaces.*;
 import xzeroair.trinkets.util.Reference;
+import xzeroair.trinkets.util.helpers.DebugHelper;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -34,8 +39,10 @@ public class AbilityHandler {
 
     public static final String capKey = Reference.MODID + ":abilities";
     private static final String DISABLED_SOURCES = "DisabledSources";
+    private static final String SYNC_ABILITIES = "AbilitySync";
     private final EntityProperties parentProperties;
     protected Map<String, AbilityHolder> active = new TreeMap<>();
+    private final Map<String, NBTTagCompound> pendingSync = new HashMap<>();
     protected boolean hasChanged = false;
 
     public AbilityHandler(EntityProperties properties) {
@@ -50,7 +57,6 @@ public class AbilityHandler {
         return this.parentProperties.getEntity();
     }
 
-    // Exposes the active ability map for event handlers and UI code.
     public Map<String, AbilityHolder> getActiveAbilities() {
         return this.active;
     }
@@ -79,14 +85,12 @@ public class AbilityHandler {
         this.lifeCycleAbility(ability -> ability.onChangedDimension(entity, fromDimension, toDimension));
     }
 
-    // Registers a batch of non-item abilities with a generic OTHER source context.
     public void registerAbilities(EntityLivingBase entity, String source, @Nonnull List<? extends IAbilityInterface> abilities) {
         for (IAbilityInterface ability : abilities) {
             this.registerAbility(entity, source, new SlotInformation(ItemHandlerType.OTHER), ability);
         }
     }
 
-    // Registers a batch of abilities using the provided source slot information.
     public void registerAbilities(EntityLivingBase entity, String source, SlotInformation info, @Nonnull List<? extends IAbilityInterface> abilities) {
         for (IAbilityInterface ability : abilities) {
             this.registerAbility(entity, source, info, ability);
@@ -99,19 +103,13 @@ public class AbilityHandler {
     }
 
     /**
-     * Returns the ability if it failed to replace the ability
-     * Returns null if it successfully added the ability
-     * Returns the old Ability if it was replaced
-     *
-     * @param source
-     * @param info
-     * @param ability
-     * @return
+     * Adds the ability if its source can replace the current provider.
+     * Returns the incoming ability if rejected, the displaced ability if replaced,
+     * or null if the key was previously unused.
      */
-    // Adds or replaces an ability when the incoming source is allowed to take ownership of that key.
     public IAbilityInterface replaceAbility(@Nonnull EntityLivingBase entity, String source, SlotInformation info, @Nonnull IAbilityInterface ability) {
         final String key = ability.getRegistryName().toString();
-        if (!entity.world.isRemote) {
+        if (EntityHelper.isServerWorld(entity)) {
             if (!ability.isAbilityEnabled()) {
                 if (!this.hasKillOrder(source, key)) {
                     this.addKillOrder(source, key);
@@ -139,13 +137,31 @@ public class AbilityHandler {
             AbilityHolder holder = new AbilityHolder(this, source, info, ability);
             holder.getAbility().setFirstUpdate(true);
             this.active.put(key, holder);
+            DebugHelper.info(() -> "[Ability/Owner] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
+                    + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " tick=" + entity.ticksExisted
+                    + " action=added key=" + key + " source=" + holder.getSourceID()
+                    + " handler=" + holder.getInfo().getHandler() + " slot=" + holder.getInfo().getSlot());
+            this.applyPendingSync(holder);
+            if (EntityHelper.isServerWorld(entity) && info.getHandlerType() != ItemHandlerType.RACE) {
+                holder.getAbility().setChanged(true);
+            }
             return null;
         } else {
-            if (!value.sameAbilityOrigin(source, info, ability)) {
+            if (ability.shouldReplaceAbility(source, info, value)) {
                 value.getAbility().onAbilityRemoved(entity);
                 AbilityHolder holder = new AbilityHolder(this, source, info, ability);
                 holder.getAbility().setFirstUpdate(true);
                 this.active.put(key, holder);
+                DebugHelper.info(() -> "[Ability/Owner] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
+                        + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " tick=" + entity.ticksExisted
+                        + " action=replaced key=" + key + " source=" + holder.getSourceID()
+                        + " handler=" + holder.getInfo().getHandler() + " slot=" + holder.getInfo().getSlot()
+                        + " previousSource=" + value.getSourceID() + " previousHandler=" + value.getInfo().getHandler()
+                        + " previousSlot=" + value.getInfo().getSlot());
+                this.applyPendingSync(holder);
+                if (EntityHelper.isServerWorld(entity) && info.getHandlerType() != ItemHandlerType.RACE) {
+                    holder.getAbility().setChanged(true);
+                }
                 return value.getAbility();
             }
         }
@@ -158,10 +174,9 @@ public class AbilityHandler {
     }
 
     @Nullable
-    // Adds an ability only if no source currently owns that ability key.
     public IAbilityInterface registerAbility(@Nonnull EntityLivingBase entity, String source, SlotInformation info, @Nonnull IAbilityInterface ability) {
         final String key = ability.getRegistryName().toString();
-        if (!entity.world.isRemote) {
+        if (EntityHelper.isServerWorld(entity)) {
             if (!ability.isAbilityEnabled()) {
                 if (!this.hasKillOrder(source, key)) {
                     this.addKillOrder(source, key);
@@ -188,25 +203,34 @@ public class AbilityHandler {
             AbilityHolder holder = new AbilityHolder(this, source, info, ability);
             holder.getAbility().setFirstUpdate(true);
             this.active.put(key, holder);
+            DebugHelper.info(() -> "[Ability/Owner] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
+                    + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " tick=" + entity.ticksExisted
+                    + " action=added key=" + key + " source=" + holder.getSourceID()
+                    + " handler=" + holder.getInfo().getHandler() + " slot=" + holder.getInfo().getSlot());
+            this.applyPendingSync(holder);
+            if (EntityHelper.isServerWorld(entity) && info.getHandlerType() != ItemHandlerType.RACE) {
+                holder.getAbility().setChanged(true);
+            }
             return null;
         }
         return ability;
     }
 
     @Nullable
-    // Removes an active ability by registry key and runs its teardown hook.
     public IAbilityInterface removeAbility(String ability) {
         if (this.active.containsKey(ability)) {
             AbilityHolder oldHolder = this.active.remove(ability);
             IAbilityInterface oldAbility = oldHolder.getAbility();
             oldAbility.onAbilityRemoved(this.parentProperties.getEntity());
+            DebugHelper.info(() -> "[Ability/Remove] side=" + (EntityHelper.isClientWorld(this.getOwner()) ? "client" : EntityHelper.isServerWorld(this.getOwner()) ? "server" : "missing")
+                    + " entity=" + this.getOwner().getEntityId() + " dimension=" + this.getOwner().dimension
+                    + " key=" + ability + " source=" + oldHolder.getSourceID() + " reason=explicit");
             return oldAbility;
         }
         return null;
     }
 
     @Nullable
-    // Returns the cached holder for an active ability key, if present.
     public AbilityHolder getAbilityHolder(String ability) {
         if (this.active.containsKey(ability)) {
             return this.active.get(ability);
@@ -225,9 +249,18 @@ public class AbilityHandler {
         return holder == null ? null : holder.getAbility();
     }
 
-    // Drops abilities already marked for removal and runs start-of-tick ability work.
     public void onUpdatePre(EntityLivingBase entity) {
-        this.active.values().removeIf(cache -> cache.getAbility().shouldRemove());
+        this.active.values().removeIf(cache -> {
+            if (!cache.getAbility().shouldRemove()) {
+                return false;
+            }
+            DebugHelper.info(() -> "[Ability/Remove] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
+                    + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " tick=" + entity.ticksExisted
+                    + " key=" + cache.getAbility()
+                    .getRegistryName() + " source=" + cache.getSourceID() + " reason=scheduled");
+            return true;
+        });
+        ElementalAttributes.refresh(this.parentProperties, this.parentProperties.getDamageRuleCache().getPool());
         for (Entry<String, AbilityHolder> entry : this.active.entrySet()) {
             final IAbilityInterface ability = entry.getValue().getAbility();
             if (ability instanceof ITickableAbility) {
@@ -241,7 +274,6 @@ public class AbilityHandler {
         }
     }
 
-    // Runs first-update initialization, ticking, sync, and removal checks for active abilities.
     public void onUpdate(EntityLivingBase entity) {
         for (Entry<String, AbilityHolder> entry : this.active.entrySet()) {
             final AbilityHolder cache = entry.getValue();
@@ -250,15 +282,22 @@ public class AbilityHandler {
                 ability.onAbilityRemoved(entity);
             } else {
                 if (ability.isFirstUpdate()) {
-                    if (!entity.world.isRemote) {
+                    if (EntityHelper.isServerWorld(entity)) {
                         this.loadAbilityFromEntity(entity, ability);
                     }
                     if (ability.shouldRemove() || !ability.isAbilityEnabled()) {
                         ability.onAbilityRemoved(entity);
                         ability.setFirstUpdate(false);
+                        DebugHelper.info(() -> "[Ability/Initialize] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
+                                + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " key=" + entry.getKey()
+                                + " source=" + cache.getSourceID() + " result=skipped enabled=" + ability.isAbilityEnabled()
+                                + " removal=" + ability.shouldRemove());
                         continue;
                     }
                     ability.onAbilityAdded(this.parentProperties.getEntity());
+                    DebugHelper.info(() -> "[Ability/Initialize] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
+                            + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " key=" + entry.getKey()
+                            + " source=" + cache.getSourceID() + " result=added enabled=" + ability.isAbilityEnabled());
                 }
                 this.processAbility(ability, this.parentProperties.getEntity());
                 if (ability.hasChanged()) {
@@ -277,19 +316,16 @@ public class AbilityHandler {
         }
     }
 
-    // Clears the dirty flag after the handler has finished its tick work.
     public void onUpdatePost(EntityLivingBase entity) {
         if (this.hasChanged) {
             this.hasChanged = false;
         }
     }
 
-    // Reports whether this handler changed during the current update cycle.
     public boolean hasChanged() {
         return this.hasChanged;
     }
 
-    // Dispatches an ability's per-tick behavior based on the interfaces it implements.
     private void processAbility(IAbilityInterface ability, EntityLivingBase entity) {
         try {
             final AbilityHolder holder = this.getAbilityHolder(ability.getRegistryName().toString());
@@ -325,7 +361,7 @@ public class AbilityHandler {
                         if (!stack.isEmpty()) {
                             final int slot = info.getSlot();
                             final boolean selected = info.getHandlerType()
-                                                         .equals(ItemHandlerType.MAINHAND) && (inHand == slot);
+                                    .equals(ItemHandlerType.MAINHAND) && (inHand == slot);
                             a.onUpdate(stack, player.world, player, slot, selected);
                         } else {
                             final NonNullList<ItemStack> inventory = player.inventory.mainInventory;
@@ -345,7 +381,6 @@ public class AbilityHandler {
         }
     }
 
-    // Evaluates whether the current source is still valid for the cached ability owner.
     private boolean shouldRemove(@Nonnull Entry<String, AbilityHolder> entry, EntityLivingBase entity) {
         final String key = entry.getKey();
         final AbilityHolder cache = entry.getValue();
@@ -377,51 +412,19 @@ public class AbilityHandler {
                 if (!sameSource) {
                     return true;
                 }
-//                final Element raceEle = Capabilities.getEntityProperties(entity, Elements.NEUTRAL, (prop, rtn) -> prop.getCurrentRace().getElement());
                 boolean remove = Capabilities.getTrinketProperties(s, false, (prop, bool) -> {
-                    return !sourceInfo.compare(prop.getSlotInfo());//|| (ability.getRequiredElement() != null && (raceEle != ability.getRequiredElement()));
+                    return !sourceInfo.compare(prop.getSlotInfo());
                 });
                 return remove;
         }
     }
-//    private boolean shouldRemove(SlotInformation info, String source, EntityLivingBase entity) {
-// 		case TRINKETS:
-//			final ITrinketContainerHandler TrinketHandler = getTrinketHandler(entity);
-//			return TrinketHandler != null ? getTrinketHandler(entity).getStackInSlot(this.getSlot()) : ItemStack.EMPTY;
-//		case BAUBLES:
-//			if (Trinkets.Baubles) {
-//				IItemHandler BaublesHandler = BaublesHelper.getBaublesHandler(entity);
-//				if (BaublesHandler != null)
-//					return BaublesHandler.getStackInSlot(this.getSlot());
-//			}
-//			return ItemStack.EMPTY;
-//		case HEAD:
-//			return entity.getItemStackFromSlot(EntityEquipmentSlot.HEAD);
-//		case CHEST:
-//			return entity.getItemStackFromSlot(EntityEquipmentSlot.CHEST);
-//		case LEGS:
-//			return entity.getItemStackFromSlot(EntityEquipmentSlot.LEGS);
-//		case FEET:
-//			return entity.getItemStackFromSlot(EntityEquipmentSlot.FEET);
-//		case OFFHAND:
-//			return entity.getItemStackFromSlot(EntityEquipmentSlot.OFFHAND);
-//		case MAINHAND:
-//			return entity.getItemStackFromSlot(EntityEquipmentSlot.MAINHAND);
-//		case HOTBAR:
-//			return (entity instanceof EntityPlayer) && InventoryPlayer.isHotbar(this.getSlot()) ? ((EntityPlayer) entity).inventory.getStackInSlot(this.getSlot()) : ItemStack.EMPTY;
-//		case INVENTORY:
-//			return (entity instanceof EntityPlayer) ? ((EntityPlayer) entity).inventory.getStackInSlot(this.getSlot()) : ItemStack.EMPTY;
-//}
 
-    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ //
-    // Transfers active ability ownership from another handler during capability copy operations.
     public void copyFrom(AbilityHandler source, boolean wasDeath, boolean keepInv) {
         // Active runtime ability instances are rebuilt from their owning race/item/potion sources.
         // Do not copy them across entity ownership boundaries.
     }
 
 
-    // Checks whether a specific source is currently disabled for the given ability key.
     public boolean hasKillOrder(String source, String ability) {
         if (source == null || source.isEmpty() || ability == null || ability.isEmpty()) {
             return false;
@@ -441,7 +444,6 @@ public class AbilityHandler {
         return NBTHelper.hasBoolean(disabledSources, source);
     }
 
-    // Marks a specific ability source as disabled in persistent capability data.
     public void addKillOrder(String source, String ability) {
         if (source == null || source.isEmpty() || ability == null || ability.isEmpty()) {
             return;
@@ -465,7 +467,6 @@ public class AbilityHandler {
         abilityTag.getCompoundTag(DISABLED_SOURCES).setBoolean(source, true);
     }
 
-    // Removes a disabled source marker and notifies clients that the source is enabled again.
     public void removeKillOrder(String source, String ability) {
         if (source == null || source.isEmpty() || ability == null || ability.isEmpty()) {
             return;
@@ -506,7 +507,6 @@ public class AbilityHandler {
         }
     }
 
-    // Broadcasts a disabled-source update so clients suppress the same ability source locally.
     public void sendKillOrder(EntityLivingBase entity, String source, String ability) {
         if (entity == null || source == null || source.isEmpty() || ability == null || ability.isEmpty()) {
             return;
@@ -522,37 +522,123 @@ public class AbilityHandler {
         }
     }
 
-    // Sends per-ability storage and transient sync data to the owner and tracking clients.
     private void sendNBTToPlayer(EntityLivingBase entity, IAbilityInterface ability) {
         World world = entity.getEntityWorld();
         if (world instanceof WorldServer && entity instanceof EntityPlayerMP) {
             String key = ability.getRegistryName().toString();
-            NBTTagCompound sync = new NBTTagCompound();
-            NBTTagCompound tag = ability.saveStorage(new NBTTagCompound());
-            NBTTagCompound data = ability.sendAbilityData();
-            if (data != null && !data.isEmpty()) {
-                sync.setTag("data", data);
-            }
-            if (tag != null && !tag.isEmpty()) {
-                sync.setTag(key, tag);
-            }
-            if (!sync.isEmpty()) {
-                sync.setString("Ability", key);
-                AbilityCacheSyncPacket packet = new AbilityCacheSyncPacket(entity, sync);
-                NetworkHandler.sendTo(packet, (EntityPlayerMP) entity);
-                NetworkHandler.sendToClients((WorldServer) world, entity.getPosition(), packet);
+            AbilityHolder holder = this.getAbilityHolder(key);
+            if (holder != null) {
+                NBTTagCompound sync = this.createSyncData(holder);
+                if (NBTHelper.hasTagCompound(sync, key) || NBTHelper.hasTagCompound(sync, "data")) {
+                    AbilityCacheSyncPacket packet = new AbilityCacheSyncPacket(entity, sync);
+                    NetworkHandler.sendTo(packet, (EntityPlayerMP) entity);
+                    NetworkHandler.sendToClients((WorldServer) world, entity.getPosition(), packet);
+                    if (ability.isFirstUpdate()) {
+                        DebugHelper.info(() -> "[Sync/AbilityInitialSend] side=server entity=" + entity.getEntityId()
+                                + " dimension=" + entity.dimension + " key=" + key + " source=" + holder.getSourceID()
+                                + " handler=" + holder.getInfo().getHandler() + " slot=" + holder.getInfo().getSlot()
+                                + " route=owner+chunk-watchers");
+                    }
+                }
             }
         }
     }
 
-    // Writes changed ability data back into the owning entity capability on the server.
+    private NBTTagCompound createSyncData(AbilityHolder holder) {
+        IAbilityInterface ability = holder.getAbility();
+        String key = ability.getRegistryName().toString();
+        NBTTagCompound sync = new NBTTagCompound();
+        sync.setString("Ability", key);
+        sync.setString("Source", holder.getSourceID());
+        sync.setString("Handler", holder.getInfo().getHandler());
+        sync.setInteger("Slot", holder.getInfo().getSlot());
+        NBTTagCompound storage = ability.saveStorage(new NBTTagCompound());
+        NBTTagCompound data = ability.sendAbilityData();
+        if (storage != null && !storage.isEmpty()) {
+            sync.setTag(key, storage);
+        }
+        if (data != null && !data.isEmpty()) {
+            sync.setTag("data", data);
+        }
+        return sync;
+    }
+
+    // Snapshots travel with race data, not in the persistent capability tag.
+    public void addSyncData(NBTTagCompound tag) {
+        NBTTagCompound abilities = new NBTTagCompound();
+        for (Entry<String, AbilityHolder> entry : this.active.entrySet()) {
+            abilities.setTag(entry.getKey(), this.createSyncData(entry.getValue()));
+        }
+        tag.setTag(SYNC_ABILITIES, abilities);
+    }
+
+    // Apply only to the server-selected holder; wait for a matching client owner if needed.
+    public void applySyncData(NBTTagCompound sync) {
+        String key = NBTHelper.getString(sync, "Ability", "");
+        if (key.isEmpty() || !NBTHelper.hasKey(sync, "Source", Constants.NBT.TAG_STRING) || !NBTHelper.hasKey(sync, "Handler", Constants.NBT.TAG_STRING) || !NBTHelper.hasKey(sync, "Slot", Constants.NBT.TAG_INT)) {
+            return;
+        }
+        AbilityHolder holder = this.getAbilityHolder(key);
+        if (holder == null || !this.matchesSyncOwner(holder, sync)) {
+            boolean firstPending = !this.pendingSync.containsKey(key);
+            this.pendingSync.put(key, sync.copy());
+            if (firstPending) {
+                DebugHelper.info(() -> "[Sync/AbilityPending] side=" + (EntityHelper.isClientWorld(this.getOwner()) ? "client" : EntityHelper.isServerWorld(this.getOwner()) ? "server" : "missing")
+                        + " entity=" + this.getOwner()
+                        .getEntityId() + " dimension=" + this.getOwner().dimension + " key=" + key
+                        + " incomingSource=" + sync.getString("Source") + " incomingHandler=" + sync.getString("Handler")
+                        + " incomingSlot=" + sync.getInteger("Slot") + " heldSource=" + (holder == null ? "missing" : holder.getSourceID())
+                        + " heldHandler=" + (holder == null ? "missing" : holder.getInfo().getHandler())
+                        + " heldSlot=" + (holder == null ? -1 : holder.getInfo().getSlot()));
+            }
+            return;
+        }
+        NBTTagCompound pending = this.pendingSync.remove(key);
+        this.loadSyncData(holder, sync);
+        if (pending != null) {
+            DebugHelper.info(() -> "[Sync/AbilityPendingApplied] side=" + (EntityHelper.isClientWorld(this.getOwner()) ? "client" : EntityHelper.isServerWorld(this.getOwner()) ? "server" : "missing")
+                    + " entity=" + this.getOwner().getEntityId() + " dimension=" + this.getOwner().dimension
+                    + " key=" + key + " source=" + holder.getSourceID() + " handler=" + holder.getInfo().getHandler()
+                    + " slot=" + holder.getInfo().getSlot() + " path=matching-packet");
+        }
+    }
+
+    private boolean matchesSyncOwner(AbilityHolder holder, NBTTagCompound sync) {
+        return holder.getSourceID().equals(sync.getString("Source")) && holder.getInfo()
+                .getHandler()
+                .equals(sync.getString("Handler")) && holder.getInfo().getSlot() == sync.getInteger("Slot");
+    }
+
+    private void loadSyncData(AbilityHolder holder, NBTTagCompound sync) {
+        IAbilityInterface ability = holder.getAbility();
+        String key = ability.getRegistryName().toString();
+        if (NBTHelper.hasTagCompound(sync, key)) {
+            ability.loadStorage(sync.getCompoundTag(key));
+        }
+        if (NBTHelper.hasTagCompound(sync, "data")) {
+            ability.loadDataCache(sync.getCompoundTag("data"));
+        }
+    }
+
+    private void applyPendingSync(AbilityHolder holder) {
+        String key = holder.getAbility().getRegistryName().toString();
+        NBTTagCompound sync = this.pendingSync.get(key);
+        if (sync != null && this.matchesSyncOwner(holder, sync)) {
+            this.pendingSync.remove(key);
+            this.loadSyncData(holder, sync);
+            DebugHelper.info(() -> "[Sync/AbilityPendingApplied] side=" + (EntityHelper.isClientWorld(this.getOwner()) ? "client" : EntityHelper.isServerWorld(this.getOwner()) ? "server" : "missing")
+                    + " entity=" + this.getOwner().getEntityId() + " dimension=" + this.getOwner().dimension
+                    + " key=" + key + " source=" + holder.getSourceID() + " handler=" + holder.getInfo().getHandler()
+                    + " slot=" + holder.getInfo().getSlot() + " path=owner-registration");
+        }
+    }
+
     private void saveInfoOnChange(EntityLivingBase entity, IAbilityInterface ability) {
-        if (!entity.world.isRemote) {
+        if (EntityHelper.isServerWorld(entity)) {
             this.saveInfoToEntity(entity, ability);
         }
     }
 
-    // Persists the current enabled state and saved storage for a single ability source.
     private void saveInfoToEntity(EntityLivingBase entity, IAbilityInterface ability) {
         if (entity == null || ability == null || ability.getRegistryName() == null) {
             return;
@@ -599,7 +685,7 @@ public class AbilityHandler {
         this.saveInfoToEntity(entity, ability);
     }
 
-    // Restores saved storage for an ability and applies kill-order state on first load.
+    // Restore saved ability data, unless this source was disabled.
     public void loadAbilityFromEntity(EntityLivingBase entity, IAbilityInterface ability) {
         if (ability == null || ability.getRegistryName() == null) {
             return;
@@ -625,7 +711,6 @@ public class AbilityHandler {
         }
     }
 
-    // Loads a single ability's saved storage from a keyed NBT payload.
     public void loadAbilityFromNBT(@Nonnull IAbilityInterface ability, @Nonnull NBTTagCompound compound) {
         String key = ability.getRegistryName().toString();
         if (NBTHelper.hasTagCompound(compound, key)) {
@@ -633,7 +718,6 @@ public class AbilityHandler {
         }
     }
 
-    // Serializes all active ability storage into a dedicated ability compound.
     public NBTTagCompound saveAbilitiesToNBT(@Nonnull NBTTagCompound compound) {
         if (!compound.hasKey(capKey)) {
             compound.setTag(capKey, new NBTTagCompound());
@@ -662,7 +746,6 @@ public class AbilityHandler {
         return compound;
     }
 
-    // Loads saved storage for any active abilities present in the supplied compound.
     public void loadAbilitiesFromNBT(@Nonnull NBTTagCompound compound) {
         if (NBTHelper.hasTagCompound(compound, capKey)) {
             final NBTTagCompound tag = compound.getCompoundTag(capKey);
@@ -681,7 +764,6 @@ public class AbilityHandler {
         }
     }
 
-    // Ensures the ability capability tag exists when the parent capability is serialized.
     public NBTTagCompound saveToNBT(@Nonnull NBTTagCompound compound) {
         if (!compound.hasKey(capKey)) {
             compound.setTag(capKey, new NBTTagCompound());
@@ -690,23 +772,39 @@ public class AbilityHandler {
         return compound;
     }
 
-    // Reserved hook for loading handler-level data from the parent capability compound.
+    // The client rebuilds race abilities before loading this live snapshot.
     public void loadFromNBT(@Nonnull NBTTagCompound compound) {
-        if (compound.hasKey(capKey)) {
-            NBTTagCompound tag = compound.getCompoundTag(capKey);
-
+        if (EntityHelper.isClientWorld(this.getOwner()) && NBTHelper.hasTagCompound(compound, SYNC_ABILITIES)) {
+            if (!this.pendingSync.isEmpty()) {
+                this.pendingSync.clear();
+            }
+            NBTTagCompound abilities = compound.getCompoundTag(SYNC_ABILITIES);
+            for (String key : abilities.getKeySet()) {
+                if (NBTHelper.hasTagCompound(abilities, key)) {
+                    this.applySyncData(abilities.getCompoundTag(key));
+                }
+            }
+            DebugHelper.info(() -> "[Sync/AbilitySnapshot] side=client entity=" + this.getOwner().getEntityId()
+                    + " dimension=" + this.getOwner().dimension + " incoming=" + abilities.getKeySet().size()
+                    + " active=" + this.active.size() + " pending=" + this.pendingSync.size());
         }
     }
 
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~Call Methods~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
+    // Registration checks kill orders, so load them before rebuilding client race abilities.
+    public void loadDisabledSources(@Nonnull NBTTagCompound compound) {
+        if (EntityHelper.isClientWorld(this.getOwner()) && NBTHelper.hasTagCompound(compound, capKey)) {
+            this.parentProperties.getTag().setTag(capKey, compound.getCompoundTag(capKey).copy());
+        }
+    }
+
 
     public static class AbilityHolder {
+
         protected AbilityHandler handler;
         protected String source;
         protected SlotInformation info;
         protected IAbilityInterface ability;
 
-        // Captures the source metadata for a single active ability owner.
         public AbilityHolder(AbilityHandler handler, String source, SlotInformation info, @Nonnull IAbilityInterface ability) {
             this.handler = handler;
             this.source = source;
@@ -714,7 +812,6 @@ public class AbilityHandler {
             this.ability = ability.cacheAbilityHolder(this);
         }
 
-        // Returns the ability handler that owns this holder.
         public final AbilityHandler getHandler() {
             return this.handler;
         }
@@ -723,27 +820,22 @@ public class AbilityHandler {
             return this.handler.getOwner();
         }
 
-        // Returns the source id that originally registered this ability.
         public final String getSourceID() {
             return this.source;
         }
 
-        // Returns the cached source slot/type information for this ability owner.
         public final SlotInformation getInfo() {
             return this.info;
         }
 
-        // Returns the active ability instance cached by this holder.
         public final IAbilityInterface getAbility() {
             return this.ability;
         }
 
-        // Compares this holder against another holder using the same ownership rules as registration.
         public final boolean sameAbilityOrigin(@Nonnull AbilityHolder other) {
             return this.sameAbilityOrigin(other.getSourceID(), other.getInfo(), other.getAbility());
         }
 
-        // Decides whether this holder keeps ownership against an incoming source for the same ability key.
         public final boolean sameAbilityOrigin(String otherSource, @Nonnull SlotInformation otherInfo, @Nonnull IAbilityInterface otherAbility) {
             final ItemHandlerType handlerType = this.getInfo().getHandlerType();
             final ItemHandlerType otherHandlerType = otherInfo.getHandlerType();
@@ -767,8 +859,13 @@ public class AbilityHandler {
                     return sameSource && sameElementRequired;
                 case POTION:
                     return sameSource;
-                default:
+                case NONE:
+                case OTHER:
                     return sameSource && sameElementRequired;
+                default:
+                    // Competing items do not evict the incumbent; shouldRemove handles lost owners.
+                    // The owning source/slot can still replace its ability when its element changes.
+                    return !sameSource || this.getInfo().getSlot() != otherInfo.getSlot() || sameElementRequired;
             }
         }
     }

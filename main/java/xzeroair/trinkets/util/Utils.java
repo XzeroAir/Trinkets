@@ -14,7 +14,9 @@ import java.net.URL;
 
 public class Utils {
 
-    public static Gson gson = new GsonBuilder().setPrettyPrinting().excludeFieldsWithModifiers(Modifier.PRIVATE).create();
+    public static Gson gson = new GsonBuilder().setPrettyPrinting()
+            .excludeFieldsWithModifiers(Modifier.PRIVATE)
+            .create();
 
     public static File getFileLocation(String parent, String file) {
         final File newInstance = new File(parent, file);
@@ -117,13 +119,7 @@ public class Utils {
         return output;
     }
 
-    /**
-     * I need to stop making these and find a reliable lib that includes one.
-     * Simple Pair class for specific use cases.
-     *
-     * @param <A>
-     * @param <B>
-     */
+    /** Holds a pair of values with independently chosen types. */
     public static class TempCache<A, B> {
 
         protected A first;

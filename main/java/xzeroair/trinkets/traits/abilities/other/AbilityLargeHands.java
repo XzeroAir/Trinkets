@@ -26,10 +26,12 @@ import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.ConfigHelper.ConfigObject;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityLargeHands;
 import xzeroair.trinkets.util.helpers.BlockHelperUtil;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 import java.util.List;
 
 public class AbilityLargeHands extends Ability implements IAttackAbility, IMiningAbility {
+
     protected final ConfigAbilityLargeHands CONFIG;
     protected boolean breakingExtendedArea;
 
@@ -90,7 +92,7 @@ public class AbilityLargeHands extends Ability implements IAttackAbility, IMinin
 
     @Override
     public int brokeBlock(EntityLivingBase entity, World world, IBlockState state, BlockPos pos, int expToDrop) {
-        if (world.isRemote || !(entity instanceof EntityPlayer)) {
+        if (!EntityHelper.isServerWorld(world) || !(entity instanceof EntityPlayer)) {
             return expToDrop;
         }
 
@@ -162,7 +164,10 @@ public class AbilityLargeHands extends Ability implements IAttackAbility, IMinin
     }
 
     protected float correctGroundedDigSpeed(EntityLivingBase entity, float speed) {
-        if ((speed > 0F) && !entity.onGround && this.getAbilityHolder().getHandler().getParentProperties().isGrounded()) {
+        if ((speed > 0F) && !entity.onGround && this.getAbilityHolder()
+                .getHandler()
+                .getParentProperties()
+                .isGrounded()) {
             return speed * 5F;
         }
         return speed;

@@ -2,20 +2,130 @@ package xzeroair.trinkets.util;
 
 public class ConstantsLang {
 
-    public static final ConstantsLang INSTANCE = new ConstantsLang();
+    // Live player attribute inspector
+    public static final String STATS_ELEMENTS = "xat.gui.stats.elements";
+    public static final String STATS_CORE = "xat.gui.stats.core";
+    public static final String STATS_OTHER = "xat.gui.stats.other";
+    public static final String STATS_RESISTANCES = "xat.gui.stats.resistances";
+    public static final String STATS_NO_RESISTANCES = "xat.gui.stats.no_resistances";
+    public static final String STATS_RULES = "xat.gui.stats.rules";
+    public static final String STATS_RULE_DETAILS = "xat.gui.stats.rule_details";
+    public static final String STATS_RULES_DESCRIPTION = "xat.gui.stats.rules_description";
+    public static final String STATS_NO_RULES = "xat.gui.stats.no_rules";
+    public static final String STATS_SHOW_INACTIVE = "xat.gui.stats.show_inactive";
+    public static final String STATS_HIDE_INACTIVE = "xat.gui.stats.hide_inactive";
+    public static final String STATS_COLOR_LEGEND = "xat.gui.stats.color_legend";
+    public static final String STATS_BASE = "xat.gui.stats.base";
+    public static final String STATS_CURRENT = "xat.gui.stats.current";
+    public static final String STATS_MODIFIERS = "xat.gui.stats.modifiers";
+    public static final String STATS_NO_MODIFIERS = "xat.gui.stats.no_modifiers";
+    public static final String STATS_OP_FLAT = "xat.gui.stats.operation.flat";
+    public static final String STATS_OP_BASE = "xat.gui.stats.operation.base";
+    public static final String STATS_OP_TOTAL = "xat.gui.stats.operation.total";
+    public static final String STATS_MANA_COST = "xat.gui.stats.mana_cost";
+    public static final String STATS_DESCRIPTION = "xat.gui.stats.description.";
+    public static final String STATS_DESCRIPTION_MISSING = "xat.gui.stats.description_missing";
+    public static final String STATS_RACE_SOURCE = "xat.gui.stats.race_source";
+    public static final String STATS_RULE_SOURCE = "xat.gui.stats.rule_source";
+    public static final String STATS_CONDITION = "xat.gui.stats.condition.";
+    public static final String STATS_NAMED_ABILITY = "xat.gui.stats.named_ability";
+    public static final String STATS_ABILITY_SOURCE = "xat.gui.stats.ability_source";
+    public static final String STATS_SOURCE_FALLBACK = "xat.gui.stats.source_fallback";
+    public static final String STATS_SIZE_BASELINE = "xat.gui.stats.size_baseline";
+    public static final String STATS_MODIFIER_COUNT = "xat.gui.stats.modifier_count";
+    public static final String STATS_CLIENT_VALUES = "xat.gui.stats.client_values";
+    public static final String STATS_OPERATION_ORDER = "xat.gui.stats.operation_order";
+    public static final String STATS_RESISTANCE_DESCRIPTION = "xat.gui.stats.resistance_description";
 
+    // Ability notifications
+    public final static String ABILITY_ENDER_QUEEN_TELEPORT = "xat.ability.ender_queen.teleport";
+    public static final String ABILITY_NO_MANA = "xat.ability.no_mana";
+    public static final String ABILITY_INVALID_COST = "xat.ability.invalid_cost";
+    public static final String ABILITY_NO_AFFINITY = "xat.ability.no_affinity";
+
+    // General tooltips and screens
+    public final static String TOOLTIP_ELEMENT = "xat.tooltip.element";
+    public final static String TOOLTIP_SKILLS = "xat.tooltip.skills";
+    public final static String TOOLTIP_LORE = "xat.tooltip.lore";
+    public final static String TOOLTIP_GENDER = "xat.tooltip.gender";
+    public final static String TOOLTIP_FEMALE = "xat.tooltip.female";
+    public final static String TOOLTIP_MALE = "xat.tooltip.male";
+    public final static String TOOLTIP_IMMUNE = "xat.tooltip.immune";
+    public final static String TOOLTIP_OVERVIEW = "xat.tooltip.overview";
+    public final static String TOOLTIP_PROPERTIES = "xat.tooltip.properties";
+    public final static String TOOLTIP_STATS = "xat.tooltip.stats";
+    public final static String TOOLTIP_REQUIRES = "xat.tooltip.requires";
+    public final static String TOOLTIP_DISABLED = "xat.tooltip.disabled";
+    public final static String TOOLTIP_WEIGHT = "xat.tooltip.weight";
+    public final static String TOOLTIP_MAINHAND = "xat.tooltip.mainhand";
+    public final static String TOOLTIP_OFFHAND = "xat.tooltip.offhand";
+    public final static String TOOLTIP_MAGIC = "xat.tooltip.magic";
+    public final static String TOOLTIP_MELEE = "xat.tooltip.melee";
+    public final static String TOOLTIP_PROJECTILE = "xat.tooltip.projectile";
+    public final static String TOOLTIP_EXPLOSION = "xat.tooltip.explosion";
+    public final static String TOOLTIP_DAMAGE_ALL = "xat.tooltip.damage.all";
+    public final static String TOOLTIP_SLOT_PREFIX = "xat.tooltip.slot.";
+    public final static String TOOLTIP_DAMAGE_MELEE = "xat.tooltip.damage.melee";
+    public final static String TOOLTIP_DAMAGE_PROJECTILE = "xat.tooltip.damage.projectile";
+    public final static String TOOLTIP_DAMAGE_ACCESSORY_ATTACK = "xat.tooltip.damage.accessory_attack";
+    public final static String TOOLTIP_DAMAGE_ARMOR = "xat.tooltip.damage.armor";
+    public final static String TOOLTIP_DAMAGE_ACCESSORY_DEFENSE = "xat.tooltip.damage.accessory_defense";
+    public final static String TOOLTIP_DAMAGE_PORTION = "xat.tooltip.damage.portion";
+    public final static String TOOLTIP_DAMAGE_BONUS = "xat.tooltip.damage.bonus";
+    public final static String TOOLTIP_DAMAGE_BONUS_DAMAGE = "xat.tooltip.damage.bonus_damage";
+    public final static String TOOLTIP_DAMAGE_RESIST = "xat.tooltip.damage.resist";
+    public final static String TOOLTIP_DAMAGE_WEAK = "xat.tooltip.damage.weak";
+    public final static String TOOLTIP_DAMAGE_CONFIGURED = "xat.tooltip.damage.configured";
+    public final static String TOOLTIP_DAMAGE_FLAT_BONUS = "xat.tooltip.damage.flat_bonus";
+    public final static String TOOLTIP_DAMAGE_FLAT_BONUS_DAMAGE = "xat.tooltip.damage.flat_bonus_damage";
+    public final static String TOOLTIP_DAMAGE_PREFIX = "xat.tooltip.damage.";
+    public final static String GUI_SKILLS_UNAVAILABLE = "gui.xat.profile.skills.unavailable";
+    public final static String GUI_LORE_UNAVAILABLE = "gui.xat.profile.lore.unavailable";
+    public final static String GUI_PROPERTIES_EMPTY = "gui.xat.profile.stats.empty";
+    public final static String GUI_RACE_NORMAL = "gui.xat.race.gender.normal";
+    public final static String GUI_NO_ABILITIES = "gui.xat.race.selection.no_abilities";
+    public final static String GUI_NATURAL_FLIGHT = "gui.xat.race.selection.natural_flight";
+    public final static String GUI_DAMAGE_DELEGATED_DDD = "gui.xat.race.properties.damage.delegated_ddd";
+    public final static String GUI_POTION_EFFECTS = "gui.xat.race.properties.effects";
+    public final static String GUI_POTION_RESISTANCES = "gui.xat.race.properties.resistances";
+    public final static String GUI_DAMAGE_STAGE_PREFIX = "gui.xat.race.properties.damage.stage.";
+    public final static String GUI_DAMAGE_OVERHEAL = "gui.xat.race.properties.damage.overheal";
+    public final static String GUI_DAMAGE_OVERHEAL_ENABLED = "gui.xat.race.properties.damage.overheal.enabled";
+    public final static String GUI_DAMAGE_CONVERSION = "gui.xat.race.properties.damage.conversion";
+    public final static String MINECRAFT_YES = "gui.yes";
+
+    // Key prompts and race customization
+    public final static String KEY_ALT = Reference.MODID + ".holdalt";
+    public final static String KEY_CTRL = Reference.MODID + ".holdctrl";
+    public final static String KEY_SHIFT = Reference.MODID + ".holdshift";
+    public final static String RACE_GUI_PATH = "gui." + Reference.MODID + ".race";
+    public final static String GUI_HIDE_MAIN_TRAIT = RACE_GUI_PATH + ".trait.main";
+    public final static String GUI_MAIN_TRAIT_VARIANT = GUI_HIDE_MAIN_TRAIT + ".variant";
+    public final static String GUI_HIDE_ALT_TRAIT = RACE_GUI_PATH + ".trait.alt";
+    public final static String GUI_ALT_TRAIT_VARIANT = GUI_HIDE_ALT_TRAIT + ".variant";
+    public final static String GUI_RACE_INFO = RACE_GUI_PATH + ".stats";
+    public final static String GUI_FLIP_PLAYER = RACE_GUI_PATH + ".flip";
+
+    // Vanilla potion labels
+    public final static String MINECRAFT_POTION_FIRE_RESISTANCE = "effect.fireResistance";
+    public final static String MINECRAFT_POTION_WATER_BREATHING = "effect.water_breathing";
+    public final static String MINECRAFT_POTION_RESISTANCE = "effect.resistance";
+    public final static String MINECRAFT_POTION_WITHER = "effect.wither";
+
+    // Damage display keys
     public final static String DAMAGE_TYPE = Reference.MODID + ".damagetype";
-    public final static String DAMAGE_TYPE_AIR = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.AIR;
-    public final static String DAMAGE_TYPE_DARK = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.DARK;
-    public final static String DAMAGE_TYPE_EARTH = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.EARTH;
-    public final static String DAMAGE_TYPE_FIRE = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.FIRE;
-    public final static String DAMAGE_TYPE_ICE = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.ICE;
-    public final static String DAMAGE_TYPE_LIGHT = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.LIGHT;
-    public final static String DAMAGE_TYPE_LIGHTNING = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.LIGHTNING;
-    public final static String DAMAGE_TYPE_POISON = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.POISON;
-    public final static String DAMAGE_TYPE_VOID = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.VOID;
-    public final static String DAMAGE_TYPE_WATER = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.WATER;
-    public final static String DAMAGE_TYPE_BLEED = DAMAGE_TYPE + "." + TrinketsRegistryNames.ModDamageTypes.BLEED;
+    public final static String DAMAGE_TYPE_AIR = TrinketsRegistryNames.ModDamageTypes.AIR;
+    public final static String DAMAGE_TYPE_DARK = TrinketsRegistryNames.ModDamageTypes.DARK;
+    public final static String DAMAGE_TYPE_EARTH = TrinketsRegistryNames.ModDamageTypes.EARTH;
+    public final static String DAMAGE_TYPE_FIRE = TrinketsRegistryNames.ModDamageTypes.FIRE;
+    public final static String DAMAGE_TYPE_ICE = TrinketsRegistryNames.ModDamageTypes.ICE;
+    public final static String DAMAGE_TYPE_LIGHT = TrinketsRegistryNames.ModDamageTypes.LIGHT;
+    public final static String DAMAGE_TYPE_LIGHTNING = TrinketsRegistryNames.ModDamageTypes.LIGHTNING;
+    public final static String DAMAGE_TYPE_POISON = TrinketsRegistryNames.ModDamageTypes.POISON;
+    public final static String DAMAGE_TYPE_VOID = TrinketsRegistryNames.ModDamageTypes.VOID;
+    public final static String DAMAGE_TYPE_WOOD = TrinketsRegistryNames.ModDamageTypes.WOOD;
+    public final static String DAMAGE_TYPE_WATER = TrinketsRegistryNames.ModDamageTypes.WATER;
+    public final static String DAMAGE_TYPE_BLEED = TrinketsRegistryNames.ModDamageTypes.BLEED;
 
     /**
      * xat.effect
@@ -32,7 +142,7 @@ public class ConstantsLang {
     public final static String EFFECT_IMMUNITY_LIGHT        = EFFECT + "." + TrinketsRegistryNames.ModElements.LIGHT + "_resistance";
     public final static String EFFECT_IMMUNITY_DARK         = EFFECT + "." + TrinketsRegistryNames.ModElements.DARK + "_resistance";
     public final static String EFFECT_IMMUNITY_VOID         = EFFECT + "." + TrinketsRegistryNames.ModElements.VOID + "_resistance";
-    //@formatter:ob
+    //@formatter:on
     /**
      * xat.effect.potion
      */
@@ -48,7 +158,7 @@ public class ConstantsLang {
     public final static String POTION_IMMUNITY_LIGHT        = POTION + "." + TrinketsRegistryNames.ModElements.LIGHT + "_resistance";
     public final static String POTION_IMMUNITY_DARK         = POTION + "." + TrinketsRegistryNames.ModElements.DARK + "_resistance";
     public final static String POTION_IMMUNITY_VOID         = POTION + "." + TrinketsRegistryNames.ModElements.VOID + "_resistance";
-    //@formatter:ob
+    //@formatter:on
 
     /**
      * xat.effect.splash_potion
@@ -65,7 +175,7 @@ public class ConstantsLang {
     public final static String POTION_SPLASH_IMMUNITY_LIGHT        = POTION_SPLASH + "." + TrinketsRegistryNames.ModElements.LIGHT + "_resistance";
     public final static String POTION_SPLASH_IMMUNITY_DARK         = POTION_SPLASH + "." + TrinketsRegistryNames.ModElements.DARK + "_resistance";
     public final static String POTION_SPLASH_IMMUNITY_VOID         = POTION_SPLASH + "." + TrinketsRegistryNames.ModElements.VOID + "_resistance";
-    //@formatter:ob
+    //@formatter:on
     /**
      * xat.effect.lingering_potion
      */
@@ -81,7 +191,7 @@ public class ConstantsLang {
     public final static String POTION_LINGERING_IMMUNITY_LIGHT        = POTION_LINGERING + "." + TrinketsRegistryNames.ModElements.LIGHT + "_resistance";
     public final static String POTION_LINGERING_IMMUNITY_DARK         = POTION_LINGERING + "." + TrinketsRegistryNames.ModElements.DARK + "_resistance";
     public final static String POTION_LINGERING_IMMUNITY_VOID         = POTION_LINGERING + "." + TrinketsRegistryNames.ModElements.VOID + "_resistance";
-    //@formatter:ob
+    //@formatter:on
     /**
      * xat.effect.tipped_arrow
      */
@@ -97,7 +207,7 @@ public class ConstantsLang {
     public final static String TIPPED_ARROW_IMMUNITY_LIGHT        = TIPPED_ARROW + "." + TrinketsRegistryNames.ModElements.LIGHT + "_resistance";
     public final static String TIPPED_ARROW_IMMUNITY_DARK         = TIPPED_ARROW + "." + TrinketsRegistryNames.ModElements.DARK + "_resistance";
     public final static String TIPPED_ARROW_IMMUNITY_VOID         = TIPPED_ARROW + "." + TrinketsRegistryNames.ModElements.VOID + "_resistance";
-    //@formatter:ob
+    //@formatter:on
 
     ///  RACES
     //@formatter:off
@@ -139,6 +249,7 @@ public class ConstantsLang {
     public final static String ELEMENT_LIGHT           = ELEMENT + "." + TrinketsRegistryNames.ModElements.LIGHT;
     public final static String ELEMENT_DARK            = ELEMENT + "." + TrinketsRegistryNames.ModElements.DARK;
     public final static String ELEMENT_VOID            = ELEMENT + "." + TrinketsRegistryNames.ModElements.VOID;
+    public final static String ELEMENT_WOOD            = ELEMENT + "." + TrinketsRegistryNames.ModElements.WOOD;
     //@formatter:on
     ///
 

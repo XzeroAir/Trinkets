@@ -18,7 +18,6 @@ public class DrawingHelper {
         final float f1 = 1.0F / tileHeight;
         final Tessellator tessellator = Tessellator.getInstance();
         final BufferBuilder bufferbuilder = tessellator.getBuffer();
-//		bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX);
         bufferbuilder.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
         bufferbuilder.pos(x, y + height, z).tex(u * f, (v + vHeight) * f1).endVertex();
         bufferbuilder.pos(x + width, y + height, z).tex((u + uWidth) * f, (v + vHeight) * f1).endVertex();

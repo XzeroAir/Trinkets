@@ -4,12 +4,16 @@ import baubles.api.BaubleType;
 import baubles.api.cap.BaublesCapabilities;
 import baubles.api.cap.IBaublesItemHandler;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.api.TrinketHelper.SlotInformation;
 import xzeroair.trinkets.api.TrinketHelper.SlotInformation.ItemHandlerType;
 import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.network.NetworkHandler;
+import xzeroair.trinkets.network.SyncItemDataPacket;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -70,7 +74,10 @@ public class BaublesHelper {
         if (item == null) {
             return ItemStack.EMPTY;
         }
-        return getBaubleStack(entity, stack -> !stack.isEmpty() && stack.getItem().getRegistryName().toString().contentEquals(item.getRegistryName().toString()));
+        return getBaubleStack(entity, stack -> !stack.isEmpty() && stack.getItem()
+                .getRegistryName()
+                .toString()
+                .contentEquals(item.getRegistryName().toString()));
     }
 
     public static ItemStack getBaubleStack(EntityLivingBase entity, Predicate<ItemStack> predicate) {
@@ -97,6 +104,21 @@ public class BaublesHelper {
                 final ItemStack stack = handler.getStackInSlot(i);
                 if (!stack.isEmpty()) {
                     consumer.accept(stack);
+                }
+            }
+        });
+    }
+
+    /** Keep optional handler types and lambda signatures inside the Baubles bridge. */
+    public static void syncSlots(EntityPlayer target, EntityPlayer observer) {
+        getBaublesHandler(target, handler -> {
+            for (int i = 0; i < handler.getSlots(); i++) {
+                final ItemStack stack = handler.getStackInSlot(i);
+                if (stack.isEmpty()) {
+                    final SyncItemDataPacket packet = new SyncItemDataPacket(target, stack, stack.getTagCompound(), i, ItemHandlerType.BAUBLES, true, false);
+                    NetworkHandler.sendTo(packet, (EntityPlayerMP) observer);
+                } else {
+                    Capabilities.getTrinketProperties(stack, properties -> properties.sendInformationToPlayer(target, observer));
                 }
             }
         });

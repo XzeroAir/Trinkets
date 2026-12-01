@@ -16,18 +16,19 @@ import xzeroair.trinkets.client.keybinds.ModKeyBindings;
 import xzeroair.trinkets.init.ModPotionTypes;
 import xzeroair.trinkets.network.NetworkHandler;
 import xzeroair.trinkets.network.particles.EffectsRenderPacket;
-import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.traits.abilities.interfaces.IMovementAbility;
 import xzeroair.trinkets.traits.abilities.interfaces.ITickableAbility;
+import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
-import xzeroair.trinkets.util.helpers.TargetingPredicates;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityDodge;
 import xzeroair.trinkets.util.handlers.Counter;
+import xzeroair.trinkets.util.helpers.EntityHelper;
+import xzeroair.trinkets.util.helpers.TargetingPredicates;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
-import javax.annotation.Nullable;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 public class AbilityDodge extends Ability implements ITickableAbility, IMovementAbility {
 
@@ -43,6 +44,8 @@ public class AbilityDodge extends Ability implements ITickableAbility, IMovement
     protected int lastDodgeTick = -1;
 
     protected final ConfigAbilityDodge CONFIG;
+    protected boolean USE_AFFINITY;
+    protected float COST;
 
     public AbilityDodge() {
         this(TrinketsConfig.SERVER.ABILITIES.DODGE);
@@ -50,6 +53,8 @@ public class AbilityDodge extends Ability implements ITickableAbility, IMovement
 
     public AbilityDodge(@Nonnull ConfigAbilityDodge config) {
         super(TrinketsRegistryNames.ModAbilities.DODGING);
+        this.USE_AFFINITY = config.USE_AFFINITY;
+        this.COST = config.COST;
         this.CONFIG = config;
         this.setAbilityEnabled(config.ENABLED);
     }
@@ -102,7 +107,7 @@ public class AbilityDodge extends Ability implements ITickableAbility, IMovement
 
     @Nullable
     protected Vec3d getDodgeMotion(Entity entity, int direction) {
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             return null;
         }
         final Vec3d look = entity.getLookVec();
@@ -127,10 +132,10 @@ public class AbilityDodge extends Ability implements ITickableAbility, IMovement
     }
 
     public void applyDodgeEffects(Entity entity) {
-        if (entity.world.isRemote) {
+        final World world = EntityHelper.getWorld(entity);
+        if (!EntityHelper.isServerWorld(world)) {
             return;
         }
-        final World world = entity.getEntityWorld();
         if (world instanceof WorldServer) {
             NetworkHandler.sendToClients((WorldServer) world, entity.getPosition(), new EffectsRenderPacket(entity, entity.posX, entity.posY + (entity.height * 0.5F), entity.posZ, entity.posX, entity.posY, entity.posZ, 12648447, Reference.EFFECT_LIGHTNING_ORB, 0.8F, 1));
         }
@@ -142,8 +147,9 @@ public class AbilityDodge extends Ability implements ITickableAbility, IMovement
         if (potion == null) {
             return;
         }
-        final boolean pvpEnabled = TargetingPredicates.isPvpEnabled(entity.world, entity);
-        for (final EntityLivingBase targetEntity : entity.world.getEntitiesWithinAABB(EntityLivingBase.class, entity.getEntityBoundingBox().grow(distance, 1, distance))) {
+        final boolean pvpEnabled = TargetingPredicates.isPvpEnabled(world, entity);
+        for (final EntityLivingBase targetEntity : world.getEntitiesWithinAABB(EntityLivingBase.class, entity.getEntityBoundingBox()
+                .grow(distance, 1, distance))) {
             if (targetEntity != entity && TargetingPredicates.isCombatTarget(targetEntity, pvpEnabled)) {
                 final PotionEffect activeEffect = targetEntity.getActivePotionEffect(potion);
                 final int duration = 3 * 20;
@@ -158,17 +164,20 @@ public class AbilityDodge extends Ability implements ITickableAbility, IMovement
         if (!this.getAbilityHolder().getHandler().getParentProperties().isGrounded() || entity.isSneaking()) {
             return false;
         }
-        if (Trinkets.MOD_COMPAT.ElenaiDodge1 && TrinketsConfig.getClientStore().MOD_COMPAT_ELENAI_DODGE) {
+        if (Trinkets.MOD_COMPAT.ElenaiDodge1 && (EntityHelper.isClientWorld(entity) ? TrinketsConfig.getClientStore().MOD_COMPAT_ELENAI_DODGE : EntityHelper.isServerWorld(entity) && TrinketsConfig.compat.ELENAI_DODGE)) {
             return false;
         }
-        if (entity.world.isRemote) {
-            return Capabilities.getMagicStats(entity, false, (magic, rtn) -> magic.canSpendMana(this.CONFIG.COST));
+        if (EntityHelper.isClientWorld(entity)) {
+            return Capabilities.getMagicStats(entity, false, (magic, rtn) -> magic.canSpendMana(this.COST, this.USE_AFFINITY));
+        }
+        if (!EntityHelper.isServerWorld(entity)) {
+            return false;
         }
         if ((this.CONFIG.COOLDOWN > 0) && (this.lastDodgeTick >= 0) && ((entity.ticksExisted - this.lastDodgeTick) < this.CONFIG.COOLDOWN)) {
             return false;
         }
         final Vec3d motion = this.getDodgeMotion(entity, direction);
-        if ((motion == null) || !Capabilities.getMagicStats(entity, true, (magic, rtn) -> magic.spendMana(this.CONFIG.COST))) {
+        if ((motion == null) || !Capabilities.getMagicStats(entity, true, (magic, rtn) -> magic.spendMana(this.CONFIG.COST, this.USE_AFFINITY))) {
             return false;
         }
         this.lastDodgeTick = entity.ticksExisted;
@@ -257,5 +266,23 @@ public class AbilityDodge extends Ability implements ITickableAbility, IMovement
         }
         this.resetDodgePresses();
         return true;
+    }
+
+    @Override
+    public void loadDataCache(NBTTagCompound tag) {
+        if (tag != null && tag.hasKey("COST", 99)) {
+            this.COST = tag.getFloat("COST");
+        }
+        if (tag != null && tag.hasKey("USE_AFFINITY", 1)) {
+            this.USE_AFFINITY = tag.getBoolean("USE_AFFINITY");
+        }
+    }
+
+    @Override
+    public NBTTagCompound sendAbilityData() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setFloat("COST", this.COST);
+        tag.setBoolean("USE_AFFINITY", this.USE_AFFINITY);
+        return tag;
     }
 }

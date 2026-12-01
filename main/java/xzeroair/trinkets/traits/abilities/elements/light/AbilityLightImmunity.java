@@ -12,6 +12,6 @@ public class AbilityLightImmunity extends AbilityElementalImmunity {
     }
 
     public AbilityLightImmunity(ConfigAbilityImmunityLight config) {
-        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_LIGHT, "isLight", config.ENABLED);
+        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_LIGHT, "isLight", config.ENABLED, config.PROTECTION);
     }
 }

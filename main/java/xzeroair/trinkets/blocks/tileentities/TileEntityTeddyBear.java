@@ -66,14 +66,16 @@ public class TileEntityTeddyBear extends TileEntity implements ITickable {
 
     @Override
     public void mirror(@Nonnull Mirror mirrorIn) {
-        if ((this.world != null) && (this.world.getBlockState(this.getPos()).getValue(BlockTeddyBear.FACING) == EnumFacing.UP)) {
+        if ((this.world != null) && (this.world.getBlockState(this.getPos())
+                .getValue(BlockTeddyBear.FACING) == EnumFacing.UP)) {
             this.facingRotation = mirrorIn.mirrorRotation(this.facingRotation, 16);
         }
     }
 
     @Override
     public void rotate(@Nonnull Rotation rotationIn) {
-        if ((this.world != null) && (this.world.getBlockState(this.getPos()).getValue(BlockTeddyBear.FACING) == EnumFacing.UP)) {
+        if ((this.world != null) && (this.world.getBlockState(this.getPos())
+                .getValue(BlockTeddyBear.FACING) == EnumFacing.UP)) {
             this.facingRotation = rotationIn.rotate(this.facingRotation, 16);
         }
     }

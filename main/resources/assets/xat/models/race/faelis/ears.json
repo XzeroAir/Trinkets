@@ -1,0 +1,71 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "ear": "xat:races/faelis/ears_model",
+    "particle": "xat:races/faelis/ears_model"
+  },
+  "elements": [
+    {
+      "name": "outer_front_and_back",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        0.0016
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            8,
+            8
+          ],
+          "texture": "#ear",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": "#ear",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "name": "inner_front",
+      "from": [
+        0,
+        0,
+        -0.0016
+      ],
+      "to": [
+        16,
+        16,
+        -0.0008
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            0,
+            16
+          ],
+          "texture": "#ear",
+          "tintindex": 1
+        }
+      }
+    }
+  ]
+}

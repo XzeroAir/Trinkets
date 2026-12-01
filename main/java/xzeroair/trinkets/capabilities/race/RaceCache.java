@@ -58,18 +58,21 @@ public class RaceCache {
     }
 
     public int getPrimaryColor() {
-        return this.getPrimaryElement() == Elements.NEUTRAL ? this.getRace().getPrimaryColor() : this.getPrimaryElement().getPrimaryColor();
+        return this.getPrimaryElement() == Elements.NEUTRAL ? this.getRace()
+                .getPrimaryColor() : this.getPrimaryElement().getPrimaryColor();
     }
 
     public int getSecondaryColor() {
-        return this.getSecondaryElement() == Elements.NEUTRAL ? this.getPrimaryElement() == Elements.NEUTRAL ? this.getRace().getSecondaryColor() : this.getPrimaryElement().getSecondaryColor() : this.getSecondaryElement().getPrimaryColor();
+        return this.getSecondaryElement() == Elements.NEUTRAL ? this.getPrimaryElement() == Elements.NEUTRAL ? this.getRace()
+                .getSecondaryColor() : this.getPrimaryElement().getSecondaryColor() : this.getSecondaryElement()
+                       .getPrimaryColor();
     }
 
     public NBTTagCompound saveToNBT(@Nonnull NBTTagCompound tag) {
         tag.setInteger("race", this.getRace().getID());
         tag.setInteger("element", this.getPrimaryElement().getID());
         tag.setInteger("secondary", this.getSecondaryElement().getID());
-        tag.setBoolean("temporary", true);
+        tag.setBoolean("temporary", this.temporary);
         tag.setInteger("duration", this.duration);
         tag.setString("potion", this.potion);
         return tag;
@@ -79,7 +82,7 @@ public class RaceCache {
         final EntityRace race = tag.hasKey("race") ? EntityRace.getRaceById(tag.getInteger("race")) : EntityRaces.none;
         final Element element = tag.hasKey("element") ? Element.getById(tag.getInteger("element")) : Elements.NEUTRAL;
         final Element secondary = tag.hasKey("secondary") ? Element.getById(tag.getInteger("secondary")) : Elements.NEUTRAL;
-        final boolean temp = tag.hasKey("temporary");
+        final boolean temp = tag.getBoolean("temporary");
         final int dur = temp && tag.hasKey("duration") ? tag.getInteger("duration") : 0;
         final String pot = temp && tag.hasKey("potion") ? tag.getString("potion") : "";
         return new RaceCache(race == null ? EntityRaces.none : race, element == null ? Elements.NEUTRAL : element, secondary == null ? Elements.NEUTRAL : secondary, temp, dur, pot);
@@ -106,6 +109,10 @@ public class RaceCache {
     public RaceCache setPotion(String potion) {
         this.potion = potion;
         return this;
+    }
+
+    public String getPotion() {
+        return this.potion;
     }
 
     public boolean compare(RaceCache other) {

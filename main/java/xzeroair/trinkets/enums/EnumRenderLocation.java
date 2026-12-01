@@ -1,7 +1,7 @@
 package xzeroair.trinkets.enums;
 
 public enum EnumRenderLocation {
-    //@formatter:off
+
     ALWAYS(0),
     ITEM(1),
     GUI(2),
@@ -17,7 +17,7 @@ public enum EnumRenderLocation {
     RACE_BEFORE(12),
     RACE_AFTER(13),
     NEVER(99);
-    //@formatter:on
+
     private static final EnumRenderLocation[] ID = new EnumRenderLocation[values().length];
 
     private int id;

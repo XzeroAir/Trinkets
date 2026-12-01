@@ -37,8 +37,7 @@ public class TrinketShapelessRecipe extends ShapelessOreRecipe {
 
     @Override
     public ItemStack getCraftingResult(final InventoryCrafting inv) {
-        // Get the default output
-        return super.getCraftingResult(inv); // Return the modified output
+        return super.getCraftingResult(inv);
     }
 
     @Override

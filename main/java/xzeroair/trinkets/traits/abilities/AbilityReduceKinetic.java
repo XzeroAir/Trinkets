@@ -44,7 +44,7 @@ public class AbilityReduceKinetic extends Ability implements IAttackAbility, IJu
     public boolean fall(EntityLivingBase entity, float distance, float multiplier, boolean cancel) {
         if (this.AMOUNT <= 0) {
             if (this.COST > 0) {
-                boolean spent = Capabilities.getMagicStats(entity, true, (magic, rtn) -> magic.spendMana(this.COST));
+                boolean spent = Capabilities.getMagicStats(entity, true, (magic, rtn) -> magic.spendMana(this.COST, this.CONFIG.USE_AFFINITY));
                 return spent;
             }
             return true;
@@ -56,7 +56,7 @@ public class AbilityReduceKinetic extends Ability implements IAttackAbility, IJu
     public float fallDamageMultiplier(EntityLivingBase entity, float multiplier) {
         if (this.AMOUNT != 1F) {
             if (this.COST > 0) {
-                boolean spent = Capabilities.getMagicStats(entity, true, (magic, rtn) -> magic.spendMana(this.COST));
+                boolean spent = Capabilities.getMagicStats(entity, true, (magic, rtn) -> magic.spendMana(this.COST, this.CONFIG.USE_AFFINITY));
                 if (!spent) {
                     return multiplier;
                 }
@@ -71,7 +71,7 @@ public class AbilityReduceKinetic extends Ability implements IAttackAbility, IJu
         if (this.AMOUNT != 1F) {
             if (source.equals(DamageSource.FALL) || source.equals(DamageSource.FALLING_BLOCK) || source.equals(DamageSource.FLY_INTO_WALL)) {
                 if (this.COST > 0) {
-                    boolean spent = Capabilities.getMagicStats(attacked, true, (magic, rtn) -> magic.spendMana(this.COST));
+                    boolean spent = Capabilities.getMagicStats(attacked, true, (magic, rtn) -> magic.spendMana(this.COST, this.CONFIG.USE_AFFINITY));
                     if (!spent) {
                         return dmg;
                     }
@@ -87,7 +87,7 @@ public class AbilityReduceKinetic extends Ability implements IAttackAbility, IJu
         if (this.AMOUNT <= 0) {
             if (source.equals(DamageSource.FALL) || source.equals(DamageSource.FALLING_BLOCK) || source.equals(DamageSource.FLY_INTO_WALL)) {
                 if (this.COST > 0) {
-                    return Capabilities.getMagicStats(attacked, true, (magic, rtn) -> magic.spendMana(this.COST));
+                    return Capabilities.getMagicStats(attacked, true, (magic, rtn) -> magic.spendMana(this.COST, this.CONFIG.USE_AFFINITY));
                 }
                 return true;
             }

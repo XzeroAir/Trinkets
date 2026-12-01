@@ -21,9 +21,9 @@ public interface IMovementAbility extends IKeyBindInterface {
     }
 
     /**
-     * Receives one coherent movement-input snapshot. Every changed movement callback runs so an
-     * ability can observe combined input; the snapshot is omitted only if any callback cancels it.
-     * Override this only for a compound gesture that intentionally owns dispatch, such as Dodge.
+     * Calls every movement callback whose input changed, including combined key presses.
+     * Returns false if any callback rejects the input. Abilities with their own
+     * combined gestures, such as Dodge, can override this dispatch.
      */
     public default boolean onMovement(Entity entity, int primaryState, boolean primaryDown, boolean auxiliaryDown, int left, int right, int forward, int back, int jump, int sneak, @Nullable NBTTagCompound payload) {
         boolean accepted = true;

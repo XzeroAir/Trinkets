@@ -3,6 +3,7 @@ package xzeroair.trinkets.races.dragon.config;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityPoison;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 
 public class ConfigPoisonDragon {
@@ -34,20 +35,24 @@ public class ConfigPoisonDragon {
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
     public String[] DAMAGE_TYPES_TO_IGNORE = {
-            "onHurt:*;isPoison",
-            "onHurt:*;isWater;1.50"
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Poison\"]}},\"effect\":{\"type\":\"resist\",\"percent\":100.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Water\"]}},\"effect\":{\"type\":\"weak\",\"percent\":50.0}"
     };
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.maxHealth, Amount:0.25, Operation:1",
-            "Name:generic.attackDamage, Amount:0.5, Operation:1",
-            "Name:generic.armorToughness, Amount:0.5, Operation:1",
-            "Name:xat.flyspeed, Amount:-0.4, Operation:2"
-            //@formatter:on
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":1.0,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":100,\"operation\":0}",
+            "{\"attribute\":\"generic.maxHealth\",\"amount\":0.25,\"operation\":1,\"saved\":true}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.5,\"operation\":1}",
+            "{\"attribute\":\"generic.armorToughness\",\"amount\":0.5,\"operation\":1}",
+            "{\"attribute\":\"xat.flyspeed\",\"amount\":-0.4,\"operation\":2}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}"
     };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
@@ -61,5 +66,10 @@ public class ConfigPoisonDragon {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{"ddd_poison=100%"}, new String[]{});
+
     }
 }

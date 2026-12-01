@@ -4,10 +4,10 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.races.dwarf.config.elements.*;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilitySkilledMiner;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
-import xzeroair.trinkets.util.config.race.RaceMagicConfig;
-import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 
 public class DwarfConfig {
 
@@ -16,7 +16,7 @@ public class DwarfConfig {
     public DwarfConfig() {
     }
 
-    /// Default Abilities
+    // Default abilities
     @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES)
@@ -71,25 +71,25 @@ public class DwarfConfig {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.maxHealth, Amount:-0.3, Operation:1",
-            "Name:generic.knockbackResistance; Amount:0.2; Operation:1",
-            "Name:generic.movementSpeed, Amount:-0.25, Operation:1",
-            "Name:generic.attackDamage, Amount:0.25, Operation:1",
-            "Name:generic.attackSpeed, Amount:-0.25, Operation:2",
-            "Name:generic.armorToughness, Amount:0.25, Operation:2",
-            //@formatter:on
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":0.5,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":0,\"operation\":0}",
+            "{\"attribute\":\"generic.maxHealth\",\"amount\":-0.3,\"operation\":1,\"saved\":true}",
+            "{\"attribute\":\"generic.knockbackResistance\",\"amount\":0.2,\"operation\":1}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.25,\"operation\":1}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.25,\"operation\":1}",
+            "{\"attribute\":\"generic.attackSpeed\",\"amount\":-0.25,\"operation\":2}",
+            "{\"attribute\":\"generic.armorToughness\",\"amount\":0.25,\"operation\":2}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}"
     };
 
-    @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC)
-    public RaceMagicConfig MAGIC = new RaceMagicConfig(100);
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_SIZE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_SIZE_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_SIZE)
-    public RaceSizeConfig SIZE = new RaceSizeConfig(75, 75);
+    public RaceSizeConfig SIZE = new RaceSizeConfig(75, 75, 0, -4);
 
     @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_COMMENT)
@@ -147,9 +147,14 @@ public class DwarfConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WATER_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WATER)
         public ConfigWaterDwarf WATER = new ConfigWaterDwarf();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD)
+        public ConfigWoodDwarf WOOD = new ConfigWoodDwarf();
     }
 
-    /// Default Compat
+    // Default compatibility settings
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_COMPAT)
@@ -161,6 +166,11 @@ public class DwarfConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{}, new String[]{});
 
     }
 

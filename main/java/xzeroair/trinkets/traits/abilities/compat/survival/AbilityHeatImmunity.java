@@ -38,7 +38,9 @@ public class AbilityHeatImmunity extends AbilitySurvivalMod implements ITickable
     @Override
     public boolean potionApplied(EntityLivingBase entity, PotionEffect effect, boolean cancel) {
         final List<Potion> hyperthermia = SurvivalCompat.getHyperthermiaEffects();
-        if (hyperthermia.contains(effect.getPotion())) return true;
+        if (hyperthermia.contains(effect.getPotion())) {
+            return true;
+        }
         return cancel;
     }
 

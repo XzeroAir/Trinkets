@@ -9,6 +9,7 @@ import xzeroair.trinkets.client.races.dwarf.RaceDwarfRenderer;
 import xzeroair.trinkets.races.taurus.RaceTaurus;
 
 public class RaceTaurusRenderer extends RaceDefaultRenderer<RaceDwarfRenderer, RaceTaurus> {
+
     public RaceTaurusRenderer(EntityLivingBase entity, RaceTaurus raceTaurus) {
         super(entity, raceTaurus);
     }
@@ -20,12 +21,25 @@ public class RaceTaurusRenderer extends RaceDefaultRenderer<RaceDwarfRenderer, R
             return;
         }
         if (this.getHandler().getTraitVariant() == 0) {
-            RaceTaurusFemaleHorns.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler().getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler().getColorOption() > 0 ? this.getHandler().getPrimaryTraitColor() : this.getHandler().getSecondaryTraitColor(), this.getHandler().getTraitAuxColor());
+            RaceTaurusFemaleHorns.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                    .getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler()
+                    .getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler()
+                                                                                                  .getColorOption() > 0 ? this.getHandler()
+                                                                                                  .getPrimaryTraitColor() : this.getHandler()
+                                                                                                  .getSecondaryTraitColor(), this.getHandler()
+                    .getTraitAuxColor());
         } else if (this.getHandler().getTraitVariant() == 1) {
-            RaceTaurusHorns.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler().getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler().getColorOption() > 0 ? this.getHandler().getPrimaryTraitColor() : this.getHandler().getSecondaryTraitColor(), this.getHandler().getTraitAuxColor());
+            RaceTaurusHorns.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                    .getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler()
+                    .getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler()
+                                                                                                  .getColorOption() > 0 ? this.getHandler()
+                                                                                                  .getPrimaryTraitColor() : this.getHandler()
+                                                                                                  .getSecondaryTraitColor(), this.getHandler()
+                    .getTraitAuxColor());
         }
         if (this.getHandler().getTraitAuxVariant() == 0) {
-            RaceTaurusBell.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitAuxVariant(), this.getHandler().getTraitAuxColor());
+            RaceTaurusBell.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                    .getTraitAuxVariant(), this.getHandler().getTraitAuxColor());
         }
     }
 

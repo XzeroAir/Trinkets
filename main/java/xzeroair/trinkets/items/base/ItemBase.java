@@ -77,7 +77,8 @@ public class ItemBase extends Item implements IsModelLoaded, IElementProvider {
     public ICapabilityProvider initCapabilities(@Nonnull ItemStack stack, @Nullable NBTTagCompound nbt) {
         TrinketProperties newProperties = new TrinketProperties(stack);
         if (stack.getItem() instanceof IElementProvider) {
-            newProperties.getElementalAttributes().setPrimaryElement(((IElementProvider) stack.getItem()).getPrimaryElement());
+            newProperties.getElementalAttributes()
+                    .setPrimaryElement(((IElementProvider) stack.getItem()).getPrimaryElement());
         }
         return new CapabilityProviderBase<>(Capabilities.ITEM_TRINKET, newProperties);
     }
@@ -118,7 +119,10 @@ public class ItemBase extends Item implements IsModelLoaded, IElementProvider {
     @Nullable
     @Override
     public NBTTagCompound getNBTShareTag(@Nonnull ItemStack stack) {
-        return Capabilities.getTrinketProperties(stack, super.getNBTShareTag(stack), (prop, rtn) -> prop.saveToNBT(prop.getTag()));
+        return Capabilities.getTrinketProperties(stack, super.getNBTShareTag(stack), (prop, tag) -> {
+            // Sharing must not change the stack that storage systems compare.
+            return prop.saveToNBT(tag == null ? new NBTTagCompound() : tag.copy());
+        });
     }
 
     @Override
@@ -131,7 +135,8 @@ public class ItemBase extends Item implements IsModelLoaded, IElementProvider {
 
     @Override
     public Element getPrimaryElement(ItemStack stack) {
-        return Capabilities.getTrinketProperties(stack, this.getPrimaryElement(), (prop, e) -> prop.getElementalAttributes().getPrimaryElement());
+        return Capabilities.getTrinketProperties(stack, this.getPrimaryElement(), (prop, e) -> prop.getElementalAttributes()
+                .getPrimaryElement());
     }
 
     @Override

@@ -21,11 +21,11 @@ public class ParticleLightning extends Particle {
 
     List<Vec3d> points = new ArrayList<>();
     private static final VertexFormat VERTEX_FORMAT = (new VertexFormat()).addElement(DefaultVertexFormats.POSITION_3F)
-                                                                          .addElement(DefaultVertexFormats.TEX_2F)
-                                                                          .addElement(DefaultVertexFormats.COLOR_4UB)
-                                                                          .addElement(DefaultVertexFormats.TEX_2S)
-                                                                          .addElement(DefaultVertexFormats.NORMAL_3B)
-                                                                          .addElement(DefaultVertexFormats.PADDING_1B);
+            .addElement(DefaultVertexFormats.TEX_2F)
+            .addElement(DefaultVertexFormats.COLOR_4UB)
+            .addElement(DefaultVertexFormats.TEX_2S)
+            .addElement(DefaultVertexFormats.NORMAL_3B)
+            .addElement(DefaultVertexFormats.PADDING_1B);
     protected double prevPosX2;
     protected double prevPosY2;
     protected double prevPosZ2;
@@ -135,8 +135,7 @@ public class ParticleLightning extends Particle {
                 final float t2 = (float) ((lp.y + ((this.points.get(clamped).y - lp.y) * partialTicks)) - interpPosY);
                 final float t3 = (float) ((lp.z + ((this.points.get(clamped).z - lp.z) * partialTicks)) - interpPosZ);
                 buffer.pos(t1, t2, t3).tex(0, 0).color(r, g, b, a)
-                      //						.lightmap(lmv, lmv2)
-                      .endVertex();
+                        .endVertex();
             }
             Tessellator.getInstance().draw();
 
@@ -149,8 +148,7 @@ public class ParticleLightning extends Particle {
                 final float t2 = (float) ((lp.y + ((this.points.get(clamped).y - lp.y) * partialTicks)) - interpPosY);
                 final float t3 = (float) ((lp.z + ((this.points.get(clamped).z - lp.z) * partialTicks)) - interpPosZ);
                 buffer.pos(t1, t2, t3).tex(0, 0).color(r, g, b, a * 0.5F)
-                      //						.lightmap(lmv, lmv2)
-                      .endVertex();
+                        .endVertex();
             }
             Tessellator.getInstance().draw();
             GlStateManager.enableTexture2D();
@@ -159,7 +157,9 @@ public class ParticleLightning extends Particle {
             GlStateManager.glLineWidth(2F);
             GlStateManager.popMatrix();
             if (!this.stablePath) {
-                this.points.clear();
+                if (!this.points.isEmpty()) {
+                    this.points.clear();
+                }
             }
         }
     }

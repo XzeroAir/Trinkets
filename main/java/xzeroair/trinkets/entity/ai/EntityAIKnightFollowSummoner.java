@@ -13,9 +13,9 @@ import xzeroair.trinkets.entity.EntitySummonWrapper;
 
 public class EntityAIKnightFollowSummoner extends EntityAIBase {
 
-    private static final double FOLLOW_SPEED = 1.0D;
-    private static final float START_DISTANCE = 8.0F;
-    private static final float STOP_DISTANCE = 6.0F;
+    protected static double FOLLOW_SPEED = 1.0D;
+    protected static float START_DISTANCE = 8.0F;
+    protected static float STOP_DISTANCE = 6.0F;
 
     private final EntitySummonWrapper knight;
     private final PathNavigate navigation;
@@ -120,6 +120,6 @@ public class EntityAIKnightFollowSummoner extends EntityAIBase {
         final double halfWidth = this.knight.width * 0.5D;
         final AxisAlignedBB bounds = new AxisAlignedBB(x - halfWidth, y, z - halfWidth, x + halfWidth, y + this.knight.height, z + halfWidth);
         return state.getBlockFaceShape(this.knight.world, position, EnumFacing.DOWN) == BlockFaceShape.SOLID && this.knight.world.getCollisionBoxes(this.knight, bounds)
-                                                                                                                                 .isEmpty() && !this.knight.world.containsAnyLiquid(bounds);
+                .isEmpty() && !this.knight.world.containsAnyLiquid(bounds);
     }
 }

@@ -1,13 +1,14 @@
 package xzeroair.trinkets.races.faelis.config;
 
 import net.minecraftforge.common.config.Config;
-import xzeroair.trinkets.races.faelis.config.elements.*;
 import net.minecraftforge.common.config.Config.Name;
+import xzeroair.trinkets.races.faelis.config.elements.*;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityClimbing;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityNightVision;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
-import xzeroair.trinkets.util.config.race.RaceMagicConfig;
+import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
 import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 
 public class FaelisConfig {
@@ -17,7 +18,7 @@ public class FaelisConfig {
     public FaelisConfig() {
     }
 
-    /// Default Abilities
+    // Default abilities
     @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES)
@@ -50,7 +51,7 @@ public class FaelisConfig {
     @Config.Name("03. " + ConstantsConfigLang.CONFIG_RACES_FAELIS_BARE_HAND_LIST_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAELIS_BARE_HAND_LIST_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_FAELIS_BARE_HAND_LIST)
-    public String[] BARE_HANDS = {"minecraft:dummy_item;*;0.01"};
+    public String[] BARE_HANDS = {"{\"item\":\"minecraft:dummy_item\",\"weight\":0.01}"};
 
     @Config.Name("04. " + ConstantsConfigLang.CONFIG_RACES_FAELIS_MILK_BUFF_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAELIS_MILK_BUFF_COMMENT)
@@ -66,52 +67,37 @@ public class FaelisConfig {
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAELIS_MILK_LIST_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_FAELIS_MILK_LIST)
     public String[] MILK = {
-            //@formatter:off
-            "minecraft:milk_bucket"
-            //@formatter:on
+            "{\"item\":\"minecraft:milk_bucket\"}"
     };
 
     @Config.Name("07. " + ConstantsConfigLang.CONFIG_RACES_FAELIS_MILK_BUFF_LIST_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAELIS_MILK_BUFF_LIST_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_FAELIS_MILK_BUFF_LIST)
-    public String[] MILK_BUFFS = {
-            //@formatter:off
-            "minecraft:speed:3600:0",
-            "minecraft:strength:3600:0",
-            "minecraft:jump_boost:3600:0"
-            //@formatter:on
-    };
-
-    @Config.Name("08. " + ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY)
-    public boolean HEAVY_ARMOR_PENALTY = true;
+    public String[] MILK_BUFFS = {};
 
     @Config.Name("09. " + ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY_INVIGORATED_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY_INVIGORATED_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY_INVIGORATED)
     public boolean MILK_INVIGORATED = true;
 
-    @Config.Name("10. " + ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY_LIST_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY_LIST_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_FAELIS_HEAVY_LIST)
-    public String[] HEAVY_ARMOR = {
-            //@formatter:off
-            "minecraft:chainmail_helmet;*;0.01",
-            "minecraft:chainmail_chestplate;*;0.09",
-            "minecraft:chainmail_leggings;*;0.075",
-            "minecraft:chainmail_boots;*;0.025",
-            "Iron;head;0.025",
-            "Iron;chest;0.15",
-            "Iron;legs;0.075",
-            "Iron;feet;0.05",
-            "minecraft:golden_helmet;*;0.04",
-            "minecraft:golden_chestplate;*;0.2",
-            "minecraft:golden_leggings;*;0.1",
-            "minecraft:golden_boots;*;0.06",
-            "Diamond;0.075",
-            //@formatter:on
-    };
+    @Config.Name(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT)
+    public ConfigRaceEquipmentWeight EQUIPMENT_WEIGHT = new ConfigRaceEquipmentWeight(true, new String[]{
+            "{\"item\":\"minecraft:chainmail_helmet\",\"weight\":0.01}",
+            "{\"item\":\"minecraft:chainmail_chestplate\",\"weight\":0.09}",
+            "{\"item\":\"minecraft:chainmail_leggings\",\"weight\":0.075}",
+            "{\"item\":\"minecraft:chainmail_boots\",\"weight\":0.025}",
+            "{\"material\":\"Iron\",\"slot\":\"head\",\"weight\":0.025}",
+            "{\"material\":\"Iron\",\"slot\":\"chest\",\"weight\":0.15}",
+            "{\"material\":\"Iron\",\"slot\":\"legs\",\"weight\":0.075}",
+            "{\"material\":\"Iron\",\"slot\":\"feet\",\"weight\":0.05}",
+            "{\"item\":\"minecraft:golden_helmet\",\"weight\":0.04}",
+            "{\"item\":\"minecraft:golden_chestplate\",\"weight\":0.2}",
+            "{\"item\":\"minecraft:golden_leggings\",\"weight\":0.1}",
+            "{\"item\":\"minecraft:golden_boots\",\"weight\":0.06}",
+            "{\"material\":\"Diamond\",\"weight\":0.075}"
+    });
 
     @Config.Name("11. " + ConstantsConfigLang.CONFIG_RACES_MOUNT_CONTROL_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_MOUNT_CONTROL_COMMENT)
@@ -152,29 +138,34 @@ public class FaelisConfig {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.maxHealth, Amount:-0.25, Operation:1",
-            "Name:generic.movementSpeed, Amount:0.15, Operation:1",
-            "Name:generic.attackDamage, Amount:-0.25, Operation:1",
-            "Name:generic.attackSpeed, Amount:0.15, Operation:2",
-            "Name:generic.armorToughness, Amount:-0.15, Operation:2",
-            "Name:generic.luck, Amount:1, Operation:0",
-            "Name:generic.reachDistance, Amount:-0.1, Operation:1",
-            "Name:forge.swimSpeed, Amount:0.3, Operation:1",
-            "Name:xat.jump, Amount:0.6, Operation:1",
-            "Name:xat.stepheight, Amount:0.6, Operation:0"
-            //@formatter:on
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":0.25,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":0,\"operation\":0}",
+            "{\"attribute\":\"generic.maxHealth\",\"amount\":-0.25,\"operation\":1,\"saved\":true}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.15,\"operation\":1}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.25,\"operation\":1}",
+            "{\"attribute\":\"generic.attackSpeed\",\"amount\":0.15,\"operation\":2}",
+            "{\"attribute\":\"generic.armorToughness\",\"amount\":-0.15,\"operation\":2}",
+            "{\"attribute\":\"generic.luck\",\"amount\":1,\"operation\":0}",
+            "{\"attribute\":\"generic.reachDistance\",\"amount\":-0.1,\"operation\":1}",
+            "{\"attribute\":\"forge.swimSpeed\",\"amount\":0.3,\"operation\":1}",
+            "{\"attribute\":\"xat.jump\",\"amount\":0.6,\"operation\":1}",
+            "{\"attribute\":\"xat.stepheight\",\"amount\":0.6,\"operation\":0}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.2,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"potion\",\"equals\":\"xat:invigorated\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":3,\"operation\":0,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"potion\",\"equals\":\"xat:invigorated\"}]}}}",
+            "{\"attribute\":\"xat.jump\",\"amount\":0.2380952380952381,\"operation\":0,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"potion\",\"equals\":\"xat:invigorated\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":{\"label\":\"equipmentWeight\",\"inputRange\":[0,1],\"outputRange\":[0,-1],\"clamp\":false},\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"state\",\"notEquals\":\"equipmentWeightExempt\"}]}}}",
+            "{\"attribute\":\"xat.jump\",\"amount\":{\"label\":\"equipmentWeight\",\"inputRange\":[0,1],\"outputRange\":[0,-1],\"clamp\":false},\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"state\",\"notEquals\":\"equipmentWeightExempt\"}]}}}"
     };
 
-    @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC)
-    public RaceMagicConfig MAGIC = new RaceMagicConfig(125);
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_SIZE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_SIZE_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_SIZE)
-    public RaceSizeConfig SIZE = new RaceSizeConfig(85, 85);
+    public RaceSizeConfig SIZE = new RaceSizeConfig(85, 85, 0, -4);
 
     @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_COMMENT)
@@ -232,9 +223,14 @@ public class FaelisConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WATER_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WATER)
         public ConfigWaterFaelis WATER = new ConfigWaterFaelis();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD)
+        public ConfigWoodFaelis WOOD = new ConfigWoodFaelis();
     }
 
-    /// Default Compat
+    // Default compatibility settings
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_COMPAT)
@@ -246,6 +242,11 @@ public class FaelisConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{"ddd_slashing=100%"}, new String[]{}, new String[]{});
 
     }
 

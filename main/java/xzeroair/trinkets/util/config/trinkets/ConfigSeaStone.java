@@ -7,6 +7,7 @@ import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityWater;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilitySkilledSwimmer;
 import xzeroair.trinkets.util.config.abilities.external.enhancedvisuals.ConfigAbilityEnhancedVisualsBlur;
 import xzeroair.trinkets.util.config.abilities.external.survival.ConfigAbilitySurvivalThirstAbsorption;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 import xzeroair.trinkets.util.config.trinkets.shared.BaubleCompat;
 
@@ -86,9 +87,7 @@ public class ConfigSeaStone {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:forge.swimSpeed, Amount:4, Operation:2"
-            //@formatter:on
+            "{\"attribute\":\"forge.swimSpeed\",\"amount\":4,\"operation\":2}"
     };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
@@ -105,7 +104,6 @@ public class ConfigSeaStone {
 
         @Config.Name(ConstantsConfigLang.CONFIG_BAUBLES_NAME)
         @Config.Comment({
-                //@formatter:off
                 "If the mod Baubles is installed what bauble slot should it use",
                 "Available Types:",
                 "Trinket, Any, All",
@@ -115,10 +113,14 @@ public class ConfigSeaStone {
                 "Head, Hat",
                 "Body, Chest",
                 "Charm"
-                //@formatter:on
         })
         @Config.LangKey(ConstantsConfigLang.CONFIG_BAUBLES)
         public BaubleCompat BAUBLES = new BaubleCompat("amulet");
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{}, new String[]{}, new String[]{});
+
     }
 
 }

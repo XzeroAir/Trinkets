@@ -13,7 +13,8 @@ import xzeroair.trinkets.util.interfaces.IsModelLoaded;
 public class BaseArrow extends ItemArrow implements IsModelLoaded {
 
     public static enum ArrowType implements IStringSerializable {
-        RIBBON, GLITTER;
+        RIBBON,
+        GLITTER;
 
         @Override
         public String getName() {
@@ -78,13 +79,13 @@ public class BaseArrow extends ItemArrow implements IsModelLoaded {
         }
     }
 
-    // default behavior in Item is to return 0, but the meta value is important here because it determines which dart type to use
+    // Preserve metadata when the stack is used as ammunition; it selects the arrow type.
     @Override
     public int getMetadata(int metadata) {
         return metadata;
     }
 
-    // get the correct name for this item by looking up the meta value in the DartType enum
+    // Look up the arrow name from its metadata in ArrowType.
     @Override
     public String getTranslationKey(ItemStack stack) {
         return "item." + ArrowType.fromMeta(stack.getMetadata()).toString();

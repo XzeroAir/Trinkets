@@ -65,4 +65,21 @@ public class ConfigAbilityBreath {
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_BREATH_EFFECTS)
     public String[] EFFECTS;
 
+    @Config.Name("06. " + ConstantsConfigLang.CONFIG_VOLUME_CONTROL_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_BREATH_SOUND_VOLUME_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_VOLUME_CONTROL)
+    @Config.RangeDouble(min = 0, max = 1)
+    public float SOUND_VOLUME = 0.5F;
+
+    @Config.Name("07. " + ConstantsConfigLang.CONFIG_VOLUME_CONTROL_PITCH_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_BREATH_SOUND_PITCH_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_VOLUME_CONTROL_PITCH)
+    @Config.RangeDouble(min = 0.1, max = 2)
+    public float SOUND_PITCH = 0.4F;
+
+    @Config.Name("08. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
+
 }

@@ -24,4 +24,9 @@ public class ConfigAbilityNightVision {
     @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST)
     public float COST;
 
+    @Config.Name("02. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
+
 }

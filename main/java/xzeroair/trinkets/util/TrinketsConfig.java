@@ -11,6 +11,7 @@ import xzeroair.trinkets.util.config.ClientConfigStore;
 import xzeroair.trinkets.util.config.ExperimentalMixinConfig;
 import xzeroair.trinkets.util.config.ServerConfig;
 import xzeroair.trinkets.util.config.compat.CompatibilityConfigs;
+import xzeroair.trinkets.util.helpers.DebugHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 
 import javax.annotation.Nonnull;
@@ -59,7 +60,7 @@ public class TrinketsConfig {
     @Nonnull
     public static NBTTagCompound writeConfigMap() {
         final NBTTagCompound tag = new NBTTagCompound();
-        // Needs Synced because it effects client rendering
+        // Server decisions required by client UI, movement and casting.
         tag.setBoolean("TRINKET_CONTAINER", TrinketsConfig.SERVER.GUI.ENABLED);
 
         NBTTagCompound races = new NBTTagCompound();
@@ -68,35 +69,28 @@ public class TrinketsConfig {
             races.setString(index++ + "", race);
         }
         tag.setTag("RACE_BLACKLIST", races);
+        NBTTagCompound elements = new NBTTagCompound();
+        index = 0;
+        for (String entry : TrinketsConfig.SERVER.RACES.ELEMENT_BLACKLIST) {
+            elements.setString(index++ + "", entry);
+        }
+        tag.setTag("ELEMENT_SELECTION_BLACKLIST", elements);
         tag.setBoolean("COMPAT_IDO_SWIMMING", TrinketsConfig.compat.IDO_SWIMMING);
         tag.setBoolean("COMPAT_TROPICRAFT_SWIMMING", TrinketsConfig.compat.TROPICRAFT_SWIMMING);
         tag.setBoolean("COMPAT_AQUA_ACROBATICS", TrinketsConfig.compat.AQUA_ACROBATICS);
-
-        // Most of these are probably not needed.
-        if (Trinkets.MOD_COMPAT.ToughAsNails) {
-            tag.setBoolean("COMPAT_TAN", TrinketsConfig.compat.TOUGH_AS_NAILS);
-        }
-        if (Trinkets.MOD_COMPAT.SimpleDifficulty) {
-            tag.setBoolean("COMPAT_SD", TrinketsConfig.compat.SIMPLE_DIFFICULTY);
-        }
-        if (Trinkets.MOD_COMPAT.ElenaiDodge1) {
-            tag.setBoolean("COMPAT_ELENAI1", TrinketsConfig.compat.ELENAI_DODGE);
-        }
-        if (Trinkets.MOD_COMPAT.EnhancedVisuals) {
-            tag.setBoolean("COMPAT_EV", TrinketsConfig.compat.ENHANCED_VISUALS);
-        }
-        if (Trinkets.MOD_COMPAT.BetterDiving) {
-            tag.setBoolean("COMPAT_BD", TrinketsConfig.compat.BETTER_DIVING);
-        }
-        tag.setBoolean("MISC_MOVEMENT", TrinketsConfig.SERVER.MISC.MOVEMENT);
+        tag.setBoolean("COMPAT_ELENAI1", Trinkets.MOD_COMPAT.ElenaiDodge1 && TrinketsConfig.compat.ELENAI_DODGE);
+        tag.setBoolean("COMPAT_BD", Trinkets.MOD_COMPAT.BetterDiving && TrinketsConfig.compat.BETTER_DIVING);
+        tag.setBoolean("WIZARDRY_PLAYER_MANA", Trinkets.MOD_COMPAT.Wizardry && TrinketsConfig.compat.WIZARDRY
+                && TrinketsConfig.EXPERIMENTAL_MIXINS.WIZARDRY && TrinketsConfig.SERVER.MAGIC.COMPATIBILITY.WIZARDRY.PLAYER_MANA);
         tag.setBoolean("MISC_SWIMMING", TrinketsConfig.SERVER.MISC.SWIMMING);
         tag.setBoolean("MISC_REACH_FIX", TrinketsConfig.SERVER.MISC.REACH);
         return tag;
     }
 
     public static void readConfigMap(NBTTagCompound tag) {
+        ClientConfigStore.INSTANCE.reset();
         if ((tag != null) && !tag.isEmpty()) {
-            Trinkets.LOGGER.info("Found Server Config");
+            DebugHelper.info("[Sync/ConfigReceive] found nonempty server config");
             NBTHelper.hasBoolean(tag, "TRINKET_CONTAINER", (bool) -> ClientConfigStore.INSTANCE.TRINKET_CONTAINER_ENABLED = bool);
             NBTHelper.hasTag(tag, "RACE_BLACKLIST", (t) -> {
                 List<String> list = new ArrayList<>();
@@ -107,16 +101,21 @@ public class TrinketsConfig {
                 }
                 ClientConfigStore.INSTANCE.RACE_SELECTION_BLACKLIST = list.toArray(new String[0]);
             });
+            NBTHelper.hasTag(tag, "ELEMENT_SELECTION_BLACKLIST", (t) -> {
+                List<String> list = new ArrayList<>();
+                for (int i = 0; i < t.getSize(); i++) {
+                    if (t.hasKey(i + "")) {
+                        list.add(t.getString(i + ""));
+                    }
+                }
+                ClientConfigStore.INSTANCE.ELEMENT_SELECTION_BLACKLIST = list.toArray(new String[0]);
+            });
             NBTHelper.hasBoolean(tag, "COMPAT_IDO_SWIMMING", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_IDO_SWIMMING = bool);
             NBTHelper.hasBoolean(tag, "COMPAT_TROPICRAFT_SWIMMING", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_TROPICRAFT_SWIMMING = bool);
             NBTHelper.hasBoolean(tag, "COMPAT_AQUA_ACROBATICS", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_AQUA_ACROBATICS = bool);
-            NBTHelper.hasBoolean(tag, "COMPAT_TAN", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_TOUGHASNAILS = bool);
-            NBTHelper.hasBoolean(tag, "COMPAT_SD", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_SIMPLEDIFFICULTY = bool);
             NBTHelper.hasBoolean(tag, "COMPAT_ELENAI1", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_ELENAI_DODGE = bool);
-            NBTHelper.hasBoolean(tag, "COMPAT_ELENAI2", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_ELENAI_DODGE = bool);
-            NBTHelper.hasBoolean(tag, "COMPAT_EV", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_ENHANCED_VISUALS = bool);
             NBTHelper.hasBoolean(tag, "COMPAT_BD", (bool) -> ClientConfigStore.INSTANCE.MOD_COMPAT_BETTER_DIVING = bool);
-            NBTHelper.hasBoolean(tag, "MISC_MOVEMENT", (bool) -> ClientConfigStore.INSTANCE.BLOCK_MOVEMENT = bool);
+            NBTHelper.hasBoolean(tag, "WIZARDRY_PLAYER_MANA", (bool) -> ClientConfigStore.INSTANCE.WIZARDRY_PLAYER_MANA = bool);
             NBTHelper.hasBoolean(tag, "MISC_SWIMMING", (bool) -> ClientConfigStore.INSTANCE.SWIMMING = bool);
             NBTHelper.hasBoolean(tag, "MISC_REACH_FIX", (bool) -> ClientConfigStore.INSTANCE.REACH_FIX = bool);
         }

@@ -44,12 +44,10 @@ public class TempBlock extends BlockBreakable implements IsModelLoaded {
     public TempBlock(String name) {
         super(Material.ROCK, false);
         this.setRegistryName(Reference.MODID, name);
-//        this.slipperiness = 0.98F;
         this.setDefaultState(this.blockState.getBaseState().withProperty(AGE, 0).withProperty(HEATED_STONE, false));
         this.setTranslationKey(this.getRegistryName().toString());
         this.setHardness(0.5F);
         this.setLightLevel(0);
-//        this.setCreativeTab(CreativeTabs.BUILDING_BLOCKS);
     }
 
     @Override
@@ -86,8 +84,9 @@ public class TempBlock extends BlockBreakable implements IsModelLoaded {
             items.add(this.getSilkTouchDrop(state));
 
             net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(items, worldIn, pos, state, 0, 1.0f, true, player);
-            for (ItemStack is : items)
+            for (ItemStack is : items) {
                 spawnAsEntity(worldIn, pos, is);
+            }
         } else {
             if (worldIn.provider.doesWaterVaporize()) {
                 worldIn.setBlockToAir(pos);
@@ -114,13 +113,6 @@ public class TempBlock extends BlockBreakable implements IsModelLoaded {
         return 0;
     }
 
-//    public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand)
-//    {
-//        if (worldIn.getLightFor(EnumSkyBlock.BLOCK, pos) > 11 - this.getDefaultState().getLightOpacity())
-//        {
-//            this.turnIntoLava(worldIn, pos);
-//        }
-//    }
 
     @Override
     public void updateTick(@Nonnull World worldIn, @Nonnull BlockPos pos, @Nonnull IBlockState state, Random rand) {
@@ -173,7 +165,9 @@ public class TempBlock extends BlockBreakable implements IsModelLoaded {
     @Override
     public IBlockState getStateFromMeta(int meta) {
         final int normalizedMeta = MathHelper.clamp(meta, 0, 9);
-        return this.getDefaultState().withProperty(AGE, normalizedMeta % 5).withProperty(HEATED_STONE, normalizedMeta >= 5);
+        return this.getDefaultState()
+                .withProperty(AGE, normalizedMeta % 5)
+                .withProperty(HEATED_STONE, normalizedMeta >= 5);
     }
 
     @Override

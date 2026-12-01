@@ -16,6 +16,7 @@ import xzeroair.trinkets.util.ConstantsTextTranslations;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityAffinityWater;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
 public class AbilityWaterAffinity extends Ability implements ITickableAbility, IMiningAbility {
@@ -50,8 +51,8 @@ public class AbilityWaterAffinity extends Ability implements ITickableAbility, I
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        if (!entity.world.isRemote && CONFIG.BUBBLES > 0) {
-            if (CONFIG.VANILLA || TrinketsConfig.getClientStore().MOD_COMPAT_BETTER_DIVING) {
+        if (EntityHelper.isServerWorld(entity) && CONFIG.BUBBLES > 0) {
+            if (CONFIG.VANILLA || (EntityHelper.isClientWorld(entity) ? TrinketsConfig.getClientStore().MOD_COMPAT_BETTER_DIVING : EntityHelper.isServerWorld(entity) && TrinketsConfig.compat.BETTER_DIVING)) {
                 if (!((entity.ticksExisted % 59) == 0)) {
                     entity.addPotionEffect(new PotionEffect(MobEffects.WATER_BREATHING, 60, 0, false, false));
                 }
@@ -67,7 +68,7 @@ public class AbilityWaterAffinity extends Ability implements ITickableAbility, I
     @Override
     public void onAbilityRemoved(EntityLivingBase entity) {
         if (CONFIG.BUBBLES > 0) {
-            if (CONFIG.VANILLA || TrinketsConfig.getClientStore().MOD_COMPAT_BETTER_DIVING) {
+            if (CONFIG.VANILLA || (EntityHelper.isClientWorld(entity) ? TrinketsConfig.getClientStore().MOD_COMPAT_BETTER_DIVING : EntityHelper.isServerWorld(entity) && TrinketsConfig.compat.BETTER_DIVING)) {
                 if (entity.isPotionActive(MobEffects.WATER_BREATHING)) {
                     entity.removePotionEffect(MobEffects.WATER_BREATHING);
                 }

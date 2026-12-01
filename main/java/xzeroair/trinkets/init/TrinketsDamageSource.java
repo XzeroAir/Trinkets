@@ -6,6 +6,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
+import xzeroair.trinkets.util.interfaces.IElementalDamageSource;
 import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.ConstantsLang;
@@ -14,12 +15,15 @@ import xzeroair.trinkets.util.TrinketsRegistryNames;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-public class TrinketsDamageSource extends EntityDamageSource {
+public class TrinketsDamageSource extends EntityDamageSource implements IElementalDamageSource {
 
     public static final TrinketsDamageSource poison = new TrinketsDamageSource(TrinketsRegistryNames.ModDamageTypes.POISON).setIsPoisonDamage(true);
     public static final TrinketsDamageSource bleeding = new TrinketsDamageSource(TrinketsRegistryNames.ModDamageTypes.BLEED);
     public static final TrinketsDamageSource water = new TrinketsDamageSource(TrinketsRegistryNames.ModDamageTypes.WATER).setIsWaterDamage(true);
     public static final DamageSource linkedVitality = new DamageSource(TrinketsRegistryNames.ModDamageTypes.LINKED_VITALITY).setDamageBypassesArmor();
+    public static final DamageSource linkedVitalityDeath = new DamageSource(TrinketsRegistryNames.ModDamageTypes.LINKED_VITALITY_DEATH).setDamageBypassesArmor()
+            .setDamageIsAbsolute();
+    public static final DamageSource crushing = new DamageSource(TrinketsRegistryNames.ModDamageTypes.CRUSHING).setDamageBypassesArmor();
 
     private boolean isAirDamage;
     private boolean isDarkDamage;
@@ -30,6 +34,7 @@ public class TrinketsDamageSource extends EntityDamageSource {
     private boolean isPoisonDamage;
     private boolean isVoidDamage;
     private boolean isWaterDamage;
+    private boolean isWoodDamage;
 
     public TrinketsDamageSource(String name) {
         this(name, null);
@@ -38,6 +43,18 @@ public class TrinketsDamageSource extends EntityDamageSource {
     public TrinketsDamageSource(String name, @Nullable Entity damageSource) {
         super(name, damageSource);
         this.damageSourceEntity = damageSource;
+    }
+
+    @Override
+    @Nullable
+    public Entity getImmediateSource() {
+        return this.damageSourceEntity;
+    }
+
+    @Override
+    @Nullable
+    public Entity getTrueSource() {
+        return this.damageSourceEntity;
     }
 
     public boolean isPoisonDamage() {
@@ -121,6 +138,15 @@ public class TrinketsDamageSource extends EntityDamageSource {
         return this;
     }
 
+    public boolean isWoodDamage() {
+        return this.isWoodDamage;
+    }
+
+    public TrinketsDamageSource setIsWoodDamage(boolean isWood) {
+        this.isWoodDamage = isWood;
+        return this;
+    }
+
     public TrinketsDamageSource setDirectSource(Entity damageSource) {
         this.damageSourceEntity = damageSource;
         return this;
@@ -152,11 +178,12 @@ public class TrinketsDamageSource extends EntityDamageSource {
             damageType = TrinketsRegistryNames.ModDamageTypes.VOID;
         } else if (element == Elements.WATER) {
             damageType = TrinketsRegistryNames.ModDamageTypes.WATER;
+        } else if (element == Elements.WOOD) {
+            damageType = TrinketsRegistryNames.ModDamageTypes.WOOD;
         } else {
             return new EntityDamageSource(DamageSource.GENERIC.damageType, damageSource);
         }
-        final TrinketsDamageSource source = causeDamageFrom(damageType, damageSource)
-                .setIsAirDamage(element == Elements.AIR)
+        final TrinketsDamageSource source = causeDamageFrom(damageType, damageSource).setIsAirDamage(element == Elements.AIR)
                 .setIsDarkDamage(element == Elements.DARK)
                 .setIsEarthDamage(element == Elements.EARTH)
                 .setIsIceDamage(element == Elements.ICE)
@@ -165,6 +192,7 @@ public class TrinketsDamageSource extends EntityDamageSource {
                 .setIsPoisonDamage(element == Elements.POISON)
                 .setIsVoidDamage(element == Elements.VOID)
                 .setIsWaterDamage(element == Elements.WATER);
+        source.setIsWoodDamage(element == Elements.WOOD);
         if (element == Elements.FIRE) {
             source.setFireDamage();
         }
@@ -173,15 +201,24 @@ public class TrinketsDamageSource extends EntityDamageSource {
 
     @Override
     public ITextComponent getDeathMessage(@Nonnull EntityLivingBase entity) {
-        final ITextComponent source = new TextComponentTranslation(ConstantsLang.DAMAGE_TYPE + "." + this.damageType);
+        return getDeathMessage(entity, this.damageType, this.isCrownDeath(entity));
+    }
+
+    public static ITextComponent getDeathMessage(EntityLivingBase entity, String damageType, String suffix) {
+        final String key = damageType.startsWith(ConstantsLang.DAMAGE_TYPE + ".") ? damageType : ConstantsLang.DAMAGE_TYPE + "." + damageType;
+        final ITextComponent source = new TextComponentTranslation(key);
         String type = ".attack";
-        type += this.isCrownDeath(entity);
-        final String s = ConstantsLang.DAMAGE_TYPE + "." + this.damageType + type;
+        type += suffix;
+        final String s = key + type;
         return new TextComponentTranslation(s, entity.getDisplayName(), source);
     }
 
     public String isCrownDeath(EntityLivingBase entity) {
-        if (this.damageType.contentEquals(TrinketsRegistryNames.ModDamageTypes.WATER)) {
+        return isCrownDeath(entity, this.damageType);
+    }
+
+    public static String isCrownDeath(EntityLivingBase entity, String damageType) {
+        if (damageType.contentEquals(TrinketsRegistryNames.ModDamageTypes.WATER)) {
             boolean WATER_CROWN = TrinketHelper.AccessoryCheck(entity, ModItems.trinkets.TrinketEnderTiara);
             if (WATER_CROWN) {
                 return ".crown";

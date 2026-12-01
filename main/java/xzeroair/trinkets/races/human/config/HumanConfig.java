@@ -3,17 +3,17 @@ package xzeroair.trinkets.races.human.config;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.races.human.config.elements.*;
 import xzeroair.trinkets.util.ConstantsConfigLang;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
-import xzeroair.trinkets.util.config.race.RaceMagicConfig;
-import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 
 public class HumanConfig {
 
     public HumanConfig() {
     }
 
-    /// Default Abilities
+    // Default abilities
     @Config.Ignore
     @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_COMMENT)
@@ -22,10 +22,6 @@ public class HumanConfig {
 
     public class ConfigAbilities {
 
-//        @Config.Name(ConstantsConfigLang.)
-//        @Config.Comment(ConstantsConfigLang.)
-//        @Config.LangKey(ConstantsConfigLang.)
-//        public
 
     }
 
@@ -67,12 +63,15 @@ public class HumanConfig {
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
-    public String[] ATTRIBUTES = {};
+    public String[] ATTRIBUTES = {
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":0.0,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":0,\"operation\":0}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}"
+    };
 
-    @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC)
-    public RaceMagicConfig MAGIC = new RaceMagicConfig();
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_SIZE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_SIZE_COMMENT)
@@ -135,9 +134,14 @@ public class HumanConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WATER_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WATER)
         public ConfigWaterHuman WATER = new ConfigWaterHuman();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD)
+        public ConfigWoodHuman WOOD = new ConfigWoodHuman();
     }
 
-    /// Default Compat
+    // Default compatibility settings
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_COMPAT)
@@ -150,7 +154,13 @@ public class HumanConfig {
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
 
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{}, new String[]{});
+
     }
+
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT)

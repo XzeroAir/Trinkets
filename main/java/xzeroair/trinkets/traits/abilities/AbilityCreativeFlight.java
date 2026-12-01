@@ -17,6 +17,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityFlight;
 import xzeroair.trinkets.util.handlers.Counter;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper;
 
 import javax.annotation.Nullable;
@@ -24,6 +25,7 @@ import javax.annotation.Nullable;
 public class AbilityCreativeFlight extends Ability implements ITickableAbility, IPotionAbility, IMiningAbility, IToggleAbility {
 
     protected ConfigAbilityFlight CONFIG;
+    protected boolean USE_AFFINITY;
     protected float COST;
     protected boolean SELF_ADDED, TOGGLED;
 
@@ -33,6 +35,7 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
 
     public AbilityCreativeFlight(ConfigAbilityFlight config) {
         super(TrinketsRegistryNames.ModAbilities.CREATIVE_FLIGHT);
+        this.USE_AFFINITY = config.USE_AFFINITY;
         this.CONFIG = config;
         this.setAbilityEnabled(config.ENABLED);
         this.setFlightCost(config.FLY_COST);
@@ -52,7 +55,8 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
         if (entity instanceof EntityPlayer) {
             EntityPlayer player = (EntityPlayer) entity;
             // TODO Fix this so it's not reliant on the Race capability
-            final boolean flag = Capabilities.getEntityProperties(player, true, (prop, canFly) -> prop.getRaceHandler().canFly());
+            final boolean flag = Capabilities.getEntityProperties(player, true, (prop, canFly) -> prop.getRaceHandler()
+                    .canFly());
             if (flag && player.ticksExisted > 20) {
                 this.addFlyingAbility(player);
             } else {
@@ -96,8 +100,7 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
         } else {
             final MagicStats magic = Capabilities.getMagicStats(player);
             if (magic != null) {
-                final float mp = magic.getMana();
-                if (mp >= this.COST) {
+                if (magic.canSpendMana(this.COST, this.USE_AFFINITY)) {
                     this.giveCreativeFlight(player);
                 } else {
                     if (this.SELF_ADDED) {
@@ -117,7 +120,7 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
                     if (!player.isRiding()) {
                         final Counter counter = this.tickHandler.getCounter("fly_timer", 20, true, true, true, true);
                         if ((counter != null) && counter.Tick()) {
-                            if (!magic.spendMana(this.COST)) {
+                            if (!magic.spendMana(this.COST, this.USE_AFFINITY)) {
                                 this.removeCreativeFlight(player);
                             }
                         }
@@ -143,7 +146,7 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
         if (PotionHelper.isModPotionActive(player, "potioncore", "flight")) {
             return;
         }
-        if (!player.world.isRemote) {
+        if (EntityHelper.isServerWorld(player)) {
             if (player.capabilities.allowFlying) {
                 this.SELF_ADDED = false;
                 player.capabilities.allowFlying = false;
@@ -160,7 +163,7 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
         if (!player.capabilities.allowFlying) {
             this.SELF_ADDED = true;
             player.capabilities.allowFlying = true;
-            if (!player.world.isRemote) {
+            if (EntityHelper.isServerWorld(player)) {
                 player.sendPlayerAbilities();
             }
         }
@@ -203,6 +206,14 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
     public NBTTagCompound sendAbilityData() {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setFloat("COST", this.COST);
+        tag.setBoolean("USE_AFFINITY", this.USE_AFFINITY);
         return tag;
+    }
+
+    @Override
+    public void loadDataCache(NBTTagCompound tag) {
+        if (tag != null && tag.hasKey("USE_AFFINITY", 1)) {
+            this.USE_AFFINITY = tag.getBoolean("USE_AFFINITY");
+        }
     }
 }

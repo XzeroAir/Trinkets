@@ -44,7 +44,8 @@ public class TrinketSlot extends SlotItemHandler {
             } else {
                 if (Trinkets.MOD_COMPAT.Baubles && !TrinketsConfig.SERVER.GUI.TRINKETS_CONTAINER_ALLOW_BAUBLES) {
                     if (stack.hasCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null)) {
-                        stack.getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null).onUnequipped(stack, player);
+                        stack.getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null)
+                                .onUnequipped(stack, player);
                     }
                 }
             }
@@ -62,7 +63,9 @@ public class TrinketSlot extends SlotItemHandler {
                 } else {
                     if (Trinkets.MOD_COMPAT.Baubles && !TrinketsConfig.SERVER.GUI.TRINKETS_CONTAINER_ALLOW_BAUBLES) {
                         if (this.getStack().hasCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null)) {
-                            this.getStack().getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null).onUnequipped(currentStack, player);
+                            this.getStack()
+                                    .getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null)
+                                    .onUnequipped(currentStack, player);
                         }
                     }
                 }
@@ -78,7 +81,9 @@ public class TrinketSlot extends SlotItemHandler {
                 } else {
                     if (Loader.isModLoaded("baubles") && !TrinketsConfig.SERVER.GUI.TRINKETS_CONTAINER_ALLOW_BAUBLES) {
                         if (this.getStack().hasCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null)) {
-                            this.getStack().getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null).onEquipped(currentStack, player);
+                            this.getStack()
+                                    .getCapability(BaublesCapabilities.CAPABILITY_ITEM_BAUBLE, null)
+                                    .onEquipped(currentStack, player);
                         }
                     }
                 }

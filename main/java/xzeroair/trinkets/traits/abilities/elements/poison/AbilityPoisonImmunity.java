@@ -1,15 +1,11 @@
 package xzeroair.trinkets.traits.abilities.elements.poison;
 
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.util.DamageSource;
-import xzeroair.trinkets.traits.abilities.Ability;
-import xzeroair.trinkets.traits.abilities.interfaces.IAttackAbility;
+import xzeroair.trinkets.traits.abilities.elements.AbilityElementalImmunity;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityPoison;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
 
-public class AbilityPoisonImmunity extends Ability implements IAttackAbility {
+public class AbilityPoisonImmunity extends AbilityElementalImmunity {
 
     protected final ConfigAbilityImmunityPoison CONFIG;
 
@@ -18,16 +14,9 @@ public class AbilityPoisonImmunity extends Ability implements IAttackAbility {
     }
 
     public AbilityPoisonImmunity(ConfigAbilityImmunityPoison config) {
-        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_POISON);
+        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_POISON, "isPoison", config.ENABLED, config.PROTECTION);
         this.CONFIG = config;
         this.setAbilityEnabled(config.ENABLED);
     }
 
-    @Override
-    public boolean attacked(EntityLivingBase attacked, DamageSource source, float dmg, boolean cancel) {
-        if (DamageTypeConfigParser.isPoisonDamage(source.getDamageType())) {
-            return true;
-        }
-        return cancel;
-    }
 }

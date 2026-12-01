@@ -75,7 +75,7 @@ public class AbilityHardHead extends Ability implements IFirstAidAbility {
         if ((after.HEAD.currentHealth < 1) && (after.BODY.currentHealth > 0)) {
             if (rand == 0) {
                 final TextComponentString message = new TextComponentString(TextFormatting.BOLD + "" + TextFormatting.GOLD + string);
-                StringUtils.sendMessageToPlayer(entity, message.getFormattedText(), true);
+                StringUtils.sendStatusMessageToPlayer(entity, message.getFormattedText(), true);
                 after.HEAD.currentHealth = before.HEAD.currentHealth;
                 after.scheduleResync();
                 return true;

@@ -6,6 +6,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSourceIndirect;
@@ -36,9 +37,14 @@ import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.config.ConfigHelper;
 import xzeroair.trinkets.util.config.ConfigHelper.ConfigEquipmentObject;
+import xzeroair.trinkets.util.config.ConfigHelper.MilkEntry;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
+import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
 import xzeroair.trinkets.util.helpers.AttributeHelper;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
+import xzeroair.trinkets.util.damage.DamageTypeConfigParser;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper;
+import xzeroair.trinkets.util.helpers.PotionHelper.PotionHolder;
 
 import javax.annotation.Nonnull;
 import java.util.UUID;
@@ -123,8 +129,29 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
     }
 
     @Override
+    protected void addWoodAbilities(Element element) {
+        this.addSurvivalAbilities(this.CONFIG.ELEMENTS.WOOD.COMPAT.SURVIVAL, element);
+    }
+
+    @Override
     protected void addNeutralAbilities() {
         this.addSurvivalAbilities(this.CONFIG.COMPAT.SURVIVAL);
+    }
+
+    @Override
+    public double getEquipmentWeight() {
+        return this.getEquipmentWeight(this.CONFIG.EQUIPMENT_WEIGHT.ENABLED, this.CONFIG.EQUIPMENT_WEIGHT.EQUIPMENT);
+    }
+
+    @Override
+    public ConfigRaceEquipmentWeight getEquipmentWeightConfig() {
+        return this.CONFIG.EQUIPMENT_WEIGHT;
+    }
+
+    @Override
+    public boolean isEquipmentWeightExempt() {
+        Potion potion = ModPotionTypes.TrinketPotions.get(ModPotionTypes.invigorated);
+        return this.CONFIG.MILK_INVIGORATED && potion != null && this.getEntity().isPotionActive(potion);
     }
 
     @Override
@@ -148,6 +175,8 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.ATTRIBUTES;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.ATTRIBUTES;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.ATTRIBUTES;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.ATTRIBUTES;
         }
@@ -175,6 +204,8 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.EFFECTS_TO_ADD;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.EFFECTS_TO_ADD;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.EFFECTS_TO_ADD;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.EFFECTS_TO_ADD;
         }
@@ -202,10 +233,41 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.EFFECTS_TO_REMOVE;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.EFFECTS_TO_REMOVE;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.EFFECTS_TO_REMOVE;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.EFFECTS_TO_REMOVE;
         }
         return this.CONFIG.EFFECTS_TO_REMOVE;
+    }
+
+    @Override
+    public ConfigDDD getDDDConfig() {
+        Element element = this.getRaceCache().getPrimaryElement();
+        if (element == Elements.AIR) {
+            return this.CONFIG.ELEMENTS.AIR.COMPAT.DDD;
+        } else if (element == Elements.DARK) {
+            return this.CONFIG.ELEMENTS.DARK.COMPAT.DDD;
+        } else if (element == Elements.EARTH) {
+            return this.CONFIG.ELEMENTS.EARTH.COMPAT.DDD;
+        } else if (element == Elements.FIRE) {
+            return this.CONFIG.ELEMENTS.FIRE.COMPAT.DDD;
+        } else if (element == Elements.ICE) {
+            return this.CONFIG.ELEMENTS.ICE.COMPAT.DDD;
+        } else if (element == Elements.LIGHT) {
+            return this.CONFIG.ELEMENTS.LIGHT.COMPAT.DDD;
+        } else if (element == Elements.LIGHTNING) {
+            return this.CONFIG.ELEMENTS.LIGHTNING.COMPAT.DDD;
+        } else if (element == Elements.POISON) {
+            return this.CONFIG.ELEMENTS.POISON.COMPAT.DDD;
+        } else if (element == Elements.VOID) {
+            return this.CONFIG.ELEMENTS.VOID.COMPAT.DDD;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.COMPAT.DDD;
+        } else if (element == Elements.WATER) {
+            return this.CONFIG.ELEMENTS.WATER.COMPAT.DDD;
+        }
+        return this.CONFIG.COMPAT.DDD;
     }
 
     @Override
@@ -229,6 +291,8 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.DAMAGE_TYPES_TO_IGNORE;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.DAMAGE_TYPES_TO_IGNORE;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.DAMAGE_TYPES_TO_IGNORE;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.DAMAGE_TYPES_TO_IGNORE;
         }
@@ -238,23 +302,12 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
     @Override
     public void whileTransformed() {
         super.whileTransformed();
-        PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getElementEffectsToRemove());
-        PotionHelper.addAllPotionEffectsFromConfig(this.getEntity(), true, this.getElementEffectsToAdd());
         this.checkMount();
-        if (this.getEntity().world.isRemote) {
-            return;
-        }
-        boolean hasMilkBuff = false;
-        if (ModPotionTypes.TrinketPotions.containsKey(ModPotionTypes.invigorated)) {
-            hasMilkBuff = this.getEntity()
-                    .isPotionActive(ModPotionTypes.TrinketPotions.get(ModPotionTypes.invigorated));
-        }
-        this.applyEquipmentWeight(this.CONFIG.HEAVY_ARMOR_PENALTY, this.CONFIG.HEAVY_ARMOR, this.CONFIG.MILK_INVIGORATED && hasMilkBuff);
     }
 
     @Override
     public boolean isAttacked(DamageSource source, float dmg) {
-        if (!this.getEntity().world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getEntity())) {
             boolean result = DamageTypeConfigParser.parseDamageTypeConfig(0, source, dmg, this.raceCache.getPrimaryElement(), this.getElementDamageTypesToIgnore())
                     .getFirst();
             return !result;
@@ -276,7 +329,6 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
 
     @Override
     public void endTransformation() {
-        this.clearEquipmentWeight();
         AttributeHelper.removeAttributes(this.getEntity(), UUID.fromString("1c9ba72a-a558-4ccc-a997-777bf3a9859a"));
         PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getElementEffectsToAdd());
     }
@@ -303,9 +355,20 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
                         final String ItemMaterial = ConfigEquipmentObject.getItemMaterial(stack1).toLowerCase();
                         if (!(item instanceof ItemArmor)) {
                             final String hand = "mainhand";
-                            String[] mS = new String[]{regName + ":" + hand, regName, "ObjectMaterial:" + ItemMaterial + ":" + hand + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + hand + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + hand, "ObjectMaterial:" + ItemMaterial + ":" + "hand", "ObjectMaterial:" + ItemMaterial,};
+                            String[] mS = new String[]{
+                                    regName + ":" + hand,
+                                    regName,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + hand + ":" + itemType,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + hand + ":" + "tool",
+                                    "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + itemType,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + "tool",
+                                    "ObjectMaterial:" + ItemMaterial + ":" + itemType,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + "tool",
+                                    "ObjectMaterial:" + ItemMaterial + ":" + hand,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + "hand",
+                                    "ObjectMaterial:" + ItemMaterial,
+                                    };
                             final ConfigEquipmentObject main = ConfigHelper.TrinketConfigStorage.getListEntry(ConfigHelper.TrinketConfigStorage.BareHandedItems, (k, v) -> v.doesItemMatchEntry(stack1), mS);
-//                        double mW = main == null ? 0 : main.getEquipmentWeight();
                             if (main != null) {
                                 mainhandCountsAsBare = true;
                                 dmg += main.getEquipmentWeight();
@@ -324,9 +387,20 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
                         final String ItemMaterial = ConfigEquipmentObject.getItemMaterial(stack2).toLowerCase();
                         if (!(item instanceof ItemArmor)) {
                             final String hand = "offhand";
-                            String[] mS = new String[]{regName + ":" + hand, regName, "ObjectMaterial:" + ItemMaterial + ":" + hand + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + hand + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + hand, "ObjectMaterial:" + ItemMaterial + ":" + "hand", "ObjectMaterial:" + ItemMaterial,};
+                            String[] mS = new String[]{
+                                    regName + ":" + hand,
+                                    regName,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + hand + ":" + itemType,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + hand + ":" + "tool",
+                                    "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + itemType,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + "tool",
+                                    "ObjectMaterial:" + ItemMaterial + ":" + itemType,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + "tool",
+                                    "ObjectMaterial:" + ItemMaterial + ":" + hand,
+                                    "ObjectMaterial:" + ItemMaterial + ":" + "hand",
+                                    "ObjectMaterial:" + ItemMaterial,
+                                    };
                             final ConfigEquipmentObject main = ConfigHelper.TrinketConfigStorage.getListEntry(ConfigHelper.TrinketConfigStorage.BareHandedItems, (k, v) -> v.doesItemMatchEntry(stack2), mS);
-//                        double mW = main == null ? 0 : main.getEquipmentWeight();
                             if (main != null) {
                                 offhandCountsAsBare = true;
                                 dmg += (float) main.getEquipmentWeight();
@@ -343,11 +417,6 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
     }
 
     @Override
-    public boolean potionBeingApplied(PotionEffect effect) {
-        return PotionHelper.isPotionEffect(effect, this.getElementEffectsToRemove());
-    }
-
-    @Override
     public boolean mountEntity(Entity mount) {
         return this.isMountAllowed(mount, this.CONFIG.CAN_MOUNT, this.CONFIG.CAN_CONTROL_BOATS, this.CONFIG.MOUNT_WHITELIST, this.CONFIG.MOUNT_BLACKLIST);
     }
@@ -359,5 +428,35 @@ public class RaceFaelis extends EntityRacePropertiesHandler {
             this.RendererRace = new RaceFaelisRenderer(this.getEntity(), this);
         }
         return this.RendererRace;
+    }
+
+    public static void applyMilkBonus(EntityLivingBase entity, EntityProperties prop, ItemStack stack) {
+        try {
+            final FaelisConfig faelisConfig = TrinketsConfig.SERVER.RACES.FAELIS;
+            if (prop.getCurrentRaceCache().compareRace(EntityRaces.faelis) && faelisConfig.MILK_BONUS) {
+                final String[] milkList = faelisConfig.MILK;
+                for (final String milk : milkList) {
+                    final MilkEntry entry = new MilkEntry(milk);
+                    if (!entry.doesItemMatchEntry(stack)) {
+                        continue;
+                    }
+                    if (EntityHelper.isServerWorld(entity)) {
+                        final Potion invigorated = ModPotionTypes.TrinketPotions.get(ModPotionTypes.invigorated);
+                        if (invigorated != null) {
+                            entity.addPotionEffect(new PotionEffect(invigorated, entry.getDuration(faelisConfig.MILK_BONUS_DURATION), entry.getAmplifier(), false, false));
+                        }
+                        for (final String potID : faelisConfig.MILK_BUFFS) {
+                            final PotionHolder potion = PotionHelper.getPotionHolder(potID);
+                            if (potion.getPotion() != null) {
+                                entity.addPotionEffect(potion.getPotionEffect());
+                            }
+                        }
+                    }
+                    break;
+                }
+            }
+        } catch (final Exception e) {
+            e.printStackTrace();
+        }
     }
 }

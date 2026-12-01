@@ -3,6 +3,7 @@ package xzeroair.trinkets.util.config.trinkets;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityKinetic;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 import xzeroair.trinkets.util.config.trinkets.shared.BaubleCompat;
 
@@ -53,10 +54,8 @@ public class ConfigInertiaNull {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.knockbackResistance; Amount:1; Operation:0",
-            //@formatter:on
-    };
+            "{\"attribute\":\"generic.knockbackResistance\",\"amount\":1,\"operation\":0}",
+            };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
@@ -72,7 +71,6 @@ public class ConfigInertiaNull {
 
         @Config.Name(ConstantsConfigLang.CONFIG_BAUBLES_NAME)
         @Config.Comment({
-                //@formatter:off
                 "If the mod Baubles is installed what bauble slot should it use",
                 "Available Types:",
                 "Trinket, Any, All",
@@ -82,10 +80,14 @@ public class ConfigInertiaNull {
                 "Head, Hat",
                 "Body, Chest",
                 "Charm"
-                //@formatter:on
         })
         @Config.LangKey(ConstantsConfigLang.CONFIG_BAUBLES)
         public BaubleCompat BAUBLES = new BaubleCompat("trinket");
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{}, new String[]{}, new String[]{});
+
     }
 
 }

@@ -2,48 +2,36 @@ package xzeroair.trinkets.mixin;
 
 import net.minecraft.entity.player.EntityPlayer;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.races.EntityRacePropertiesHandler;
-import xzeroair.trinkets.util.compat.SwimmingSizeCompat;
-
-import javax.annotation.Nullable;
+import xzeroair.trinkets.races.IRaceSizedPlayer;
 
 @Mixin(EntityPlayer.class)
-public abstract class EntityPlayerMixin {
-    @Inject(method = "updateSize", at = @At("HEAD"))
-    private void trinkets_updateRaceSizeProgression(CallbackInfo ci) {
-        final EntityProperties properties = Capabilities.getEntityProperties((EntityPlayer) (Object) this);
-        if (properties != null) {
-            properties.getRaceHandler().updateSize();
-        }
-    }
+public abstract class EntityPlayerMixin implements IRaceSizedPlayer {
 
+    // Keep the resolved dimensions without canceling vanilla's remaining update or Forge's END tick.
     @ModifyVariable(method = "updateSize", at = @At("STORE"), index = 1)
-    private float trinkets_useRaceWidth(float vanillaWidth) {
-        final EntityRacePropertiesHandler raceHandler = this.trinkets_getActiveRaceHandler();
-        return raceHandler == null ? vanillaWidth : raceHandler.getWidth();
+    private float useRaceWidth(float vanillaWidth) {
+        final EntityPlayer player = (EntityPlayer) (Object) this;
+        final EntityProperties properties = Capabilities.getEntityProperties(player);
+        if (properties == null) {
+            return vanillaWidth;
+        }
+        final EntityRacePropertiesHandler raceHandler = properties.getRaceHandler();
+        return raceHandler.canApplySize() ? player.width : vanillaWidth;
     }
 
     @ModifyVariable(method = "updateSize", at = @At("STORE"), index = 2)
-    private float trinkets_useRaceHeight(float vanillaHeight) {
-        final EntityRacePropertiesHandler raceHandler = this.trinkets_getActiveRaceHandler();
-        return raceHandler == null ? vanillaHeight : raceHandler.getHeight();
-    }
-
-    @Unique
-    @Nullable
-    private EntityRacePropertiesHandler trinkets_getActiveRaceHandler() {
-        final EntityProperties properties = Capabilities.getEntityProperties((EntityPlayer) (Object) this);
+    private float useRaceHeight(float vanillaHeight) {
+        final EntityPlayer player = (EntityPlayer) (Object) this;
+        final EntityProperties properties = Capabilities.getEntityProperties(player);
         if (properties == null) {
-            return null;
+            return vanillaHeight;
         }
         final EntityRacePropertiesHandler raceHandler = properties.getRaceHandler();
-        return (raceHandler.isTransforming() || raceHandler.isTransformed()) && !SwimmingSizeCompat.isSwimming(properties.getEntity()) ? raceHandler : null;
+        return raceHandler.canApplySize() ? player.height : vanillaHeight;
     }
 }

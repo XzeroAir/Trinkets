@@ -9,6 +9,7 @@ import xzeroair.trinkets.items.base.AccessoryBase;
 import xzeroair.trinkets.traits.abilities.AbilityNullKinetic;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.trinkets.ConfigInertiaNull;
 
 import javax.annotation.Nonnull;
@@ -42,6 +43,11 @@ public class TrinketInertiaNull extends AccessoryBase {
     @Override
     public String[] getEffectsToAdd() {
         return this.CONFIG.EFFECTS_TO_ADD;
+    }
+
+    @Override
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        return this.CONFIG.COMPAT.DDD;
     }
 
     @Override

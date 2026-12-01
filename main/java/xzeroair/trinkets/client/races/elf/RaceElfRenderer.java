@@ -20,6 +20,11 @@ public class RaceElfRenderer extends RaceDefaultRenderer<RaceElfRenderer, RaceEl
         if (!this.getHandler().showTraits()) {
             return;
         }
-        RaceElfEars.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler().getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler().getColorOption() > 0 ? this.getHandler().getPrimaryTraitColor() : this.getHandler().getSecondaryTraitColor());
+        RaceElfEars.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                .getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler()
+                .getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler()
+                                                                                              .getColorOption() > 0 ? this.getHandler()
+                                                                                              .getPrimaryTraitColor() : this.getHandler()
+                                                                                              .getSecondaryTraitColor());
     }
 }

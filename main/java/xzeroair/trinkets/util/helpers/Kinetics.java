@@ -3,42 +3,70 @@ package xzeroair.trinkets.util.helpers;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 public class Kinetics {
 
+    public static double getChargeCurve(int chargeTicks, int maxChargeTicks) {
+        if (maxChargeTicks <= 0) {
+            return 0D;
+        }
+        double charge = (double) MathHelper.clamp(chargeTicks, 0, maxChargeTicks) / maxChargeTicks;
+        return charge * charge;
+    }
+
+    public static Vec3d getHorizontalDirection(@Nonnull Entity entity) {
+        Vec3d look = entity.getLookVec();
+        Vec3d direction = new Vec3d(look.x, 0D, look.z).normalize();
+        if (direction.lengthSquared() == 0D) {
+            float yaw = entity.rotationYaw * 0.017453292F;
+            direction = new Vec3d(-MathHelper.sin(yaw), 0D, MathHelper.cos(yaw));
+        }
+        return direction;
+    }
+
     public static void applyChargedPush(@Nonnull EntityPlayer player, int chargeTicks, int maxChargeTicks, double minVelocity, double maxVelocity) {
+        applyChargedPush((Entity) player, chargeTicks, maxChargeTicks, minVelocity, maxVelocity);
+    }
 
-        // Clamp charge
-        int clamped = Math.min(chargeTicks, maxChargeTicks);
+    public static void applyChargedPush(@Nonnull Entity entity, int chargeTicks, int maxChargeTicks, double minVelocity, double maxVelocity) {
+        double curve = getChargeCurve(chargeTicks, maxChargeTicks);
+        double velocity = minVelocity + (maxVelocity - minVelocity) * curve;
+        applyImpulse(entity, getHorizontalDirection(entity), velocity, 0D);
+    }
 
-        // Normalize to 0.0 → 1.0
-        double t = (double) clamped / (double) maxChargeTicks;
+    public static void applyImpulse(@Nonnull Entity entity, @Nonnull Vec3d direction, double strength, double lift) {
+        entity.motionX += direction.x * strength;
+        entity.motionY += lift;
+        entity.motionZ += direction.z * strength;
+        entity.velocityChanged = true;
+    }
 
-        // Optional easing (makes it feel better than linear)
-        // Try: t = t * t;            // ease-in
-        // Or:  t = 1 - Math.pow(1 - t, 2); // ease-out
-        t = t * t;
+    public static Vec3d getBoxCenter(AxisAlignedBB box) {
+        // AxisAlignedBB.getCenter is client-only in 1.12.
+        return new Vec3d((box.minX + box.maxX) * 0.5D, (box.minY + box.maxY) * 0.5D, (box.minZ + box.maxZ) * 0.5D);
+    }
 
-        // Interpolate velocity
-        double velocity = minVelocity + (maxVelocity - minVelocity) * t;
-
-//        Vec3d look = player.getLookVec();
-        Vec3d look = player.getLookVec();
-        look = new Vec3d(look.x, 0, look.z).normalize(); // horizontal only
-
-        player.motionX += look.x * velocity;
-        player.motionY += look.y * velocity;
-//        player.motionY += look.y * velocity * 0.5D;
-        player.motionZ += look.z * velocity;
-//        player.motionX = look.x * velocity;
-//        player.motionY = look.y * velocity;
-//        player.motionZ = look.z * velocity;
-
-        player.velocityChanged = true;
+    /** Narrow-phase contact along an actual body-box movement, not its enclosing cuboid. */
+    @Nullable
+    public static Vec3d getSweptContactPoint(AxisAlignedBB from, AxisAlignedBB to, AxisAlignedBB target) {
+        Vec3d start = getBoxCenter(from);
+        Vec3d end = getBoxCenter(to);
+        AxisAlignedBB expanded = target.grow(
+                Math.max(from.maxX - from.minX, to.maxX - to.minX) * 0.5D,
+                Math.max(from.maxY - from.minY, to.maxY - to.minY) * 0.5D,
+                Math.max(from.maxZ - from.minZ, to.maxZ - to.minZ) * 0.5D);
+        if (expanded.contains(start)) {
+            return start;
+        }
+        RayTraceResult hit = expanded.calculateIntercept(start, end);
+        return hit == null ? null : hit.hitVec;
     }
 
     public static void applyForce(@Nonnull Entity origin, @Nonnull Entity targetEntity, boolean isPull, double force, double maxSpeed, double damping) {
@@ -51,9 +79,6 @@ public class Kinetics {
         if ((distance > 0.001D && (isPull ? distance < 10D : distance < (origin.width + 3D)))) {
             Vec3d dir = delta.normalize();
 
-//            double force = CONFIG.FORCE;
-//            double maxSpeed = 0.8D;
-//            double damping = 0.85D;
             if (isPull) {
                 double scaledForce = force * Math.max(distance, 2.0D);
 
@@ -90,7 +115,6 @@ public class Kinetics {
                 }
             }
 
-            // Clamp velocity
             double speed = Math.sqrt(targetEntity.motionX * targetEntity.motionX + targetEntity.motionY * targetEntity.motionY + targetEntity.motionZ * targetEntity.motionZ);
 
             if (speed > maxSpeed) {

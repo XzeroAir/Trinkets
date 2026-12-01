@@ -19,12 +19,13 @@ import java.util.List;
 import java.util.UUID;
 
 public class EnderQueensKnightAI extends EntityAITarget {
+
     public static final String SUMMONED_TAG = "xat:summoned";
     public static final String QUEEN_UUID_TAG = "xat:ender_queen_owner_uuid";
     public static final String FOLLOWING_TAG = "xat:ender_queen_following";
 
-    private static final int DYNAMIC_QUEEN_SEARCH_INTERVAL = 20;
-    private static final double DYNAMIC_QUEEN_RANGE_SQUARED = 256.0D;
+    protected static int DYNAMIC_QUEEN_SEARCH_INTERVAL = 20;
+    protected static double DYNAMIC_QUEEN_RANGE_SQUARED = 256.0D;
 
     private final EntityEnderman KNIGHT;
     @Nullable

@@ -9,16 +9,17 @@ import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.client.races.faelis.RaceFaelisClaws;
+import xzeroair.trinkets.enums.RenderCosmeticFeature;
 import xzeroair.trinkets.init.Elements;
 import xzeroair.trinkets.init.EntityRaces;
 import xzeroair.trinkets.items.base.AccessoryBase;
 import xzeroair.trinkets.items.trinkets.cosmetic.TrinketCosmetic;
-import xzeroair.trinkets.enums.RenderCosmeticFeature;
 import xzeroair.trinkets.traits.abilities.AbilityViciousStrike;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.config.ClientConfig.ClientConfigItems.ClientConfigFaelisClaw;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.trinkets.ConfigFaelisClaw;
 
 import java.util.List;
@@ -60,6 +61,11 @@ public class TrinketFaelisClaws extends AccessoryBase {
     }
 
     @Override
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        return this.CONFIG.COMPAT.DDD;
+    }
+
+    @Override
     public String[] getDamageTypesToIgnoreConfig() {
         return this.CONFIG.DAMAGE_TYPES_TO_IGNORE;
     }
@@ -81,11 +87,14 @@ public class TrinketFaelisClaws extends AccessoryBase {
         if (!this.CONFIG_CLIENT.RENDER) {
             return;
         }
-        final boolean isFaelis = Capabilities.getEntityProperties(player, false, (prop, rtn) -> prop.getCurrentRaceCache().compareRace(EntityRaces.faelis));
+        final boolean isFaelis = Capabilities.getEntityProperties(player, false, (prop, rtn) -> prop.getCurrentRaceCache()
+                .compareRace(EntityRaces.faelis));
         if (isFaelis) {
             return;
         }
-        final ItemStack firstClaw = TrinketHelper.getAccessory(player, s -> !s.isEmpty() && (s.getItem().getRegistryName().compareTo(this.getRegistryName()) == 0));
+        final ItemStack firstClaw = TrinketHelper.getAccessory(player, s -> !s.isEmpty() && (s.getItem()
+                .getRegistryName()
+                .compareTo(this.getRegistryName()) == 0));
         if (firstClaw.isEmpty() || (firstClaw != stack)) {
             return;
         }
@@ -98,7 +107,9 @@ public class TrinketFaelisClaws extends AccessoryBase {
         if (cosmeticFaelisClaws) {
             return;
         }
-        final int count = TrinketHelper.countAccessories(player, s -> !s.isEmpty() && (s.getItem().getRegistryName().compareTo(this.getRegistryName()) == 0));
+        final int count = TrinketHelper.countAccessories(player, s -> !s.isEmpty() && (s.getItem()
+                .getRegistryName()
+                .compareTo(this.getRegistryName()) == 0));
         final boolean renderLeft = count > 0;
         final boolean renderRight = count > 1;
         RaceFaelisClaws.INSTANCE.render(player, renderer, true, isSlim, partialTicks, scale, 0, 0, 0, renderLeft, renderRight);

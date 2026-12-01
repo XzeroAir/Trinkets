@@ -7,7 +7,7 @@ public class ConfigAbilityHealCloud {
 
     public ConfigAbilityHealCloud() {
         this.ENABLED = true;
-        this.EFFECTS = new String[]{"minecraft:instant_health:60:0"};
+        this.EFFECTS = new String[]{"{\"id\":\"minecraft:instant_health\",\"duration\":60,\"amplifier\":0}"};
         this.RADIUS = 3.0F;
         this.VERTICAL_RADIUS = 2.0F;
         this.DURATION = 120;
@@ -104,4 +104,9 @@ public class ConfigAbilityHealCloud {
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_RESTORATION_FIELD_COST_PER_EFFECT_LEVEL)
     @Config.RangeDouble(min = 0)
     public float COST_PER_EFFECT_LEVEL;
+
+    @Config.Name("14. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
 }

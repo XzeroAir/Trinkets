@@ -6,6 +6,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.compat.SurvivalCompat;
 import xzeroair.trinkets.util.config.abilities.external.survival.ConfigAbilitySurvivalThirstAbsorption;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 public class AbilityThirstAbsorption extends AbilitySurvivalMod implements ITickableAbility {
 
@@ -27,7 +28,7 @@ public class AbilityThirstAbsorption extends AbilitySurvivalMod implements ITick
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        if (!entity.world.isRemote && entity.isInWater() && entity.ticksExisted % FREQUENCY == 0) {
+        if (EntityHelper.isServerWorld(entity) && entity.isInWater() && entity.ticksExisted % FREQUENCY == 0) {
             SurvivalCompat.addThirst(entity, this.AMOUNT, 0);
         }
     }

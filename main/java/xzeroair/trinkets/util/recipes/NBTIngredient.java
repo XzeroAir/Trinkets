@@ -21,6 +21,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class NBTIngredient extends Ingredient {
+
     private final ItemStack[] matchingStacks;
     private IntList matchingStacksPacked;
 
@@ -46,14 +47,19 @@ public class NBTIngredient extends Ingredient {
                 if (stack.getItem() == stackToCheck.getItem()) {
                     if (this.checkTrinket(stack, stackToCheck)) {
                         return true;
-//                    } else if (checkElement(stack2, stackToCheck)) {
-//                        return true;
                     } else {
                         if (Trinkets.MOD_COMPAT.IceAndFire) {
-                            boolean isSkull = (stack.getItem().getRegistryName().toString().equalsIgnoreCase("iceandfire:dragon_skull")) && (stackToCheck.getItem().getRegistryName().toString().equalsIgnoreCase("iceandfire:dragon_skull"));
+                            boolean isSkull = (stack.getItem()
+                                    .getRegistryName()
+                                    .toString()
+                                    .equalsIgnoreCase("iceandfire:dragon_skull")) && (stackToCheck.getItem()
+                                    .getRegistryName()
+                                    .toString()
+                                    .equalsIgnoreCase("iceandfire:dragon_skull"));
                             if (isSkull) {
                                 int skull1 = stack.hasTagCompound() ? stack.getTagCompound().getInteger("Stage") : -1;
-                                int skull2 = stackToCheck.hasTagCompound() ? stackToCheck.getTagCompound().getInteger("Stage") : -1;
+                                int skull2 = stackToCheck.hasTagCompound() ? stackToCheck.getTagCompound()
+                                        .getInteger("Stage") : -1;
                                 boolean allowCraft = ((skull1 != -1) && (skull2 != -1)) && (skull1 == skull2);
                                 if (isSkull && allowCraft) {
                                     return true;
@@ -71,21 +77,6 @@ public class NBTIngredient extends Ingredient {
     }
 
     public boolean checkElement(ItemStack stack, ItemStack stackToCheck) {
-//        boolean bool1 = stack.getItem() instanceof IElementProvider;
-//        boolean bool2 = stackToCheck.getItem() instanceof IElementProvider;
-//        if (bool1 && bool2) {
-//            ItemElementalAttributes prop = Capabilities.getElementProperties(stack, new ItemElementalAttributes(stack), (prop1, emptyProp) -> prop1);
-//            ItemElementalAttributes prop2 = Capabilities.getElementProperties(stackToCheck);
-//            if (prop2 != null) {
-//                if (stack.getTagCompound() == null) {
-//                    stack.setTagCompound(prop.saveToNBT(prop.getTag()));
-//                } else {
-//                    prop.loadFromNBT(stack.getTagCompound());
-//                    prop.saveToNBT(prop.getTag());
-//                }
-//                return prop.compareElementAttributes(prop2);
-//            }
-//        }
         return false;
     }
 

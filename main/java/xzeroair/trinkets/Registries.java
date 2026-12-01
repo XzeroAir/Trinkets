@@ -5,12 +5,22 @@ import net.minecraft.item.Item;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionType;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.registries.RegistryBuilder;
+import xzeroair.trinkets.client.model.DragonWingModel;
+import xzeroair.trinkets.client.model.EnderQueenCrownModel;
+import xzeroair.trinkets.client.model.FairyWingModel;
+import xzeroair.trinkets.client.model.RaceEarModel;
+import xzeroair.trinkets.client.races.dwarf.RaceDwarfBeard;
+import xzeroair.trinkets.events.EventBaseHandler;
 import xzeroair.trinkets.init.ModBlocks;
 import xzeroair.trinkets.init.ModItems;
 import xzeroair.trinkets.init.ModPotionTypes;
@@ -24,7 +34,7 @@ import xzeroair.trinkets.util.interfaces.IsModelLoaded;
 import javax.annotation.Nonnull;
 
 @EventBusSubscriber(modid = Reference.MODID)
-public class Registries {
+public class Registries extends EventBaseHandler {
 
     private static final ResourceLocation ELEMENTS_ID = new ResourceLocation(Reference.MODID, "elements");
     private static final ResourceLocation RACES_ID = new ResourceLocation(Reference.MODID, "races");
@@ -36,22 +46,14 @@ public class Registries {
         RegistryBuilder<Element> elementReg = new RegistryBuilder<>();
 
         ForgeRegistry<Element> elements = (ForgeRegistry<Element>) elementReg.setType(Element.class)
-                //				.add((AddCallback<Element>) (owner, stage, id, obj, oldObj) -> Trinkets.log.info("Registering " + obj.getName() + " in association with " + oldObj.getName()))
-                //				.set((DummyFactory<Element>) key -> new Element.EmptyElement(key.toString()))
-                //				.set((MissingFactory<Element>) (key, isNetwork) -> new Element.EmptyElement(key.toString()))
                 .allowModification().setName(ELEMENTS_ID).create();
         elementRegistry = elements;
         RegistryBuilder<EntityRace> racesReg = new RegistryBuilder<>();
-        ForgeRegistry<EntityRace> races = (ForgeRegistry<EntityRace>) racesReg.setType(EntityRace.class).allowModification().setName(RACES_ID).create();
+        ForgeRegistry<EntityRace> races = (ForgeRegistry<EntityRace>) racesReg.setType(EntityRace.class)
+                .allowModification()
+                .setName(RACES_ID)
+                .create();
         raceRegistry = races;
-        //		RegistryBuilder<EntityRace> racesReg = new RegistryBuilder<>();
-        //		ForgeRegistry<EntityRace> reg2 = racesReg.setType(EntityRace.class)
-        //				//				.add((AddCallback<EntityRace>) (owner, stage, id, obj, oldObj) -> Trinkets.log.info("Registering " + obj.getName() + " in association with " + oldObj.getName()))
-        //				//				.set((DummyFactory<EntityRace>) key -> (new EntityRace(key.toString(), "00000000-0000-0000-0000-000000000000", 11107684, 16374701)).setRaceSize(100).setMagicAffinity(100))
-        //				//				.set((MissingFactory<EntityRace>) (key, isNetwork) -> (new EntityRace(key.toString(), "00000000-0000-0000-0000-000000000000", 11107684, 16374701)).setRaceSize(100).setMagicAffinity(100))
-        //				.allowModification()
-        //				.setName(new ResourceLocation(Reference.MODID, "races"))
-        //				.create();
     }
 
     public static ForgeRegistry<Element> getElementRegistry() {
@@ -120,10 +122,27 @@ public class Registries {
 
     @SubscribeEvent
     public static void registerPotion(RegistryEvent.Register<PotionType> event) {
-        if (TrinketsConfig.SERVER.POTIONS.ENABLED) {
-            Trinkets.LOGGER.info("Registering Potions");
-            ModPotionTypes.registerPotionTypes();
-        }
+        Trinkets.LOGGER.info("Registering Potions");
+        ModPotionTypes.registerPotionTypes();
+    }
+
+    @SideOnly(Side.CLIENT)
+    @SubscribeEvent
+    public static void bakeModels(ModelBakeEvent event) {
+        RaceDwarfBeard.bakeModels(event);
+        EnderQueenCrownModel.bakeModels(event);
+        RaceEarModel.bakeModels(event);
+        DragonWingModel.bakeModels(event);
+        FairyWingModel.bakeModels(event);
+    }
+
+    @SideOnly(Side.CLIENT)
+    @SubscribeEvent
+    public static void stitchModelTextures(TextureStitchEvent.Pre event) {
+        RaceDwarfBeard.stitchTextures(event);
+        RaceEarModel.stitchTextures(event);
+        DragonWingModel.stitchTextures(event);
+        FairyWingModel.stitchTextures(event);
     }
 
     @SubscribeEvent

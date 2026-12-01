@@ -15,6 +15,16 @@ public class RaceDwarfDefaultInformation extends RaceDefaultInformationWrapper {
     }
 
     @Override
+    public int getPrimaryTraitMaxVariants() {
+        return 2;
+    }
+
+    @Override
+    public int getGenderSizeOffset(int gender) {
+        return this.serverConfig.SIZE.getGenderOffset(gender);
+    }
+
+    @Override
     public int getHeight() {
         return this.serverConfig.SIZE.height;
     }

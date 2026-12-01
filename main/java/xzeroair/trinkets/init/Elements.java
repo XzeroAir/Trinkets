@@ -19,6 +19,7 @@ public class Elements {
     public static final Element LIGHT;
     public static final Element DARK;
     public static final Element VOID;
+    public static final Element WOOD;
 
     private static Element getRegisteredElement(String name) {
         return getRegisteredElement(Reference.MODID, name);
@@ -46,6 +47,7 @@ public class Elements {
         LIGHT = getRegisteredElement(TrinketsRegistryNames.ModElements.LIGHT);
         DARK = getRegisteredElement(TrinketsRegistryNames.ModElements.DARK);
         VOID = getRegisteredElement(TrinketsRegistryNames.ModElements.VOID);
+        WOOD = getRegisteredElement(TrinketsRegistryNames.ModElements.WOOD);
     }
 
 }

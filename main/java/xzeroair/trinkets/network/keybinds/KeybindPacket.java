@@ -103,14 +103,17 @@ public class KeybindPacket extends ThreadSafePacket {
         }
         final Entity entity = world.getEntityByID(this.entityID);
         if (entity instanceof EntityLivingBase) {
-            Capabilities.getEntityProperties(entity, prop -> prop.getKeybindHandler().getKeyHandler(this.input.getString(HANDLER_KEY_TAG)).forceRelease());
+            Capabilities.getEntityProperties(entity, prop -> prop.getKeybindHandler()
+                    .getKeyHandler(this.input.getString(HANDLER_KEY_TAG))
+                    .forceRelease());
         }
     }
 
     @Override
     public void handleServerSafe(NetHandlerPlayServer server) {
         if (this.isGenericMovementInput()) {
-            Capabilities.getEntityProperties(server.player, prop -> prop.getKeybindHandler().updateMovementInput(this.input.getCompoundTag(MOVEMENT_STATES_TAG)));
+            Capabilities.getEntityProperties(server.player, prop -> prop.getKeybindHandler()
+                    .updateMovementInput(this.input.getCompoundTag(MOVEMENT_STATES_TAG)));
             return;
         }
         if (!this.isValidServerInput()) {
@@ -120,7 +123,6 @@ public class KeybindPacket extends ThreadSafePacket {
         final boolean hasMovementState = this.input.hasKey(MOVEMENT_STATES_TAG, 10);
         final boolean primaryDown = hasMovementState && this.input.getBoolean(PRIMARY_DOWN_TAG);
         final boolean auxiliaryDown = this.input.getBoolean(AUX_DOWN_TAG);
-        final String handlerKey = this.input.getString(HANDLER_KEY_TAG);
         final @Nullable NBTTagCompound payload = this.input.hasKey(PAYLOAD_TAG, 10) ? this.input.getCompoundTag(PAYLOAD_TAG) : null;
         final EntityLivingBase entity = server.player;
 
@@ -135,7 +137,9 @@ public class KeybindPacket extends ThreadSafePacket {
                     this.handleMovementInput((IMovementAbility) ability, entity, primaryDown, auxiliaryDown, payload);
                 }
                 if (hasPrimaryState) {
-                    this.handlePrimaryInput((IKeyBindInterface) ability, prop.getObject(), prop.getKeybindHandler().getKeyHandler(handlerKey), this.input.getInteger(PRIMARY_STATE_TAG), auxiliaryDown, server);
+                    this.handlePrimaryInput((IKeyBindInterface) ability, prop.getObject(), prop.getKeybindHandler()
+                            .getKeyHandler(ability.getRegistryName()
+                                    .toString()), this.input.getInteger(PRIMARY_STATE_TAG), auxiliaryDown, server);
                 }
             } catch (final Exception e) {
                 Trinkets.LOGGER.error("Trinkets had an Error with Ability:{}", this.ability);
@@ -145,7 +149,8 @@ public class KeybindPacket extends ThreadSafePacket {
     }
 
     protected boolean isGenericMovementInput() {
-        return (this.input != null) && this.ability.isEmpty() && (this.input.getKeySet().size() == 1) && this.input.hasKey(MOVEMENT_STATES_TAG, 10) && this.isValidMovementInput(this.input.getCompoundTag(MOVEMENT_STATES_TAG));
+        return (this.input != null) && this.ability.isEmpty() && (this.input.getKeySet()
+                .size() == 1) && this.input.hasKey(MOVEMENT_STATES_TAG, 10) && this.isValidMovementInput(this.input.getCompoundTag(MOVEMENT_STATES_TAG));
     }
 
     protected boolean isValidServerInput() {
@@ -157,7 +162,8 @@ public class KeybindPacket extends ThreadSafePacket {
         if ((!hasPrimaryState && !hasMovementState) || (this.input.hasKey(PRIMARY_STATE_TAG) && !hasPrimaryState) || (this.input.hasKey(MOVEMENT_STATES_TAG) && !hasMovementState)) {
             return false;
         }
-        if ((hasPrimaryState && (!this.input.hasKey(HANDLER_KEY_TAG, 8) || this.input.getString(HANDLER_KEY_TAG).isEmpty())) || (hasPrimaryState && !this.isValidState(this.input.getInteger(PRIMARY_STATE_TAG)))) {
+        if ((hasPrimaryState && (!this.input.hasKey(HANDLER_KEY_TAG, 8) || this.input.getString(HANDLER_KEY_TAG)
+                .isEmpty())) || (hasPrimaryState && !this.isValidState(this.input.getInteger(PRIMARY_STATE_TAG)))) {
             return false;
         }
         if (hasMovementState && (!this.input.hasKey(PRIMARY_DOWN_TAG, 1) || !this.hasConsistentPrimaryState(hasPrimaryState) || !this.isValidMovementInput(this.input.getCompoundTag(MOVEMENT_STATES_TAG)))) {
@@ -185,13 +191,7 @@ public class KeybindPacket extends ThreadSafePacket {
     protected void handleMovementInput(IMovementAbility ability, EntityLivingBase entity, boolean primaryDown, boolean auxiliaryDown, @Nullable NBTTagCompound payload) {
         final NBTTagCompound movementStates = this.input.getCompoundTag(MOVEMENT_STATES_TAG);
         final int primaryState = this.input.hasKey(PRIMARY_STATE_TAG, 99) ? this.input.getInteger(PRIMARY_STATE_TAG) : -1;
-        ability.onMovement(entity, primaryState, primaryDown, auxiliaryDown,
-                this.getMovementState(movementStates, KeybindHandler.keyEnum.LEFT),
-                this.getMovementState(movementStates, KeybindHandler.keyEnum.RIGHT),
-                this.getMovementState(movementStates, KeybindHandler.keyEnum.FORWARD),
-                this.getMovementState(movementStates, KeybindHandler.keyEnum.BACK),
-                this.getMovementState(movementStates, KeybindHandler.keyEnum.JUMP),
-                this.getMovementState(movementStates, KeybindHandler.keyEnum.SNEAK), payload);
+        ability.onMovement(entity, primaryState, primaryDown, auxiliaryDown, this.getMovementState(movementStates, KeybindHandler.keyEnum.LEFT), this.getMovementState(movementStates, KeybindHandler.keyEnum.RIGHT), this.getMovementState(movementStates, KeybindHandler.keyEnum.FORWARD), this.getMovementState(movementStates, KeybindHandler.keyEnum.BACK), this.getMovementState(movementStates, KeybindHandler.keyEnum.JUMP), this.getMovementState(movementStates, KeybindHandler.keyEnum.SNEAK), payload);
     }
 
     protected void handlePrimaryInput(IKeyBindInterface ability, EntityLivingBase entity, KeyHandler keyHandler, int state, boolean auxiliaryDown, NetHandlerPlayServer server) {

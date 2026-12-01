@@ -39,6 +39,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class BlockHelperUtil {
+
     public static void freezeWater(World world, double x, double y, double z, int strength, double range) {
         try {
             BlockPos pos = new BlockPos(x, y, z);
@@ -50,7 +51,8 @@ public class BlockHelperUtil {
                     IBlockState iblockstate = world.getBlockState(blockpos$mutableblockpos);
                     if (iblockstate.getMaterial() == Material.AIR) {
                         IBlockState iblockstate1 = world.getBlockState(blockpos$mutableblockpos1);
-                        if ((iblockstate1.getMaterial() == Material.WATER) && ((iblockstate1.getBlock() == Blocks.WATER) || (iblockstate1.getBlock() == Blocks.FLOWING_WATER)) && (iblockstate1.getValue(BlockLiquid.LEVEL).intValue() == 0) && world.mayPlace(Blocks.FROSTED_ICE, blockpos$mutableblockpos1, false, EnumFacing.DOWN, (Entity) null)) {
+                        if ((iblockstate1.getMaterial() == Material.WATER) && ((iblockstate1.getBlock() == Blocks.WATER) || (iblockstate1.getBlock() == Blocks.FLOWING_WATER)) && (iblockstate1.getValue(BlockLiquid.LEVEL)
+                                .intValue() == 0) && world.mayPlace(Blocks.FROSTED_ICE, blockpos$mutableblockpos1, false, EnumFacing.DOWN, (Entity) null)) {
                             world.setBlockState(blockpos$mutableblockpos1, Blocks.FROSTED_ICE.getDefaultState());
                             world.scheduleUpdate(blockpos$mutableblockpos1.toImmutable(), Blocks.FROSTED_ICE, MathHelper.getInt(Reference.random, 60, 120));
                         }
@@ -73,7 +75,8 @@ public class BlockHelperUtil {
                     IBlockState iblockstate = world.getBlockState(blockpos$mutableblockpos);
                     if (iblockstate.getMaterial() == Material.AIR) {
                         IBlockState iblockstate1 = world.getBlockState(blockpos$mutableblockpos1);
-                        if ((iblockstate1.getMaterial() == Material.LAVA) && ((iblockstate1.getBlock() == Blocks.LAVA) || (iblockstate1.getBlock() == Blocks.FLOWING_LAVA)) && (iblockstate1.getValue(BlockLiquid.LEVEL).intValue() == 0) && world.mayPlace(ModBlocks.Placeables.TEMP_BLOCK, blockpos$mutableblockpos1, false, EnumFacing.DOWN, (Entity) null)) {
+                        if ((iblockstate1.getMaterial() == Material.LAVA) && ((iblockstate1.getBlock() == Blocks.LAVA) || (iblockstate1.getBlock() == Blocks.FLOWING_LAVA)) && (iblockstate1.getValue(BlockLiquid.LEVEL)
+                                .intValue() == 0) && world.mayPlace(ModBlocks.Placeables.TEMP_BLOCK, blockpos$mutableblockpos1, false, EnumFacing.DOWN, (Entity) null)) {
                             world.setBlockState(blockpos$mutableblockpos1, ModBlocks.Placeables.TEMP_BLOCK.getDefaultState());
                             world.scheduleUpdate(blockpos$mutableblockpos1.toImmutable(), ModBlocks.Placeables.TEMP_BLOCK, MathHelper.getInt(Reference.random, 60, 120));
                         }
@@ -206,16 +209,11 @@ public class BlockHelperUtil {
         return state.getBlock().getHarvestTool(state) == null;
     }
 
-    /*
-     * Use for inside Item Classes
-     */
     public static float getEntityDigSpeed(EntityLivingBase entity, ItemStack itemstack, IBlockState state, BlockPos pos) {
         return getEntityDigSpeed(entity, itemstack, state, pos, true);
     }
 
-    /*
-     * Do not call event when used in getBreakSpeed Event
-     */
+    /** Set callDigSpeedEvent to false inside BreakSpeed handlers to avoid posting the event again. */
     public static float getEntityDigSpeed(EntityLivingBase entity, @Nonnull ItemStack itemstack, IBlockState state, BlockPos pos, boolean callDigSpeedEvent) {
         float f = 1.0F;
 
@@ -302,7 +300,6 @@ public class BlockHelperUtil {
         switch (targetPoint.sideHit) {
             case DOWN:
             case UP:
-                // x y depends on the angle we look?
                 Vec3i vec = player.getHorizontalFacing().getDirectionVec();
                 x = (vec.getX() * height) + (vec.getZ() * width);
                 y = targetPoint.sideHit.getAxisDirection().getOffset() * -depth;
@@ -420,7 +417,6 @@ public class BlockHelperUtil {
             return false;
         }
 
-        // From this point on it's clear that the player CAN break the block
 
         return true;
     }
@@ -431,16 +427,11 @@ public class BlockHelperUtil {
         return new RayTraceResult(new Vec3d(origin).add(0.5D, 0.5D, 0.5D), sideHit, origin);
     }
 
-    /*
-     *
-     */
     public static void breakBlock(EntityPlayer entity, ItemStack harvestTool, World world, IBlockState harvestedBlockState, BlockPos harvestedPos, BlockPos targetPos) {
         breakBlock(entity, harvestTool, world, harvestedBlockState, harvestedPos, targetPos, true);
     }
 
-    /*
-     * Be Careful calling on blockBreakEvent
-     */
+    /** Set callBreakEvent to false inside block-break handlers to avoid posting the event again. */
     public static void breakBlock(EntityPlayer entity, ItemStack harvestTool, World world, IBlockState harvestedBlockState, BlockPos harvestedPos, BlockPos targetPos, boolean callBreakEvent) {
         breakBlock(entity, harvestTool, world, harvestedBlockState, harvestedPos, targetPos, callBreakEvent, 0);
     }
@@ -456,11 +447,9 @@ public class BlockHelperUtil {
         IBlockState state = world.getBlockState(targetPos);
         final Block block = state.getBlock();
 
-        // server sided handling
-        if (!world.isRemote) {
+        if (EntityHelper.isServerWorld(world)) {
             int xp = block.getExpDrop(state, world, targetPos, EnchantmentHelper.getEnchantmentLevel(Enchantments.FORTUNE, harvestTool));
             if (callBreakEvent) {
-                // send the blockbreak event
                 xp = ForgeHooks.onBlockBreakEvent(world, ((EntityPlayerMP) entity).interactionManager.getGameType(), (EntityPlayerMP) entity, targetPos);
             }
             if (handleXP != null) {
@@ -470,7 +459,7 @@ public class BlockHelperUtil {
                 return;
             }
 
-            // callback to the tool the player uses. This damages the tool n stuff.
+            // Notify the held tool so it can take durability damage.
             harvestTool.onBlockDestroyed(world, state, targetPos, entity);
 
             TileEntity tileEntity = world.getTileEntity(targetPos);
@@ -480,25 +469,21 @@ public class BlockHelperUtil {
                 if (block.removedByPlayer(state, world, targetPos, entity, false)) {
                     block.onPlayerDestroy(world, targetPos, state);
                 }
-            } else if (block.removedByPlayer(state, world, targetPos, entity, true)) { // boolean is if block can be harvested, checked above
+            } else if (block.removedByPlayer(state, world, targetPos, entity, true)) { // The harvest check above supplies the canHarvest argument.
                 block.onPlayerDestroy(world, targetPos, state);
                 block.harvestBlock(world, entity, targetPos, state, tileEntity, harvestTool);
                 block.dropXpOnBlockBreak(world, targetPos, xp);
             }
             // always send block update to client
             NetworkHandler.sendPacket(entity, new SPacketBlockChange(world, targetPos));
-        }
-        // client sided handling
-        else {
-            // clientside we do a "this clock has been clicked on long enough to be broken" call. This should not send any new packets
-            // the code above, executed on the server, sends a block-updates that give us the correct state of the block we destroy.
+        } else {
+            // Predict the block removal locally; the server update supplies the authoritative state.
 
             // following code can be found in PlayerControllerMP.onPlayerDestroyBlock
             world.playBroadcastSound(2001, targetPos, Block.getStateId(state));
             if (block.removedByPlayer(state, world, targetPos, entity, true)) {
                 block.onPlayerDestroy(world, targetPos, state);
             }
-            // callback to the tool
             harvestTool.onBlockDestroyed(world, state, targetPos, entity);
 
             if ((harvestTool.getCount() == 0) && (harvestTool == entity.getHeldItemMainhand())) {

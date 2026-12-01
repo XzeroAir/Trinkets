@@ -8,17 +8,16 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.SoundCategory;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.world.World;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.player.ArrowLooseEvent;
 import net.minecraftforge.event.entity.player.ArrowNockEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.magic.MagicStats;
 import xzeroair.trinkets.enums.BowScalingMode;
@@ -29,20 +28,30 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.ConfigHelper;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilitySkilledArcher;
+import xzeroair.trinkets.util.helpers.DebugHelper;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
 
 public class AbilitySkilledArcher extends Ability implements ITickableAbility, IBowAbility, IAttackAbility {
 
-    private static final boolean DEBUG_LOGGING = false;
+    private static final String BLACKLISTED_BOW = "xatSkilledArcherBlacklisted";
 
     protected TreeMap<String, ConfigHelper.ConfigEquipmentObject> BowWeights = new TreeMap<>();
+    protected String[] bowBlacklist;
+    protected String[] blacklistSource;
+    protected ConfigHelper.ConfigObject[] blacklistCache;
+    protected boolean configCached;
+    protected ItemStack releasedBow = ItemStack.EMPTY;
+    protected int releasedTick = -1;
+    protected boolean bowBlacklisted;
 
     protected ConfigAbilitySkilledArcher CONFIG;
 
@@ -80,98 +89,17 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
     private float getChargeCurve(int ticks) {
         float charge = ticks / (float) this.defaultDrawTime;
         charge = (charge * charge + charge * 2.0F) / 3.0F;
-        if (charge > 1F) charge = 1F;
+        if (charge > 1F) {
+            charge = 1F;
+        }
         return charge;
-    }
-
-    private void logUseTick(EntityLivingBase entity, int duration, float charge, float baseCost, float hudCost, float mana) {
-        if (!DEBUG_LOGGING) {
-            return;
-        }
-        Trinkets.LOGGER.info(
-                "[SkilledArcherDebug][UseTick][{}] duration={}, ticksUsed={}, chargeCurve={}, baseCost={}, hudCost={}, mana={}, sneaking={}, remote={}",
-                entity.getName(),
-                duration,
-                72000 - duration,
-                charge,
-                baseCost,
-                hudCost,
-                mana,
-                this.isSneaking,
-                entity.world.isRemote
-        );
-    }
-
-    private void logLooseArrowPre(EntityPlayer player, int chargeTicks, float charge, float pounds) {
-        if (!DEBUG_LOGGING) {
-            return;
-        }
-        Trinkets.LOGGER.info(
-                "[SkilledArcherDebug][LooseArrow-Pre][{}] eventCharge={}, releaseChargeCurve={}, bowWeight={}, sneaking={}, remote={}",
-                player.getName(),
-                chargeTicks,
-                charge,
-                pounds,
-                player.isSneaking(),
-                player.world.isRemote
-        );
-    }
-
-    private void logLooseArrowMana(EntityPlayer player, int chargeTicks, float manaCost, float mana, float ratio, float manaSpent, float charge) {
-        if (!DEBUG_LOGGING) {
-            return;
-        }
-        Trinkets.LOGGER.info(
-                "[SkilledArcherDebug][LooseArrow-Mana][{}] eventCharge={}, manaCost={}, manaBefore={}, ratio={}, manaSpent={}, releaseCharge={}, drawWeight={}, crit={}, remote={}",
-                player.getName(),
-                chargeTicks,
-                manaCost,
-                mana,
-                ratio,
-                manaSpent,
-                charge,
-                this.drawWeight,
-                this.crit,
-                player.world.isRemote
-        );
-    }
-
-    private void logLooseArrowSpend(EntityPlayer player, boolean spent, float manaAfter, boolean fullCost) {
-        if (!DEBUG_LOGGING) {
-            return;
-        }
-        Trinkets.LOGGER.info(
-                "[SkilledArcherDebug][LooseArrow-Spend][{}] spent={}, manaAfter={}, usedFullCost={}",
-                player.getName(),
-                spent,
-                manaAfter,
-                fullCost
-        );
-    }
-
-    private void logDamage(DamageSource source, EntityLivingBase target, float baseDamage, float drawScale, float shotMultiplier, float finalMultiplier, float finalDamage) {
-        if (!DEBUG_LOGGING) {
-            return;
-        }
-        Trinkets.LOGGER.info(
-                "[SkilledArcherDebug][Damage][{} -> {}] baseDamage={}, drawWeight={}, drawScale={}, shotMultiplier={}, finalMultiplier={}, finalDamage={}, crit={}, usedMana={}, usedFullCost={}",
-                source.getTrueSource() != null ? source.getTrueSource().getName() : "unknown",
-                target.getName(),
-                baseDamage,
-                this.drawWeight,
-                drawScale,
-                shotMultiplier,
-                finalMultiplier,
-                finalDamage,
-                this.crit,
-                this.usedMana,
-                this.usedFullCost
-        );
     }
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        if (!(entity instanceof EntityPlayer)) return;
+        if (!(entity instanceof EntityPlayer)) {
+            return;
+        }
 
         if (entity.isSneaking()) {
             if (!this.isSneaking) {
@@ -181,7 +109,7 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
             if (this.isSneaking) {
                 final MagicStats magic = Capabilities.getMagicStats(entity);
                 if (magic != null) {
-                    magic.syncToManaCostToHud(0);
+                    magic.syncManaCostToHud(0);
                 }
                 this.isSneaking = false;
             }
@@ -198,10 +126,13 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
     @Override
     public void knockArrow(ArrowNockEvent event) {
         ItemStack stack = event.getBow();
-//        this.CHARGE_SHOT_MAX_DRAW_WEIGHT = getBowWeight(stack);
-//        if (this.CHARGE_SHOT_MAX_DRAW_WEIGHT > 0) {
-        this.drawingBow = true;
-//        }
+        this.drawingBow = !this.isBowBlacklisted(stack);
+        this.drawnBow = false;
+        if (!this.drawingBow) {
+            Capabilities.getMagicStats(event.getEntityPlayer(), magic -> magic.syncManaCostToHud(0));
+        }
+        DebugHelper.info(() -> "[SkilledArcher/Nock] entity=" + event.getEntityPlayer().getName()
+                + ", bow=" + stack.getItem().getRegistryName() + ", blacklisted=" + !this.drawingBow);
     }
 
     @Override
@@ -216,19 +147,23 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
             final float ManaCost = this.CONFIG.CHARGE_SHOT_COST;
             final MagicStats magic = Capabilities.getMagicStats(entity);
             if (magic != null) {
-                final float Cost = MathHelper.clamp(ManaCost * (charge * 10), 0, magic.getMana());
-                this.logUseTick(entity, duration, charge, ManaCost, Cost, magic.getMana());
-                magic.syncToManaCostToHud(Cost);
+                final float Cost = Math.max(ManaCost * (charge * 10), 0);
+                DebugHelper.info(() -> "[SkilledArcher/UseTick] entity=" + entity.getName() + ", duration=" + duration
+                        + ", ticksUsed=" + (72000 - duration) + ", chargeCurve=" + charge + ", baseCost=" + ManaCost
+                        + ", hudCost=" + Cost + ", mana=" + magic.getMana() + ", sneaking=" + this.isSneaking + ", remote=" + EntityHelper.isClientWorld(entity));
+                magic.syncManaCostToHud(Cost, charge >= 1F, this.CONFIG.USE_AFFINITY);
             }
         }
-        if (charge >= 1F && !this.drawnBow) {
-            this.drawnBow = true;
-            if (duration % 5 == 0 && entity.world.isRemote && (entity instanceof EntityPlayer)) {
-                entity.world.playSound((EntityPlayer) entity, entity.getPosition(), SoundEvents.EVOCATION_ILLAGER_CAST_SPELL, SoundCategory.PLAYERS, 0.3F, 0.5F);
+        if (charge >= 1F) {
+            if (!this.drawnBow) {
+                this.drawnBow = true;
+                if (entity instanceof EntityPlayer) {
+                    EntityHelper.onClientWorld((EntityPlayer) entity, (player, world) -> world.playSound(player, player.getPosition(), SoundEvents.EVOCATION_ILLAGER_CAST_SPELL, SoundCategory.PLAYERS, 0.3F, 0.5F));
+                }
             }
         } else {
-            if (entity.world.isRemote && (entity instanceof EntityPlayer)) {
-                entity.world.playSound((EntityPlayer) entity, entity.getPosition(), SoundEvents.BLOCK_NOTE_GUITAR, SoundCategory.PLAYERS, 0.1F, charge + 0.5F);
+            if (entity instanceof EntityPlayer) {
+                EntityHelper.onClientWorld((EntityPlayer) entity, (player, world) -> world.playSound(player, player.getPosition(), SoundEvents.BLOCK_NOTE_GUITAR, SoundCategory.PLAYERS, 0.1F, charge + 0.5F));
             }
         }
         return duration;
@@ -239,19 +174,32 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
     public void onItemUseStop(EntityLivingBase entity, ItemStack stack, int duration) {
         this.drawingBow = false;
         this.drawnBow = false;
+        Capabilities.getMagicStats(entity, magic -> magic.syncManaCostToHud(0));
     }
 
     @Override
     public void looseArrow(@Nonnull ArrowLooseEvent event) {
-        float pounds = this.getBowWeight(event.getBow());
-        if (pounds <= 0) {
+        EntityPlayer player = event.getEntityPlayer();
+        this.releasedBow = event.getBow().copy();
+        this.releasedTick = player.ticksExisted;
+        this.bowBlacklisted = this.isBowBlacklisted(event.getBow());
+        if (this.bowBlacklisted) {
+            this.reset();
+            DebugHelper.info(() -> "[SkilledArcher/LooseArrow-Skipped] entity=" + player.getName()
+                    + ", bow=" + event.getBow().getItem().getRegistryName() + ", blacklisted=true");
             return;
         }
-        EntityPlayer player = event.getEntityPlayer();
-        World world = player.world;
+        float pounds = this.getBowWeight(event.getBow());
+        if (pounds <= 0) {
+            DebugHelper.info(() -> "[SkilledArcher/LooseArrow-Skipped] entity=" + player.getName()
+                    + ", bow=" + event.getBow().getItem().getRegistryName()
+                    + ", blacklisted=false, bowWeight=" + pounds);
+            return;
+        }
         int chargeTicks = event.getCharge();
         float charge = this.getChargeCurve(chargeTicks);
-        this.logLooseArrowPre(player, chargeTicks, charge, pounds);
+        DebugHelper.info(() -> "[SkilledArcher/LooseArrow-Pre] entity=" + player.getName() + ", eventCharge=" + chargeTicks
+                + ", releaseChargeCurve=" + charge + ", bowWeight=" + pounds + ", sneaking=" + player.isSneaking() + ", remote=" + EntityHelper.isClientWorld(player));
         this.drawWeight = pounds * charge;
         this.crit = charge >= 1F;
 
@@ -263,17 +211,22 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
                 if (manaCost > 0F) {
                     MagicStats magic = Capabilities.getMagicStats(player);
                     if (magic != null) {
-                        magic.syncToManaCostToHud(0);
+                        magic.syncManaCostToHud(0);
                         float mana = magic.getMana();
-                        float ratio = Math.min(1F, mana / manaCost);
-                        float manaSpent = manaCost * ratio;
-                        this.logLooseArrowMana(player, chargeTicks, manaCost, mana, ratio, manaSpent, charge);
+                        float ratio = magic.canSpendMana(manaCost, this.CONFIG.USE_AFFINITY) ? 1F : Math.min(1F, mana / magic.getManaCost(manaCost, this.CONFIG.USE_AFFINITY));
+                        float partialCost = manaCost * ratio;
+                        // Keep rounding the partial base cost from making it unaffordable.
+                        float manaSpent = partialCost > 0F && magic.getManaCost(partialCost, this.CONFIG.USE_AFFINITY) > mana ? Math.nextDown(partialCost) : partialCost;
+                        DebugHelper.info(() -> "[SkilledArcher/LooseArrow-Mana] entity=" + player.getName() + ", eventCharge=" + chargeTicks
+                                + ", manaCost=" + manaCost + ", manaBefore=" + mana + ", ratio=" + ratio + ", manaSpent=" + manaSpent
+                                + ", releaseCharge=" + charge + ", drawWeight=" + this.drawWeight + ", crit=" + this.crit + ", remote=" + EntityHelper.isClientWorld(player));
 
                         /* Base bonus from mana usage */
                         scale += ratio;
 
-                        boolean spent = magic.spendMana(manaSpent);
-                        this.logLooseArrowSpend(player, spent, magic.getMana(), ratio >= 1F);
+                        boolean spent = magic.spendMana(manaSpent, this.CONFIG.USE_AFFINITY);
+                        DebugHelper.info(() -> "[SkilledArcher/LooseArrow-Spend] entity=" + player.getName() + ", spent=" + spent
+                                + ", manaAfter=" + magic.getMana() + ", usedFullCost=" + (ratio >= 1F));
                         if (spent) {
                             this.usedMana = true;
                             this.usedFullCost = ratio >= 1F;
@@ -296,7 +249,46 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
         }
     }
 
+    protected boolean isBowBlacklisted(@Nonnull ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        String[] blacklist = this.configCached ? this.bowBlacklist : this.CONFIG.BOW_BLACKLIST;
+        if (!Arrays.equals(blacklist, this.blacklistSource)) {
+            this.blacklistSource = blacklist.clone();
+            this.blacklistCache = new ConfigHelper.ConfigObject[blacklist.length];
+            for (int i = 0; i < blacklist.length; i++) {
+                this.blacklistCache[i] = new ConfigHelper.ConfigObject(blacklist[i]);
+            }
+        }
+        for (ConfigHelper.ConfigObject entry : this.blacklistCache) {
+            if (entry.doesItemMatchEntry(stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void arrowSpawned(EntityArrow arrow) {
+        if (!(arrow.shootingEntity instanceof EntityLivingBase) || arrow.getEntityData().hasKey(BLACKLISTED_BOW)) {
+            return;
+        }
+        EntityLivingBase shooter = (EntityLivingBase) arrow.shootingEntity;
+        // Capture the firing bow, not whatever the shooter holds when this arrow lands.
+        ItemStack bow = this.releasedTick == shooter.ticksExisted ? this.releasedBow : shooter.getActiveItemStack();
+        boolean blacklisted = this.isBowBlacklisted(bow);
+        arrow.getEntityData().setBoolean(BLACKLISTED_BOW, blacklisted);
+        DebugHelper.info(() -> "[SkilledArcher/ArrowSpawn] entity=" + shooter.getName()
+                + ", arrow=" + arrow.getEntityId() + ", bow=" + (bow.isEmpty() ? "unknown" : bow.getItem()
+                .getRegistryName())
+                + ", blacklisted=" + blacklisted);
+    }
+
     public float getBowWeight(@Nonnull ItemStack stack) {
+        if (this.isBowBlacklisted(stack)) {
+            return 0F;
+        }
         if (!stack.isEmpty()) {
             Item item = stack.getItem();
             if (!(item instanceof ItemArmor)) {
@@ -305,12 +297,21 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
                 if (!itemType.isEmpty()) {
                     final String ItemMaterial = ConfigHelper.ConfigEquipmentObject.getItemMaterial(stack).toLowerCase();
 
-                    String[] mS = new String[]{regName, "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + itemType, "ObjectMaterial:" + ItemMaterial + ":" + "tool", "ObjectMaterial:" + ItemMaterial + ":" + "hand", "ObjectMaterial:" + ItemMaterial};
-                    final ConfigHelper.ConfigEquipmentObject main = ConfigHelper.TrinketConfigStorage.getListEntry(ConfigHelper.TrinketConfigStorage.BowWeights, (k, v) -> v.doesItemMatchEntry(stack), mS);
+                    String[] mS = new String[]{
+                            regName,
+                            "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + itemType,
+                            "ObjectMaterial:" + ItemMaterial + ":" + "hand" + ":" + "tool",
+                            "ObjectMaterial:" + ItemMaterial + ":" + itemType,
+                            "ObjectMaterial:" + ItemMaterial + ":" + "tool",
+                            "ObjectMaterial:" + ItemMaterial + ":" + "hand",
+                            "ObjectMaterial:" + ItemMaterial
+                    };
+                    Map<String, ConfigHelper.ConfigEquipmentObject> weights = this.configCached ? this.BowWeights : ConfigHelper.TrinketConfigStorage.BowWeights;
+                    final ConfigHelper.ConfigEquipmentObject main = ConfigHelper.TrinketConfigStorage.getListEntry(weights, (k, v) -> v.doesItemMatchEntry(stack), mS);
                     if (main != null) {
                         float wt = (float) main.getEquipmentWeight();
                         if (wt <= 1F) {
-                            return this.CONFIG.DEFAULT_WEIGHT;
+                            return this.defaultDrawWeight;
                         } else {
                             return wt;
                         }
@@ -320,12 +321,18 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
                 }
             }
         }
-        return this.CONFIG.DEFAULT_WEIGHT;
+        return this.defaultDrawWeight;
     }
 
     @Override
     public void arrowImpact(@Nonnull ProjectileImpactEvent.Arrow event) {
         EntityArrow arrow = event.getArrow();
+        if (this.bowBlacklisted || arrow.getEntityData().getBoolean(BLACKLISTED_BOW)) {
+            DebugHelper.info(() -> "[SkilledArcher/Impact-Skipped] arrow=" + arrow.getEntityId()
+                    + ", releaseBlacklisted=" + this.bowBlacklisted
+                    + ", projectileBlacklisted=" + arrow.getEntityData().getBoolean(BLACKLISTED_BOW));
+            return;
+        }
         RayTraceResult result = event.getRayTraceResult();
         if (result != null && result.typeOfHit.equals(RayTraceResult.Type.BLOCK)) {
             if (this.drawWeight > 0 && this.crit && this.usedFullCost && this.CONFIG.CHARGE_SHOT_EXPLODES) {
@@ -338,15 +345,28 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
 
     @Override
     public float hurtEntity(EntityLivingBase target, @Nonnull DamageSource source, float dmg) {
-        if (!(source.getImmediateSource() instanceof EntityArrow)) return dmg;
+        if (!(source.getImmediateSource() instanceof EntityArrow)) {
+            return dmg;
+        }
         EntityArrow arrow = (EntityArrow) source.getImmediateSource();
+        if (this.bowBlacklisted || arrow.getEntityData().getBoolean(BLACKLISTED_BOW)) {
+            DebugHelper.info(() -> "[SkilledArcher/Damage-Skipped] arrow=" + arrow.getEntityId()
+                    + ", releaseBlacklisted=" + this.bowBlacklisted
+                    + ", projectileBlacklisted=" + arrow.getEntityData()
+                    .getBoolean(BLACKLISTED_BOW) + ", damage=" + dmg);
+            return dmg;
+        }
 
         float weight = this.drawWeight;
         float drawScale = this.getDamageScale(this.drawWeight);
         float shotMultiplier = Math.max(this.damageMultiplier, this.CONFIG.CHARGE_SHOT_MIN_DAMAGE_MULTI);
         float finalMultiplier = drawScale * shotMultiplier;
         float scaledDamage = dmg * finalMultiplier;
-        this.logDamage(source, target, dmg, drawScale, shotMultiplier, finalMultiplier, scaledDamage);
+        DebugHelper.info(() -> "[SkilledArcher/Damage] attacker=" + (source.getTrueSource() != null ? source.getTrueSource()
+                .getName() : "unknown")
+                + ", target=" + target.getName() + ", baseDamage=" + dmg + ", drawWeight=" + this.drawWeight
+                + ", drawScale=" + drawScale + ", shotMultiplier=" + shotMultiplier + ", finalMultiplier=" + finalMultiplier
+                + ", finalDamage=" + scaledDamage + ", crit=" + this.crit + ", usedMana=" + this.usedMana + ", usedFullCost=" + this.usedFullCost);
 
         if (scaledDamage > 0 && this.crit && this.usedFullCost && this.CONFIG.CHARGE_SHOT_EXPLODES) {
             float strength = this.getExplosionStrength(weight);
@@ -357,7 +377,9 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
     }
 
     private float getWeightFactor(float drawWeight) {
-        if (this.defaultDrawWeight <= 0F) return 0F;
+        if (this.defaultDrawWeight <= 0F) {
+            return 0F;
+        }
         return drawWeight / this.defaultDrawWeight;
     }
 
@@ -423,6 +445,7 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
     }
 
     private void reset() {
+        // Keep the released bow's blacklist result through hits and timeouts; only a new release replaces it.
         this.waitTicks = 0;
         this.drawWeight = 0F;
         this.damageMultiplier = 0F;
@@ -437,7 +460,11 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
 
     @Override
     public void onAbilityRemoved(EntityLivingBase entity) {
-        Capabilities.getMagicStats(entity, magic -> magic.syncToManaCostToHud(0));
+        Capabilities.getMagicStats(entity, magic -> magic.syncManaCostToHud(0));
+        this.reset();
+        this.releasedBow = ItemStack.EMPTY;
+        this.releasedTick = -1;
+        this.bowBlacklisted = false;
     }
 
 
@@ -450,6 +477,11 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
         }
         tag.setFloat("defaultDrawWeight", this.defaultDrawWeight);
         tag.setInteger("defaultDrawTime", this.defaultDrawTime);
+        NBTTagList blacklist = new NBTTagList();
+        for (String entry : this.CONFIG.BOW_BLACKLIST) {
+            blacklist.appendTag(new NBTTagString(entry));
+        }
+        tag.setTag("BowBlacklist", blacklist);
         return tag;
     }
 
@@ -476,6 +508,12 @@ public class AbilitySkilledArcher extends Ability implements ITickableAbility, I
         }
         NBTHelper.hasFloat(tag, "defaultDrawWeight", (value) -> this.defaultDrawWeight = value);
         NBTHelper.hasInteger(tag, "defaultDrawTime", (value) -> this.defaultDrawTime = value);
+        this.configCached = tag != null;
+        NBTTagList blacklist = tag == null ? new NBTTagList() : tag.getTagList("BowBlacklist", 8);
+        this.bowBlacklist = new String[blacklist.tagCount()];
+        for (int i = 0; i < blacklist.tagCount(); i++) {
+            this.bowBlacklist[i] = blacklist.getStringTagAt(i);
+        }
         int index = 0;
         if (tag != null && !tag.isEmpty()) {
             for (int i = 0; i < tag.getSize(); i++) {

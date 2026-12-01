@@ -4,6 +4,6 @@ import net.minecraft.entity.EntityLivingBase;
 
 public interface IHealAbility extends IAbilityInterface {
 
-	float onHeal(EntityLivingBase entity, float healAmount);
+    float onHeal(EntityLivingBase entity, float healAmount);
 
 }

@@ -16,7 +16,10 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.stats.StatList;
-import net.minecraft.util.*;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -38,8 +41,11 @@ import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.compat.lycanitesmobs.LycanitesCompat;
+import xzeroair.trinkets.util.compat.lycanitesmobs.LycanitesSplitAttack;
+import xzeroair.trinkets.util.config.ConfigHelper;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityEnderQueen;
 import xzeroair.trinkets.util.handlers.Counter;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.StringUtils;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper.KeyBindEntry;
@@ -57,6 +63,9 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
     protected boolean TOGGLED;
     protected int MODE;
     protected float ACTIVE_COST, HURT_COST, CHEST_COST;
+    protected String TELEPORT_COST, HURT_TELEPORT_COST;
+    protected static int MESSAGE_COOLDOWN_TICKS = 20;
+    protected int LAST_MESSAGE_TICK;
 
     public AbilityEnderQueen() {
         this(TrinketsConfig.SERVER.ABILITIES.ENDER_QUEEN);
@@ -65,25 +74,27 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
     public AbilityEnderQueen(@Nonnull ConfigAbilityEnderQueen config) {
         super(TrinketsRegistryNames.ModAbilities.ENDER_QUEEN);
         this.CONFIG = config;
+        this.TELEPORT_COST = config.TELEPORT_COST;
+        this.HURT_TELEPORT_COST = config.HURT_TELEPORT_COST;
         this.setAbilityEnabled(config.ENABLED);
         this.ACTIVE_COST = 0.5F;
         this.HURT_COST = 0.25F;
         this.CHEST_COST = 1.0F;
         this.TOGGLED = true;
         this.MODE = -1;
+        this.LAST_MESSAGE_TICK = -MESSAGE_COOLDOWN_TICKS;
     }
 
     @Override
     @SideOnly(Side.CLIENT)
     protected String addCustomDescriptionTags(@Nonnull TranslationHelper helper, String langOutput, int rendMod, int renderID, int compatID) {
-//        String langKey = this.getTranslationKey();
         final KeyEntry key1 = new OptionEntry("dmgchance", this.CONFIG.IGNORE_CHANCE > 0, MathHelper.clamp((1F / this.CONFIG.IGNORE_CHANCE) * 100, Integer.MIN_VALUE, Integer.MAX_VALUE) + "%");
         final KeyEntry key2 = new OptionEntry("spawnchance", this.CONFIG.SPAWN_CHANCE > 0, MathHelper.clamp((1F / this.CONFIG.SPAWN_CHANCE) * 100, Integer.MIN_VALUE, Integer.MAX_VALUE) + "%");
         final KeyEntry key3 = new OptionEntry("follow", this.CONFIG.ENDERMAN_FOLLOW, "");
         final KeyEntry key4 = new OptionEntry("waterhurts", this.CONFIG.WATER_HURTS, "");
         final KeyEntry key5 = new OptionEntry("tpchance", this.CONFIG.TELEPORT_CHANCE > 0, MathHelper.clamp((1F / this.CONFIG.TELEPORT_CHANCE) * 100, Integer.MIN_VALUE, Integer.MAX_VALUE) + "%");
-        final KeyEntry key6 = new OptionEntry("hurtcost", this.CONFIG.TELEPORT_CHANCE > 0, (this.HURT_COST) * 100 + "%");
-        final KeyEntry key7 = new OptionEntry("tpcost", this.CONFIG.TELEPORT_CHANCE > 0, (this.ACTIVE_COST) * 100 + "%");
+        final KeyEntry key6 = new OptionEntry("hurtcost", this.CONFIG.TELEPORT_CHANCE > 0, this.HURT_TELEPORT_COST);
+        final KeyEntry key7 = new OptionEntry("tpcost", this.CONFIG.TELEPORT_CHANCE > 0, this.TELEPORT_COST);
         final KeyEntry key8 = new OptionEntry("chest", this.CONFIG.ENDER_CHEST, "");
         final KeyEntry key9 = new OptionEntry("chestcost", this.CONFIG.ENDER_CHEST, (this.CHEST_COST) * 100 + "%");
         final KeyEntry key10 = new KeyBindEntry("tpkey", ModKeyBindings.ENDER_CROWN.getDisplayName());
@@ -93,7 +104,7 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
 
     @Override
     public void tickAbility(@Nonnull EntityLivingBase entity) {
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             return;
         }
         if (true) {
@@ -111,13 +122,15 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
             if (counter.Tick()) {
                 if ((entity.isInWater() || entity.isWet())) {
                     final MagicStats magic = Capabilities.getMagicStats(entity);
-                    if ((magic != null) && magic.spendMana(5F)) {
+                    if ((magic != null) && magic.spendMana(5F, this.CONFIG.USE_AFFINITY)) {
                         magic.setManaRegenTimeout(TrinketsConfig.SERVER.MAGIC.mana_regen_timeout * 2);
                     } else {
                         if (TrinketHelper.AccessoryCheck(entity, ModItems.trinkets.TrinketDragonsEye)) {
-                            entity.attackEntityFrom(TrinketsDamageSource.water.setDamageBypassesArmor().setMagicDamage(), 4);
+                            entity.attackEntityFrom(TrinketsDamageSource.water.setDamageBypassesArmor()
+                                    .setMagicDamage(), 4);
                         } else {
-                            entity.attackEntityFrom(TrinketsDamageSource.water.setDamageBypassesArmor().setMagicDamage(), 2);
+                            entity.attackEntityFrom(TrinketsDamageSource.water.setDamageBypassesArmor()
+                                    .setMagicDamage(), 2);
                         }
                     }
                 }
@@ -153,9 +166,14 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
 
     @Override
     public boolean attacked(@Nonnull EntityLivingBase attacked, @Nonnull DamageSource source, float dmg, boolean cancel) {
-        final boolean client = attacked.getEntityWorld().isRemote;
+        return LycanitesSplitAttack.react(this, attacked, source, dmg,
+                amount -> this.reactToAttack(attacked, source, amount, cancel));
+    }
+
+    protected boolean reactToAttack(EntityLivingBase attacked, DamageSource source, float dmg, boolean cancel) {
+        final boolean server = EntityHelper.isServerWorld(attacked);
         final Entity attacker = source.getTrueSource();
-        if (!client) {
+        if (server) {
             if ((attacker instanceof EntityLivingBase) && (attacker != attacked) && (dmg > 0)) {
                 this.spawnEnderman(attacked, (EntityLivingBase) attacker);
                 this.teleportOnHurt(attacked, source, dmg);
@@ -177,12 +195,14 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
                     final double z = attacked.getPosition().getZ();
                     knight.setPosition(x, y, z);
                     knight.getEntityData().setBoolean(EnderQueensKnightAI.SUMMONED_TAG, true);
-                    knight.getEntityData().setString(EnderQueensKnightAI.QUEEN_UUID_TAG, attacked.getCachedUniqueIdString());
+                    knight.getEntityData()
+                            .setString(EnderQueensKnightAI.QUEEN_UUID_TAG, attacked.getCachedUniqueIdString());
                     knight.setCanPickUpLoot(false);
-                    attacked.getEntityWorld().spawnEntity(knight);
-                    knight.setAttackTarget(attacker);
-                    final String summonEnderman = "Go, my loyal subject!";
-                    StringUtils.sendStatusMessageToPlayer(attacked, TextFormatting.BOLD + "" + TextFormatting.GOLD + summonEnderman, true);
+                    if (attacked.getEntityWorld().spawnEntity(knight)) {
+                        knight.setAttackTarget(attacker);
+                        final String summonEnderman = "Go, my loyal subject!";
+                        this.sendCombatMessage(attacked, summonEnderman);
+                    }
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
@@ -205,25 +225,33 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
                         }
                     }
                 }
-                StringUtils.sendStatusMessageToPlayer(attacked, TextFormatting.BOLD + "" + TextFormatting.GOLD + blockDamage, true);
+                this.sendCombatMessage(attacked, blockDamage);
                 return true;
             }
         }
         return cancel;
     }
 
+    protected void sendCombatMessage(EntityLivingBase entity, String message) {
+        if ((entity.ticksExisted - this.LAST_MESSAGE_TICK) >= MESSAGE_COOLDOWN_TICKS) {
+            StringUtils.sendStatusMessageToPlayer(entity, TextFormatting.BOLD + "" + TextFormatting.GOLD + message, true);
+            this.LAST_MESSAGE_TICK = entity.ticksExisted;
+        }
+    }
+
     private boolean teleportOnHurt(EntityLivingBase attacked, DamageSource source, float dmg) {
-        if ((source instanceof EntityDamageSourceIndirect) && this.isAbilityToggled()) {
+        if (this.isIndirectDamage(source) && this.isAbilityToggled()) {
             final int chanceNum = this.CONFIG.TELEPORT_CHANCE;
             if (chanceNum > 0) {
                 final int chance = this.random.nextInt(chanceNum);
                 if ((chance == 0)) {
                     final boolean isBoss = TrinketHelper.isEntityBoss(source.getTrueSource());
                     final MagicStats magic = Capabilities.getMagicStats(attacked);
+                    float cost = magic == null ? Float.NaN : ConfigHelper.resolveManaCost(this.CONFIG.HURT_TELEPORT_COST, magic.getMaxMana());
                     if (!isBoss && !attacked.isActiveItemStackBlocking()) {
-                        if ((magic != null) && (magic.canSpendMana(magic.getMaxMana() * this.HURT_COST))) {
+                        if ((magic != null) && (magic.canSpendMana(cost, this.CONFIG.USE_AFFINITY))) {
                             for (int i = 0; i < 32; ++i) {
-                                if (this.teleportRandomly(attacked, (magic.getMaxMana() * this.HURT_COST))) {
+                                if (this.teleportRandomly(attacked, cost)) {
                                     return true;
                                 }
                             }
@@ -297,7 +325,7 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
                 }
                 if (entity.attemptTeleport(x, y, z)) {
                     MagicStats magic = Capabilities.getMagicStats(entity);
-                    if (magic != null && magic.spendMana(cost)) {
+                    if (magic != null && magic.spendMana(cost, this.CONFIG.USE_AFFINITY)) {
                         if (entity.fallDistance > 0.0F) {
                             entity.fallDistance = 0.0F;
                         }
@@ -310,12 +338,11 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
                     return false;
                 }
             }
-            //			} else {
             return false;
         } else {
             if (this.attemptTeleport(entity, x, y, z)) {
                 MagicStats magic = Capabilities.getMagicStats(entity);
-                if (magic != null && magic.spendMana(cost)) {
+                if (magic != null && magic.spendMana(cost, this.CONFIG.USE_AFFINITY)) {
                     entity.world.playSound(null, entity.prevPosX, entity.prevPosY, entity.prevPosZ, SoundEvents.ENTITY_ENDERMEN_TELEPORT, entity.getSoundCategory(), 1.0F, 1.0F);
                     entity.playSound(SoundEvents.ENTITY_ENDERMEN_TELEPORT, 1.0F, 1.0F);
                     return true;
@@ -363,10 +390,10 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
             }
 
             if (flag1) {
-                //				entity.setPositionAndUpdate(d0, d1, d2);
                 entity.setPositionAndUpdate(entity.posX, entity.posY, entity.posZ);
 
-                if (world.getCollisionBoxes(entity, entity.getEntityBoundingBox()).isEmpty() && !world.containsAnyLiquid(entity.getEntityBoundingBox())) {
+                if (world.getCollisionBoxes(entity, entity.getEntityBoundingBox())
+                        .isEmpty() && !world.containsAnyLiquid(entity.getEntityBoundingBox())) {
                     flag = true;
                 }
             }
@@ -398,8 +425,7 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
     }
 
     public void openEnderChest(@Nonnull Entity entity) {
-        final World world = entity.getEntityWorld();
-        if ((entity instanceof EntityPlayer) && !world.isRemote && this.CONFIG.ENDER_CHEST) {
+        if ((entity instanceof EntityPlayer) && EntityHelper.isServerWorld(entity) && this.CONFIG.ENDER_CHEST) {
             EntityPlayer player = (EntityPlayer) entity;
             InventoryEnderChest inventoryenderchest = player.getInventoryEnderChest();
             player.displayGUIChest(inventoryenderchest);
@@ -422,8 +448,7 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
     @Override
     public boolean sendMessageToPlayer(Entity entity) {
         if ((entity instanceof EntityPlayer)) {
-            final boolean client = entity.world.isRemote;
-            if (!client) {
+            if (EntityHelper.isServerWorld(entity)) {
                 final TranslationHelper helper = TranslationHelper.INSTANCE;
                 final String magnetMode = new TextComponentTranslation(this.getTranslationKey() + ".teleport").getFormattedText();
                 final KeyEntry key = new OptionEntry("toggle", this.CONFIG.TELEPORT_CHANCE > 0, helper.toggleCheckTranslation(this.isAbilityToggled()));
@@ -435,8 +460,7 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
     }
 
     public void sendFailMessage(@Nonnull Entity entity) {
-        final boolean client = entity.world.isRemote;
-        if (!client) {
+        if (EntityHelper.isServerWorld(entity)) {
             final TranslationHelper helper = TranslationHelper.INSTANCE;
             final String magnetMode = new TextComponentTranslation(this.getTranslationKey() + ".teleport.failed").getFormattedText();
             final KeyEntry key = new OptionEntry("toggle", this.CONFIG.TELEPORT_CHANCE > 0, helper.toggleCheckTranslation(this.isAbilityToggled()));
@@ -448,10 +472,10 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
     public boolean onKeyPress(Entity entity, boolean Aux) {
         if (!Aux) {
             return Capabilities.getMagicStats(entity, this.CONFIG.TELEPORT_CHANCE > 0, (magic, allow) -> {
-                boolean isRemote = magic.getEntity().world.isRemote;
-                if (!isRemote && allow && (magic.canSpendMana(magic.getMaxMana() * this.ACTIVE_COST))) {
+                float cost = ConfigHelper.resolveManaCost(this.CONFIG.TELEPORT_COST, magic.getMaxMana());
+                if (EntityHelper.isServerWorld(magic.getEntity()) && allow && (magic.canSpendMana(cost, this.CONFIG.USE_AFFINITY))) {
                     for (int i = 0; i < 32; ++i) {
-                        if (this.teleportRandomly(magic.getEntity(), magic.getMaxMana() * this.ACTIVE_COST)) {
+                        if (this.teleportRandomly(magic.getEntity(), cost)) {
                             return true;
                         }
                     }
@@ -459,16 +483,9 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
                 }
                 return allow;
             });
-        } else {
-            return Capabilities.getMagicStats(entity, this.CONFIG.ENDER_CHEST, (magic, allow) -> {
-                boolean isRemote = magic.getEntity().world.isRemote;
-                if (!isRemote && allow && magic.spendMana(magic.getMaxMana())) {
-                    this.openEnderChest(magic.getEntity());
-                    return true;
-                }
-                return isRemote;
-            });
         }
+        // The old Aux gesture is intentionally inert; chest access has its own binding.
+        return true;
     }
 
     @Override
@@ -495,4 +512,21 @@ public class AbilityEnderQueen extends Ability implements ITickableAbility, IPot
         return this.toggleAbility(value > 0);
     }
 
+    @Override
+    public NBTTagCompound sendAbilityData() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setString("TELEPORT_COST", this.CONFIG.TELEPORT_COST);
+        tag.setString("HURT_TELEPORT_COST", this.CONFIG.HURT_TELEPORT_COST);
+        return tag;
+    }
+
+    @Override
+    public void loadDataCache(NBTTagCompound tag) {
+        if (tag != null && tag.hasKey("TELEPORT_COST", 8)) {
+            this.TELEPORT_COST = tag.getString("TELEPORT_COST");
+        }
+        if (tag != null && tag.hasKey("HURT_TELEPORT_COST", 8)) {
+            this.HURT_TELEPORT_COST = tag.getString("HURT_TELEPORT_COST");
+        }
+    }
 }

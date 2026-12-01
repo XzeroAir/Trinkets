@@ -1,9 +1,6 @@
 package xzeroair.trinkets.util.compat.artemislib;
 
-import java.util.UUID;
-
 import com.artemis.artemislib.util.attributes.ArtemisLibAttributes;
-
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
@@ -12,7 +9,10 @@ import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 
+import java.util.UUID;
+
 public class SizeAttribute {
+
     private final String id = Reference.MODID + ".";
     private String name;
     protected final UUID uuid = UUID.fromString("02a31a03-4d5b-46ed-947b-322c4f004a75");
@@ -36,7 +36,8 @@ public class SizeAttribute {
             this.removeHeightModifier();
             return;
         }
-        final IAttributeInstance AttributeInstance = entity.getAttributeMap().getAttributeInstance(ArtemisLibAttributes.ENTITY_HEIGHT);
+        final IAttributeInstance AttributeInstance = entity.getAttributeMap()
+                .getAttributeInstance(ArtemisLibAttributes.ENTITY_HEIGHT);
         if ((AttributeInstance == null)) {
             return;
         }
@@ -58,7 +59,8 @@ public class SizeAttribute {
             this.removeWidthModifier();
             return;
         }
-        final IAttributeInstance AttributeInstance = entity.getAttributeMap().getAttributeInstance(ArtemisLibAttributes.ENTITY_WIDTH);
+        final IAttributeInstance AttributeInstance = entity.getAttributeMap()
+                .getAttributeInstance(ArtemisLibAttributes.ENTITY_WIDTH);
         if ((AttributeInstance == null)) {
             return;
         }
@@ -94,7 +96,8 @@ public class SizeAttribute {
     }
 
     public void removeHeightModifier() {
-        final IAttributeInstance AttributeInstance = entity.getAttributeMap().getAttributeInstance(ArtemisLibAttributes.ENTITY_HEIGHT);
+        final IAttributeInstance AttributeInstance = entity.getAttributeMap()
+                .getAttributeInstance(ArtemisLibAttributes.ENTITY_HEIGHT);
         if ((AttributeInstance == null)) {
             return;
         }
@@ -104,7 +107,8 @@ public class SizeAttribute {
     }
 
     public void removeWidthModifier() {
-        final IAttributeInstance AttributeInstanceW = entity.getAttributeMap().getAttributeInstance(ArtemisLibAttributes.ENTITY_WIDTH);
+        final IAttributeInstance AttributeInstanceW = entity.getAttributeMap()
+                .getAttributeInstance(ArtemisLibAttributes.ENTITY_WIDTH);
         if ((AttributeInstanceW == null)) {
             return;
         }

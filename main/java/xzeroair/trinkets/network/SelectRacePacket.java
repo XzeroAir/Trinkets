@@ -5,26 +5,27 @@ import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
 import xzeroair.trinkets.capabilities.Capabilities;
-import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.capabilities.race.RaceCache;
-import xzeroair.trinkets.init.Elements;
 import xzeroair.trinkets.races.EntityRace;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.config.ConfigHelper;
 
 public class SelectRacePacket extends ThreadSafePacket {
 
     private int raceId;
     private int primaryElementId;
     private int gender;
+    private int colorOption;
 
     public SelectRacePacket() {
     }
 
-    public SelectRacePacket(EntityRace race, Element primaryElement, int gender) {
+    public SelectRacePacket(EntityRace race, Element primaryElement, int gender, int colorOption) {
         this.raceId = EntityRace.getIdFromRace(race);
         this.primaryElementId = Element.getIdFromElement(primaryElement);
         this.gender = gender;
+        this.colorOption = colorOption;
     }
 
     @Override
@@ -32,6 +33,7 @@ public class SelectRacePacket extends ThreadSafePacket {
         buf.writeInt(this.raceId);
         buf.writeInt(this.primaryElementId);
         buf.writeInt(this.gender);
+        buf.writeInt(this.colorOption);
     }
 
     @Override
@@ -39,6 +41,7 @@ public class SelectRacePacket extends ThreadSafePacket {
         this.raceId = buf.readInt();
         this.primaryElementId = buf.readInt();
         this.gender = buf.readInt();
+        this.colorOption = buf.readInt();
     }
 
     @Override
@@ -50,26 +53,28 @@ public class SelectRacePacket extends ThreadSafePacket {
     public void handleServerSafe(NetHandlerPlayServer server) {
         final EntityRace race = EntityRace.getRaceById(this.raceId);
         final Element primaryElement = Element.getById(this.primaryElementId);
-        if (!this.isValidSelection(race, primaryElement, this.gender)) {
+        if (!this.isValidSelection(race, primaryElement, this.gender, this.colorOption)) {
             return;
         }
         final EntityPlayerMP player = server.player;
         Capabilities.getEntityProperties(player, properties -> {
-            if (!TrinketsConfig.SERVER.RACES.SELECTION_MENU && !properties.isRaceSelectionAuthorized()) {
+            if (!properties.canSelectRace()) {
                 return;
             }
-            properties.setOriginalRaceProfile(new RaceCache(race, primaryElement), this.gender);
-            properties.consumeRaceSelectionAuthorization();
+            properties.setOriginalRaceProfile(new RaceCache(race, primaryElement), this.gender, this.colorOption);
+            properties.setRaceSelectionAllowed(false);
             properties.scheduleResync();
         });
     }
 
-    private boolean isValidSelection(EntityRace race, Element primaryElement, int gender) {
-        if ((race == null) || race.isNone() || (primaryElement == null) || (gender < 0) || (gender > 2)) {
+    private boolean isValidSelection(EntityRace race, Element primaryElement, int gender, int colorOption) {
+        if ((race == null) || race.isNone() || (primaryElement == null) || (gender < 0) || (gender > 2) || (colorOption < 0) || (colorOption > 2) || !ConfigHelper.isElementSelectable(race, primaryElement, TrinketsConfig.SERVER.RACES.ELEMENT_BLACKLIST)) {
             return false;
         }
         for (final String blockedRace : TrinketsConfig.SERVER.RACES.BLACKLIST) {
-            if (race.getName().equalsIgnoreCase(blockedRace) || race.getRegistryName().toString().equalsIgnoreCase(blockedRace)) {
+            if (race.getName().equalsIgnoreCase(blockedRace) || race.getRegistryName()
+                    .toString()
+                    .equalsIgnoreCase(blockedRace)) {
                 return false;
             }
         }

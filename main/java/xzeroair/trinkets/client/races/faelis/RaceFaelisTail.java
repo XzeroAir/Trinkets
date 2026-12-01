@@ -12,6 +12,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.client.model.BipedJsonModel;
+import xzeroair.trinkets.client.model.ModelAttachment;
 import xzeroair.trinkets.client.races.IRenderModelInterface;
 import xzeroair.trinkets.util.Reference;
 
@@ -21,30 +22,33 @@ public class RaceFaelisTail implements IRenderModelInterface {
 
     public static final RaceFaelisTail INSTANCE = new RaceFaelisTail();
 
+    protected ModelAttachment attachment = new ModelAttachment(ModelAttachment.Point.BODY);
+
     @Override
     @SideOnly(Side.CLIENT)
     public void render(EntityLivingBase entity, RenderLivingBase renderer, boolean isFake, boolean isSlim, float partialTicks, float scale) {
-        int variant = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler().getTraitAuxVariant());
-        int colorPrimary = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler().getTraitAuxColor());
+        int variant = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler()
+                .getTraitAuxVariant());
+        int colorPrimary = Capabilities.getEntityProperties(entity, 0, (prop, rtn) -> prop.getRaceHandler()
+                .getTraitAuxColor());
         this.render(entity, renderer, isFake, isSlim, partialTicks, scale, variant, colorPrimary, colorPrimary);
     }
 
     @Override
     @SideOnly(Side.CLIENT)
     public void render(EntityLivingBase entity, RenderLivingBase renderer, boolean isFake, boolean isSlim, float partialTicks, float scale, int variant, int colorPrimary, int colorSecondary) {
+        ModelBase model = renderer.getMainModel();
+        ModelBiped biped = model instanceof ModelBiped ? (ModelBiped) model : null;
+        if (!this.attachment.isVisible(biped)) {
+            return;
+        }
         EntityProperties.ClientInfo clientInfo = Capabilities.getEntityProperties(entity, new EntityProperties.ClientInfo(), (prop, rtn) -> prop.getClientInfo());
         GlStateManager.pushMatrix();
         GlStateManager.color(1, 1, 1, 1);
-        if (entity.isSneaking()) {
-            GlStateManager.translate(0F, 0.2F, 0F);
-        }
-        ModelBase model = renderer.getMainModel();
-        if (model instanceof ModelBiped) {
-            ((ModelBiped) model).bipedBody.postRender(scale);
-        }
+        this.attachment.apply(entity, biped, scale);
         boolean TEST_MODE = false;   // true = shake using time, false = shake using movement
         double maxAngleZ = isSlim ? 20 : 18;    // main sway (side-to-side)
-        double maxAngleX = isSlim ? 0.8 : 0.6;     // movement drag tilt clamp
+        double maxAngleX = isSlim ? 0.8 : 0.6;     // Limit the tilt caused by movement.
         double speed = isSlim ? 0.35 : 0.33;        // sway speed
         double followStrength = isSlim ? 6.0 : 4.5;
         double damping = 0.9;
@@ -77,7 +81,6 @@ public class RaceFaelisTail implements IRenderModelInterface {
         GlStateManager.rotate((float) angleZ, 0F, 1F, 0F);
         GlStateManager.rotate((float) tailTiltX, 1F, 0F, 0F);
 
-        // Set Position
         boolean hasChestArmor = entity.hasItemInSlot(EntityEquipmentSlot.CHEST);
         double armorOffsetY = hasChestArmor ? 0.12 : 0.1;
         double armorOffsetZ = hasChestArmor ? -0.04 : 0.04;
@@ -88,16 +91,15 @@ public class RaceFaelisTail implements IRenderModelInterface {
         GlStateManager.translate(0.0, offsetY, offsetZ);
         GlStateManager.scale(cScale, cScale, cScale);
         GlStateManager.translate(0.0F, armorOffsetY, armorOffsetZ);
-        // Change Rotation and Adjust to body.
         GlStateManager.rotate(180F, 0F, 0F, 1F);
         GlStateManager.translate(-8F * scale, -8F * scale, 8F * scale);
         float yaw = entity.prevRotationYaw + (entity.rotationYaw - entity.prevRotationYaw) * partialTicks;
         float pitch = entity.prevRotationPitch + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
         float swing = entity.limbSwing - entity.limbSwingAmount * (1.0F - partialTicks);
         GlStateManager.translate(0, 0.2, -1);
-        // Do Render
         GlStateManager.color(1, 1, 1, 1);
-        this.getModel().render(entity, swing, Math.min(entity.limbSwingAmount, 1.0F), (float) entity.ticksExisted + partialTicks, yaw, pitch, scale, colorPrimary, colorSecondary);
+        this.getModel()
+                .render(entity, swing, Math.min(entity.limbSwingAmount, 1.0F), (float) entity.ticksExisted + partialTicks, yaw, pitch, scale, colorPrimary, colorSecondary);
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.popMatrix();
     }

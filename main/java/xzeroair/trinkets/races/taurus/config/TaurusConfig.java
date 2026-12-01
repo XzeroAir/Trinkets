@@ -4,17 +4,17 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.races.taurus.config.elements.*;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityStampede;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
-import xzeroair.trinkets.util.config.race.RaceMagicConfig;
-import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 
 public class TaurusConfig {
 
     public TaurusConfig() {
     }
 
-    /// Default Abilities
+    // Default abilities
     @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES)
@@ -68,26 +68,27 @@ public class TaurusConfig {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.maxHealth, Amount:0.5, Operation:1",
-            "Name:generic.knockbackResistance; Amount:0.5; Operation:0",
-            "Name:generic.armor, Amount:0.2, Operation:1",
-            "Name:generic.armorToughness, Amount:0.3, Operation:1",
-            "Name:generic.attackDamage, Amount:0.2, Operation:1",
-            "Name:generic.movementSpeed, Amount:-0.1, Operation:1",
-            "Name:forge.swimSpeed, Amount:-0.15, Operation:2",
-            //@formatter:on
+            "{\"attribute\":\"xat.stepheight\",\"amount\":0.6,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":-0.25,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":-25,\"operation\":0}",
+            "{\"attribute\":\"generic.maxHealth\",\"amount\":0.5,\"operation\":1,\"saved\":true}",
+            "{\"attribute\":\"generic.knockbackResistance\",\"amount\":0.5,\"operation\":0}",
+            "{\"attribute\":\"generic.armor\",\"amount\":0.2,\"operation\":1}",
+            "{\"attribute\":\"generic.armorToughness\",\"amount\":0.3,\"operation\":1}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.2,\"operation\":1}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.1,\"operation\":1}",
+            "{\"attribute\":\"forge.swimSpeed\",\"amount\":-0.15,\"operation\":2}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}"
     };
 
-    @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC)
-    public RaceMagicConfig MAGIC = new RaceMagicConfig();
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_SIZE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_SIZE_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_SIZE)
-    public RaceSizeConfig SIZE = new RaceSizeConfig(120, 120);
+    public RaceSizeConfig SIZE = new RaceSizeConfig(120, 120, 0, -10);
 
     @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_COMMENT)
@@ -145,9 +146,14 @@ public class TaurusConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WATER_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WATER)
         public ConfigWaterTaurus WATER = new ConfigWaterTaurus();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD)
+        public ConfigWoodTaurus WOOD = new ConfigWoodTaurus();
     }
 
-    /// Default Compat
+    // Default compatibility settings
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_COMPAT)
@@ -159,6 +165,11 @@ public class TaurusConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{}, new String[]{});
 
     }
 

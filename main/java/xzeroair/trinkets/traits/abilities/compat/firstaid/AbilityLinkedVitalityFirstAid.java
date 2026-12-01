@@ -13,6 +13,7 @@ import xzeroair.trinkets.traits.abilities.AbilityLinkedVitality;
 import xzeroair.trinkets.util.compat.firstaid.FirstAidCompat;
 import xzeroair.trinkets.util.compat.firstaid.IFirstAidAbility;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityLinkedVitality;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 @Interface(modid = "firstaid", iface = "xzeroair.trinkets.util.compat.firstaid.IFirstAidAbility", striprefs = true)
 public class AbilityLinkedVitalityFirstAid extends AbilityLinkedVitality implements IFirstAidAbility {
@@ -29,7 +30,7 @@ public class AbilityLinkedVitalityFirstAid extends AbilityLinkedVitality impleme
     @Override
     @Method(modid = "firstaid")
     public boolean firstAidHit(EntityLivingBase entity, DamageSource source, float undistributedDamage, AbstractPlayerDamageModel before, AbstractPlayerDamageModel after) {
-        if (!FirstAidCompat.isModEnabled() || entity.world.isRemote || this.isLinkedVitalityDamage(source)) {
+        if (!FirstAidCompat.isModEnabled() || !EntityHelper.isServerWorld(entity) || this.isLinkedVitalityDamage(source)) {
             return false;
         }
         final EntityLivingBase partner = this.linkedPartner;
@@ -40,13 +41,9 @@ public class AbilityLinkedVitalityFirstAid extends AbilityLinkedVitality impleme
         if (totalDamage <= 0F) {
             return false;
         }
-        float wearerSharedDamage = totalDamage * this.getPartnerDamageShare();
-        float partnerDamage = wearerSharedDamage * this.getPartnerDamageMultiplier();
         final float safePartnerDamage = this.getFirstAidSafeDamageCapacity(partner);
-        if (this.CONFIG.PROTECT_PARTNER && this.getPartnerDamageMultiplier() == 1F && partnerDamage > safePartnerDamage && this.canFirstAidSurviveDamage(before, after, totalDamage - safePartnerDamage)) {
-            partnerDamage = safePartnerDamage;
-            wearerSharedDamage = safePartnerDamage;
-        }
+        final float wearerSharedDamage = this.getSharedDamage(totalDamage, safePartnerDamage);
+        final float partnerDamage = this.CONFIG.PROTECT_PARTNER ? Math.min(wearerSharedDamage * this.getPartnerDamageMultiplier(), safePartnerDamage) : wearerSharedDamage * this.getPartnerDamageMultiplier();
         if (partnerDamage > 0F && !this.transferFirstAidDamage(entity, partner, partnerDamage)) {
             return false;
         }
@@ -91,12 +88,20 @@ public class AbilityLinkedVitalityFirstAid extends AbilityLinkedVitality impleme
         if (model == null) {
             return this.getSafeDamageCapacity(partner);
         }
-        float capacity = 0F;
-        for (AbstractDamageablePart part : FirstAidCompat.getBodyParts(model)) {
-            final float minimumHealth = part == model.HEAD || part == model.BODY ? 1F : 0F;
-            capacity += Math.max(0F, part.currentHealth - minimumHealth);
+        if (!this.CONFIG.DIRECT_DAMAGE) {
+            // An eventful hit may land entirely on either critical part.
+            return Math.max(0F, Math.min(model.HEAD.currentHealth, model.BODY.currentHealth) - 1F);
         }
-        return capacity;
+        float maximumHealth = 0F;
+        float safeFraction = 1F;
+        for (AbstractDamageablePart part : FirstAidCompat.getBodyParts(model)) {
+            maximumHealth += part.getMaxHealth();
+            if (part.getMaxHealth() > 0F) {
+                final float minimumHealth = part == model.HEAD || part == model.BODY ? 1F : 0F;
+                safeFraction = Math.min(safeFraction, Math.max(0F, part.currentHealth - minimumHealth) / part.getMaxHealth());
+            }
+        }
+        return maximumHealth * safeFraction;
     }
 
     @Method(modid = "firstaid")

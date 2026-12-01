@@ -4,26 +4,26 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.MobEffects;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.util.DamageSource;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.api.TrinketHelper.SlotInformation.ItemHandlerType;
 import xzeroair.trinkets.init.ModPotionTypes;
 import xzeroair.trinkets.traits.AbilityHandler.AbilityHolder;
-import xzeroair.trinkets.traits.abilities.Ability;
-import xzeroair.trinkets.traits.abilities.interfaces.IAttackAbility;
+import xzeroair.trinkets.traits.abilities.elements.AbilityElementalImmunity;
+import xzeroair.trinkets.traits.abilities.interfaces.IElementalImmunityAbility;
 import xzeroair.trinkets.traits.abilities.interfaces.ILightningStrikeAbility;
 import xzeroair.trinkets.traits.abilities.interfaces.ITickableAbility;
 import xzeroair.trinkets.util.ConstantsTextTranslations;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityLightning;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
+import xzeroair.trinkets.util.damage.DamageRulePool.ProtectionMode;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
 import javax.annotation.Nonnull;
 
-public class AbilityLightningImmunity extends Ability implements ITickableAbility, IAttackAbility, ILightningStrikeAbility {
+public class AbilityLightningImmunity extends AbilityElementalImmunity implements ITickableAbility, ILightningStrikeAbility, IElementalImmunityAbility {
 
     protected final ConfigAbilityImmunityLightning CONFIG;
     private final Potion lightning_resist;
@@ -33,7 +33,7 @@ public class AbilityLightningImmunity extends Ability implements ITickableAbilit
     }
 
     public AbilityLightningImmunity(@Nonnull ConfigAbilityImmunityLightning config) {
-        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_LIGHTNING);
+        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_LIGHTNING, "isLightning", config.ENABLED, config.PROTECTION);
         this.CONFIG = config;
         this.setAbilityEnabled(config.ENABLED);
         this.lightning_resist = ModPotionTypes.TrinketPotions.get(ModPotionTypes.lightningResist);
@@ -44,19 +44,18 @@ public class AbilityLightningImmunity extends Ability implements ITickableAbilit
     protected String addCustomDescriptionTags(@Nonnull TranslationHelper helper, String key, int rendMod, int renderID, int compatID) {
         String langKey = this.getTranslationKey();
         final TranslationHelper.KeyEntry key1 = new TranslationHelper.OptionEntry("potion", ConstantsTextTranslations.LIGHTNING_IMMUNITY.getFormattedText());
-        return helper.formatAddVariables(key, renderID, key1);
+        return super.addCustomDescriptionTags(helper, helper.formatAddVariables(key, renderID, key1), rendMod, renderID, compatID);
     }
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        // Immune to slowness?
         final AbilityHolder holder = this.getAbilityHolder();
         if (holder.getInfo().getHandlerType() == ItemHandlerType.POTION) {
             return;
         }
         if (this.lightning_resist != null) {
-            final boolean client = entity.world.isRemote;
-            if (!client) {
+            final boolean client = EntityHelper.isClientWorld(entity);
+            if (EntityHelper.isServerWorld(entity)) {
                 if (!entity.isPotionActive(this.lightning_resist)) {
                     entity.addPotionEffect(new PotionEffect(this.lightning_resist, 400, 0, false, false));
                 }
@@ -73,14 +72,6 @@ public class AbilityLightningImmunity extends Ability implements ITickableAbilit
     }
 
     @Override
-    public boolean attacked(EntityLivingBase attacked, @Nonnull DamageSource source, float dmg, boolean cancel) {
-        if (DamageTypeConfigParser.isLightningDamage(source.getDamageType())) {
-            return true;
-        }
-        return cancel;
-    }
-
-    @Override
     public void onAbilityRemoved(EntityLivingBase entity) {
         if (this.lightning_resist != null) {
             entity.removePotionEffect(this.lightning_resist);
@@ -90,6 +81,7 @@ public class AbilityLightningImmunity extends Ability implements ITickableAbilit
     @Override
     public boolean onStruckByLightning(EntityLivingBase entity, boolean cancel) {
         entity.addPotionEffect(new PotionEffect(MobEffects.FIRE_RESISTANCE, 20, 1));
-        return true;
+        // Let the shared Attack handler apply resistance and overheal once for this hit.
+        return this.getProtectionMode() == ProtectionMode.IMMUNITY || cancel;
     }
 }

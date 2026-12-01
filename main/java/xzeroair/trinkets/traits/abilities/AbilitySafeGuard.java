@@ -12,7 +12,6 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
-import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.capabilities.Capabilities;
@@ -22,7 +21,9 @@ import xzeroair.trinkets.traits.abilities.interfaces.IPotionAbility;
 import xzeroair.trinkets.traits.abilities.interfaces.ITickableAbility;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
+import xzeroair.trinkets.util.compat.lycanitesmobs.LycanitesSplitAttack;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilitySafeGuard;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
 public class AbilitySafeGuard extends Ability implements ITickableAbility, IAttackAbility, IPotionAbility {
@@ -37,7 +38,7 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
     protected final boolean EFFECT_STACKS;
     protected final int MAX_HIT_COUNT, EFFECT_STACK_LIMIT;
     protected final float MIN_DAMAGE_TO_COUNT, MIN_DAMAGE_TO_TRIGGER, EXPLOSION_REDUCED_AMOUNT;
-    protected static final int SOUND_COOLDOWN_TICKS = 20;
+    protected static int SOUND_COOLDOWN_TICKS = 20;
 
     protected int HIT_COUNT, MODIFIED_AMOUNT;
     protected int LAST_SOUND_TICK;
@@ -100,8 +101,7 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
 
     @Override
     public void tickAbility(EntityLivingBase entity) {
-        final World world = entity.getEntityWorld();
-        if (world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             return;
         }
         final int duration = 200;
@@ -118,7 +118,12 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
 
     @Override
     public boolean attacked(EntityLivingBase attacked, DamageSource source, float dmg, boolean cancel) {
-        if (!attacked.world.isRemote) {
+        return LycanitesSplitAttack.react(this, attacked, source, dmg,
+                amount -> this.reactToAttack(attacked, source, amount, cancel));
+    }
+
+    protected boolean reactToAttack(EntityLivingBase attacked, DamageSource source, float dmg, boolean cancel) {
+        if (EntityHelper.isServerWorld(attacked)) {
             if (dmg >= this.MIN_DAMAGE_TO_COUNT) {
                 final boolean indirect = this.isIndirectDamage(source);
                 if (indirect) {
@@ -161,7 +166,7 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
         if (this.getHitCount() > this.MAX_HIT_COUNT) {
             if (attacked instanceof EntityPlayer) {
                 final EntityPlayer player = (EntityPlayer) attacked;
-                if (TrinketsConfig.SERVER.MISC.VIPS) {
+                if (TrinketsConfig.SERVER.MISC.VIPS && ((player.ticksExisted - this.LAST_SOUND_TICK) >= SOUND_COOLDOWN_TICKS)) {
                     String string = "Ow!";
                     final VipStatus vip = Capabilities.getVipStatus(attacked);
                     if (vip != null) {
@@ -173,10 +178,10 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
                     final TextComponentString message = new TextComponentString(TextFormatting.BOLD + "" + TextFormatting.GOLD + string);
                     player.sendStatusMessage(message, true);
 
-                    if ((this.CONFIG.CLIENT.VOLUME > 0) && ((player.ticksExisted - this.LAST_SOUND_TICK) >= SOUND_COOLDOWN_TICKS)) {
+                    if (this.CONFIG.CLIENT.VOLUME > 0) {
                         player.world.playSound(null, player.posX, player.posY, player.posZ, SoundEvents.BLOCK_ANVIL_PLACE, SoundCategory.PLAYERS, this.CONFIG.CLIENT.VOLUME, this.CONFIG.CLIENT.PITCH);
-                        this.LAST_SOUND_TICK = player.ticksExisted;
                     }
+                    this.LAST_SOUND_TICK = player.ticksExisted;
                 }
             }
             this.setHitCount(0);
@@ -192,7 +197,7 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
         if (!AppliedEffect.contentEquals(targetEffect)) {
             return cancel;
         }
-        if (!entity.world.isRemote && this.EFFECT_STACKS) {
+        if (EntityHelper.isServerWorld(entity) && this.EFFECT_STACKS) {
             Potion resistance = Potion.getPotionFromResourceLocation(targetEffect);
             if (resistance == null) {
                 resistance = MobEffects.RESISTANCE;
@@ -204,7 +209,6 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
             final int newDur = newEffect.getDuration();
 
             if (!has) {
-                //				System.out.println("We Don't Have it, Just apply");
                 return cancel;
             } else {
                 final PotionEffect oldEffect = entity.getActivePotionEffect(resistance);
@@ -214,19 +218,18 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
                 int duration = newDur;
 
                 if ((oldAmp > amp)) {
-                    //					System.out.println("Don't Allow");
-                    return true; // true because we're canceling it
+                    return true;
                 }
                 if ((amp <= this.EFFECT_STACK_LIMIT)) {
                     try {
-                        PotionEffect e = new PotionEffect(resistance, duration, // just give effect duration
-                                amp, // just give effect amp  + 1
+                        PotionEffect e = new PotionEffect(resistance, duration,
+                                amp,
                                 false, false);
                         effect.combine(e);
                     } catch (Exception e) {
                     }
                 }
-                return false; // false because we're not canceling it
+                return false;
             }
         }
         return cancel;
@@ -240,7 +243,7 @@ public class AbilitySafeGuard extends Ability implements ITickableAbility, IAtta
         }
         if (entity.isPotionActive(resistance)) {
             entity.removePotionEffect(resistance);
-            if (entity.world.isRemote) {
+            if (EntityHelper.isClientWorld(entity)) {
                 entity.addPotionEffect(new PotionEffect(resistance, 30, this.CONFIG.DEFAULT_EFFECT_LEVEL, false, false));
             }
         }

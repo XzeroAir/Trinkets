@@ -2,7 +2,6 @@ package xzeroair.trinkets.races.fairy;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -30,7 +29,10 @@ import xzeroair.trinkets.traits.abilities.elements.voids.AbilityVoidImmunity;
 import xzeroair.trinkets.traits.abilities.elements.water.AbilityWaterImmunity;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
+import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.damage.DamageTypeConfigParser;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper;
 
 import javax.annotation.Nonnull;
@@ -117,8 +119,23 @@ public class RaceFairy extends EntityRacePropertiesHandler {
     }
 
     @Override
+    protected void addWoodAbilities(Element element) {
+        this.addSurvivalAbilities(this.CONFIG.ELEMENTS.WOOD.COMPAT.SURVIVAL, element);
+    }
+
+    @Override
     protected void addNeutralAbilities() {
         this.addSurvivalAbilities(this.CONFIG.COMPAT.SURVIVAL);
+    }
+
+    @Override
+    public double getEquipmentWeight() {
+        return this.getEquipmentWeight(this.CONFIG.EQUIPMENT_WEIGHT.ENABLED, this.CONFIG.EQUIPMENT_WEIGHT.EQUIPMENT);
+    }
+
+    @Override
+    public ConfigRaceEquipmentWeight getEquipmentWeightConfig() {
+        return this.CONFIG.EQUIPMENT_WEIGHT;
     }
 
     @Override
@@ -142,6 +159,8 @@ public class RaceFairy extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.ATTRIBUTES;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.ATTRIBUTES;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.ATTRIBUTES;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.ATTRIBUTES;
         }
@@ -169,6 +188,8 @@ public class RaceFairy extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.EFFECTS_TO_ADD;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.EFFECTS_TO_ADD;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.EFFECTS_TO_ADD;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.EFFECTS_TO_ADD;
         }
@@ -196,10 +217,41 @@ public class RaceFairy extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.EFFECTS_TO_REMOVE;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.EFFECTS_TO_REMOVE;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.EFFECTS_TO_REMOVE;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.EFFECTS_TO_REMOVE;
         }
         return this.CONFIG.EFFECTS_TO_REMOVE;
+    }
+
+    @Override
+    public ConfigDDD getDDDConfig() {
+        Element element = this.getRaceCache().getPrimaryElement();
+        if (element == Elements.AIR) {
+            return this.CONFIG.ELEMENTS.AIR.COMPAT.DDD;
+        } else if (element == Elements.DARK) {
+            return this.CONFIG.ELEMENTS.DARK.COMPAT.DDD;
+        } else if (element == Elements.EARTH) {
+            return this.CONFIG.ELEMENTS.EARTH.COMPAT.DDD;
+        } else if (element == Elements.FIRE) {
+            return this.CONFIG.ELEMENTS.FIRE.COMPAT.DDD;
+        } else if (element == Elements.ICE) {
+            return this.CONFIG.ELEMENTS.ICE.COMPAT.DDD;
+        } else if (element == Elements.LIGHT) {
+            return this.CONFIG.ELEMENTS.LIGHT.COMPAT.DDD;
+        } else if (element == Elements.LIGHTNING) {
+            return this.CONFIG.ELEMENTS.LIGHTNING.COMPAT.DDD;
+        } else if (element == Elements.POISON) {
+            return this.CONFIG.ELEMENTS.POISON.COMPAT.DDD;
+        } else if (element == Elements.VOID) {
+            return this.CONFIG.ELEMENTS.VOID.COMPAT.DDD;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.COMPAT.DDD;
+        } else if (element == Elements.WATER) {
+            return this.CONFIG.ELEMENTS.WATER.COMPAT.DDD;
+        }
+        return this.CONFIG.COMPAT.DDD;
     }
 
     @Override
@@ -223,6 +275,8 @@ public class RaceFairy extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.DAMAGE_TYPES_TO_IGNORE;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.DAMAGE_TYPES_TO_IGNORE;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.DAMAGE_TYPES_TO_IGNORE;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.DAMAGE_TYPES_TO_IGNORE;
         }
@@ -232,9 +286,6 @@ public class RaceFairy extends EntityRacePropertiesHandler {
     @Override
     public void whileTransformed() {
         super.whileTransformed();
-        this.applyEquipmentWeight(this.CONFIG.EQUIPMENT_WEIGHT.ENABLED, this.CONFIG.EQUIPMENT_WEIGHT.EQUIPMENT, false);
-        PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getElementEffectsToRemove());
-        PotionHelper.addAllPotionEffectsFromConfig(this.getEntity(), true, this.getElementEffectsToAdd());
         this.checkMount();
     }
 
@@ -250,7 +301,7 @@ public class RaceFairy extends EntityRacePropertiesHandler {
 
     @Override
     public boolean isAttacked(DamageSource source, float dmg) {
-        if (!this.getEntity().world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getEntity())) {
             boolean result = DamageTypeConfigParser.parseDamageTypeConfig(0, source, dmg, this.raceCache.getPrimaryElement(), this.getElementDamageTypesToIgnore())
                     .getFirst();
             return !result;
@@ -272,13 +323,7 @@ public class RaceFairy extends EntityRacePropertiesHandler {
 
     @Override
     public void endTransformation() {
-        this.clearEquipmentWeight();
         PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getElementEffectsToAdd());
-    }
-
-    @Override
-    public boolean potionBeingApplied(PotionEffect effect) {
-        return PotionHelper.isPotionEffect(effect, this.getElementEffectsToRemove());
     }
 
 

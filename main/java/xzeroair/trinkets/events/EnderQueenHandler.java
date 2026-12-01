@@ -1,8 +1,6 @@
 package xzeroair.trinkets.events;
 
 import com.google.common.base.Predicates;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.EntityAIBase;
@@ -11,14 +9,12 @@ import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.EntitySelectors;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.EnderTeleportEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.entity.ai.EnderAiEdit;
 import xzeroair.trinkets.entity.ai.EnderMoveAI;
@@ -27,41 +23,17 @@ import xzeroair.trinkets.init.ModItems;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 import java.util.List;
 
-public class EnderQueenHandler {
+public class EnderQueenHandler extends EventBaseHandler {
 
     public static final EnderQueenHandler instance = new EnderQueenHandler();
 
     @SubscribeEvent
-    @SideOnly(Side.CLIENT)
-    public void soundEvent(PlaySoundEvent event) {
-        if (!event.getSound().getSoundLocation().toString().contentEquals(Reference.MINECRAFT_ENDER_MAN_SCREAM)) {
-            return;
-        }
-        final EntityPlayerSP player = Minecraft.getMinecraft().player;
-        if ((player == null) || (player.world == null)) {
-            return;
-        }
-        boolean hasAbility = TrinketHelper.entityHasAbility(player, TrinketsRegistryNames.ModAbilities.ENDER_QUEEN);
-        if (hasAbility) {
-            event.setResultSound(null);
-            return;
-        }
-        boolean hasArmorEquipped = !(TrinketHelper.getHead(player, stack -> (stack.getItem().getRegistryName().toString().compareTo(Reference.MODID + ":" + TrinketsRegistryNames.ModItems.ENDER_TIARA) == 0)).isEmpty());
-        if (hasArmorEquipped) {
-            event.setResultSound(null);
-            return;
-        }
-        if (TrinketHelper.AccessoryCheck(player, ModItems.trinkets.TrinketEnderTiara)) {
-            event.setResultSound(null);
-        }
-    }
-
-    @SubscribeEvent
-    public void EndermanJoinWorld(EntityJoinWorldEvent event) {
-        if (event.getWorld().isRemote || !(event.getEntity() instanceof EntityEnderman)) {
+    public void onEndermanJoin(EntityJoinWorldEvent event) {
+        if (!EntityHelper.isServerWorld(event.getWorld()) || !(event.getEntity() instanceof EntityEnderman)) {
             return;
         }
 
@@ -100,7 +72,7 @@ public class EnderQueenHandler {
     }
 
     @SubscribeEvent
-    public void EnderTeleportEvent(EnderTeleportEvent event) {
+    public void onEnderTeleport(EnderTeleportEvent event) {
         if (!TrinketsConfig.SERVER.ITEMS.ENDER_CROWN.ABILITIES.ENDER_QUEEN.BLOCK_TELEPORTATION) {
             return;
         }
@@ -122,7 +94,7 @@ public class EnderQueenHandler {
                     TrinketHelper.AccessoryCheck(e, ModItems.trinkets.TrinketEnderTiara))));
             //@formatter:on
             if (!entLivList.isEmpty()) {
-                event.setCanceled(true);
+                this.cancelEvent(event);
             }
         }
     }
@@ -131,7 +103,8 @@ public class EnderQueenHandler {
         if (entity instanceof EntityPlayer) {
             try {
                 if (entity instanceof EntityPlayerMP) {
-                    return ((EntityPlayerMP) entity).getServer().isPVPEnabled();
+                    MinecraftServer server = ((EntityPlayerMP) entity).getServer();
+                    return server != null && server.isPVPEnabled();
                 }
             } catch (final Exception e) {
                 e.printStackTrace();
@@ -141,10 +114,6 @@ public class EnderQueenHandler {
     }
 
     protected boolean blockEntityTeleport(Entity entity) {
-        if (!(entity instanceof EntityPlayer) && (entity instanceof EntityLivingBase)) {
-            return true;
-        }
-        return false;
+        return !(entity instanceof EntityPlayer) && (entity instanceof EntityLivingBase);
     }
-
 }

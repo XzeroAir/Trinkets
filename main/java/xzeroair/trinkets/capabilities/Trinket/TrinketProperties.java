@@ -29,9 +29,17 @@ import xzeroair.trinkets.races.EntityRacePropertiesHandler;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 import xzeroair.trinkets.traits.abilities.interfaces.IHeldAbility;
 import xzeroair.trinkets.traits.abilities.interfaces.ITickableInventoryAbility;
+import xzeroair.trinkets.traits.elements.Element;
+import xzeroair.trinkets.traits.elements.IElementProvider;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.handlers.Counter;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
+import xzeroair.trinkets.util.helpers.PotionHelper;
+import xzeroair.trinkets.util.rules.RuleEffects;
+import xzeroair.trinkets.util.interfaces.IEffectsProvider;
+import xzeroair.trinkets.util.interfaces.IImmunityProvider;
+import xzeroair.trinkets.util.interfaces.IResistanceProvider;
 
 import javax.annotation.Nonnull;
 import java.util.*;
@@ -70,6 +78,9 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
     protected ItemElementalAttributes elementalAttributes;
     protected Map<Integer, IAbilityInterface> itemAbilities;
     protected Map<String, IAbilityInterface> activeAbilities;
+    protected RuleEffects.Active potionEffects = new RuleEffects.Active();
+    protected String[] damageRules;
+    protected Element damageElement;
 
     public TrinketProperties(ItemStack stack) {
         super(stack);
@@ -90,7 +101,6 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
         this.oldSlotInfo = new SlotInformation(stack, ItemHandlerType.NONE.getName(), -1);
         this.itemAbilities = new TreeMap<>();
         this.activeAbilities = new TreeMap<>();
-//        initAbilities(stack);
     }
 
     public void initAbilitiesOnce(Entity entity) {
@@ -99,7 +109,8 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
             if (accessory instanceof TrinketRaceBase) {
                 try {
                     TrinketRaceBase raceItem = (TrinketRaceBase) accessory;
-                    EntityRacePropertiesHandler s = raceItem.getRace().getRaceHandler(null, Capabilities.getEntityProperties(entity), new RaceCache(raceItem.getRace(), raceItem.getPrimaryElement(this.getItemStack())));
+                    EntityRacePropertiesHandler s = raceItem.getRace()
+                            .getRaceHandler(null, Capabilities.getEntityProperties(entity), new RaceCache(raceItem.getRace(), raceItem.getPrimaryElement(this.getItemStack())));
                     Collection<IAbilityInterface> Abilities = s.getRaceAbilities().values();
                     s.registerRaceAbilities();
                     int i = 0;
@@ -127,7 +138,9 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
             final ItemHandlerType cacheType = info.getHandlerType();
             for (Entry<Integer, IAbilityInterface> attachedAbility : this.itemAbilities.entrySet()) {
                 String key = attachedAbility.getValue().getRegistryName().toString();
-                if (attachedAbility.getValue().getRequiredElement() == null || (attachedAbility.getValue().getRequiredElement() != null && this.getElementalAttributes().comparePrimaryElement(attachedAbility.getValue().getRequiredElement()))) {
+                if (attachedAbility.getValue().getRequiredElement() == null || (attachedAbility.getValue()
+                        .getRequiredElement() != null && this.getElementalAttributes()
+                        .comparePrimaryElement(attachedAbility.getValue().getRequiredElement()))) {
                     if (((cacheType == ItemHandlerType.INVENTORY) || (cacheType == ItemHandlerType.HOTBAR)) && (attachedAbility.getValue() instanceof ITickableInventoryAbility)) {
                         if (!this.activeAbilities.containsKey(key)) {
                             this.activeAbilities.put(key, attachedAbility.getValue());
@@ -143,14 +156,11 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
             if (!this.activeAbilities.isEmpty()) {
                 Capabilities.getEntityProperties(player, prop -> {
                     for (IAbilityInterface ability : this.activeAbilities.values()) {
-                        prop.getAbilityHandler().registerAbility(player, this.getItem().getRegistryName().toString(), info, ability);
+                        prop.getAbilityHandler()
+                                .registerAbility(player, this.getItem().getRegistryName().toString(), info, ability);
                     }
                 });
             }
-//        } else {
-//            if (!(this.getItem() instanceof TrinketRaceBase)) {
-//                this.initAbilitiesOnce(player, this.getItemStack());
-//            }
         }
     }
 
@@ -168,7 +178,7 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
 
     public ActionResult<ItemStack> itemRightClicked(World world, EntityPlayer player, EnumHand hand, ActionResult<ItemStack> defaultResult) {
         final ItemStack stack = player.getHeldItem(hand);
-        if (world != null && !world.isRemote) {
+        if (EntityHelper.isServerWorld(world)) {
             if (player.isSneaking()) {
                 this.toggleAltAbility(!this.altAbility());
             } else {
@@ -284,7 +294,7 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
             EntityPlayer player = (EntityPlayer) entity;
             ItemStack current = player.inventory.getCurrentItem();
             boolean selectedMainHand = isSelected && this.compareStacks(this.getItemStack(), current, false);
-            boolean selectedOffHand = isSelected && current.isEmpty();// && !compareStacks(stack, current, false);
+            boolean selectedOffHand = isSelected && current.isEmpty();
             boolean isHotBar = (!selectedOffHand && !selectedMainHand) && InventoryPlayer.isHotbar(itemSlot);
             ItemHandlerType type = ItemHandlerType.INVENTORY;
             if (isHotBar) {
@@ -321,7 +331,7 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
                 }
             }
 
-            if (!world.isRemote) {
+            if (EntityHelper.isServerWorld(world)) {
                 final boolean moved = this.getSlotInfo().getSlot() != itemSlot;
                 final boolean typeChanged = this.getSlotInfo().getHandlerType().compareTo(type) != 0;
                 if (this.isFirstUpdate || moved || typeChanged) {
@@ -333,7 +343,8 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
                         this.getSlotInfo().setChanged(true);
                     }
                     if (player instanceof EntityPlayerMP) {
-                        UpdateDataForTrinketPacket packet = new UpdateDataForTrinketPacket(player, this.getTag(), itemSlot, type, 1);
+                        // An unchanged restored slot can still have older capability values in the stack tag.
+                        UpdateDataForTrinketPacket packet = new UpdateDataForTrinketPacket(player, this.saveToNBT(new NBTTagCompound()), itemSlot, type, 1);
                         NetworkHandler.sendTo(packet, (EntityPlayerMP) player);
                     }
 
@@ -373,10 +384,7 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
 
     }
 
-    /**
-     * Runs when worn in bauble/trinket slot
-     *
-     */
+    /** Updates the item while it is worn in a Baubles or T&B slot. */
     public void onEntityTick(EntityLivingBase entity) {
         if (this.isFirstEntityUpdate) {
             if (!this.itemAbilities.isEmpty()) {
@@ -391,9 +399,29 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
         }
         ItemStack logicCheck = this.getSlotInfo().getStackFromHandler(entity);
         if (this.compareStacks(this.getItemStack(), logicCheck, false)) {
+            if (EntityHelper.isServerWorld(entity) && this.getItem() instanceof IImmunityProvider) {
+                String[] rules = ((IImmunityProvider) this.getItem()).getDamageTypesToIgnoreConfig(this.getItemStack());
+                Element element = this.getItem() instanceof IElementProvider ? ((IElementProvider) this.getItem()).getPrimaryElement(this.getItemStack()) : null;
+                if (this.damageRules != rules || this.damageElement != element) {
+                    this.damageRules = rules;
+                    this.damageElement = element;
+                    Capabilities.getEntityProperties(entity, properties -> properties.getDamageRuleCache()
+                            .invalidate());
+                }
+            }
+            if (this.getItem() instanceof IResistanceProvider) {
+                PotionHelper.removeAllPotionEffectsFromConfig(entity, ((IResistanceProvider) this.getItem()).getEffectsToRemove(this.getItemStack()));
+            }
+            if (this.getItem() instanceof IEffectsProvider) {
+                String[] effects = ((IEffectsProvider) this.getItem()).getEffectsToAdd(this.getItemStack());
+                this.potionEffects.select(entity, effects);
+                PotionHelper.addAllPotionEffectsFromConfig(entity, effects);
+            }
             if (!this.itemAbilities.isEmpty()) {
                 for (Entry<Integer, IAbilityInterface> attachedAbility : this.itemAbilities.entrySet()) {
-                    if (attachedAbility.getValue().getRequiredElement() == null || attachedAbility.getValue().getRequiredElement() != null && this.getElementalAttributes().comparePrimaryElement(attachedAbility.getValue().getRequiredElement())) {
+                    if (attachedAbility.getValue().getRequiredElement() == null || attachedAbility.getValue()
+                            .getRequiredElement() != null && this.getElementalAttributes()
+                            .comparePrimaryElement(attachedAbility.getValue().getRequiredElement())) {
                         String key = attachedAbility.getValue().getRegistryName().toString();
                         if (!this.activeAbilities.containsKey(key)) {
                             this.activeAbilities.put(key, attachedAbility.getValue());
@@ -403,7 +431,11 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
                 if (!this.activeAbilities.isEmpty()) {
                     Capabilities.getEntityProperties(entity, prop -> {
                         for (IAbilityInterface ability : this.activeAbilities.values()) {
-                            prop.getAbilityHandler().replaceAbility(entity, this.getItem().getRegistryName().toString(), new SlotInformation(this.getItemStack(), this.getSlotInfo().getHandler(), this.getSlotInfo().getSlot()), ability);
+                            prop.getAbilityHandler()
+                                    .replaceAbility(entity, this.getItem()
+                                            .getRegistryName()
+                                            .toString(), new SlotInformation(this.getItemStack(), this.getSlotInfo()
+                                            .getHandler(), this.getSlotInfo().getSlot()), ability);
                         }
                     });
                 }
@@ -422,7 +454,7 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
         this.onEntityTick(player);
     }
 
-    //~~~~~~~~~~~~~~~~~~~~~~~~~~~Keybind handler~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    // Keybind handling
 
     public boolean compareWithStack(ItemStack second, boolean ignoreDurability) {
         return this.compareStacks(this.getItemStack(), second, ignoreDurability);
@@ -439,19 +471,19 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
         Item secondItem = second.getItem();
         ResourceLocation firstItemID = firstItem.getRegistryName();
         ResourceLocation secondItemID = secondItem.getRegistryName();
-        //		firstItem.getRegistryName().compareTo(secondItem.getRegistryName());
         if (firstItemID.compareTo(secondItemID) != 0) {
             return false;
         } else {
             if (first.isItemEqual(second)) {
                 return true;
-            } else return first.isItemEqualIgnoreDurability(second) && ignoreDurability;
+            } else {
+                return first.isItemEqualIgnoreDurability(second) && ignoreDurability;
+            }
         }
     }
 
     public void itemEquipped(EntityLivingBase entity) {
-        final boolean isClient = entity.world.isRemote;
-        if (!isClient) {
+        if (EntityHelper.isServerWorld(entity)) {
             final SlotInformation info = TrinketHelper.getSlotInfoForItemFromAccessory(entity, s -> s.isItemEqual(this.getItemStack()));
             if (info != null) {
                 if (this.getItem() instanceof TrinketDamageShield) {
@@ -472,8 +504,8 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
     }
 
     public void itemUnequipped(EntityLivingBase entity) {
-        final boolean isClient = entity.world.isRemote;
-        if (!isClient) {
+        if (EntityHelper.isServerWorld(entity)) {
+            this.potionEffects.remove(entity);
             this.getSlotInfo().setHandler(ItemHandlerType.NONE);
             this.getSlotInfo().setSlot(-1);
             this.getSlotInfo().setChanged();
@@ -493,35 +525,43 @@ public class TrinketProperties extends CapabilityItemStackBase<TrinketProperties
     }
 
     public boolean isEquipped() {
-        return (this.getSlotInfo().getHandlerType().equals(ItemHandlerType.TRINKETS) || this.getSlotInfo().getHandlerType().equals(ItemHandlerType.BAUBLES)) && (this.getSlotInfo().getSlot() > -1);
+        return (this.getSlotInfo().getHandlerType().equals(ItemHandlerType.TRINKETS) || this.getSlotInfo()
+                .getHandlerType()
+                .equals(ItemHandlerType.BAUBLES)) && (this.getSlotInfo().getSlot() > -1);
     }
 
-    //Handle Network stuff
+    // Network updates
 
     public void sendInformationToPlayer(EntityLivingBase receiver) {
         this.sendInformationToPlayer(receiver, receiver);
     }
 
     public void sendInformationToPlayer(EntityLivingBase e, EntityLivingBase receiver) {
-        if (!e.getEntityWorld().isRemote && (receiver instanceof EntityPlayerMP)) {
-            final SyncItemDataPacket packet = new SyncItemDataPacket(e, this.getItemStack(), this.saveToNBT(new NBTTagCompound()), this.getSlotInfo().getSlot(), this.getSlotInfo().getHandlerType(), (this.getSlotInfo().getHandlerType().getId() == ItemHandlerType.BAUBLES.getId()), this.isEquipped());
+        if (EntityHelper.isServerWorld(e) && (receiver instanceof EntityPlayerMP)) {
+            final SyncItemDataPacket packet = new SyncItemDataPacket(e, this.getItemStack(), this.saveToNBT(new NBTTagCompound()), this.getSlotInfo()
+                    .getSlot(), this.getSlotInfo().getHandlerType(), (this.getSlotInfo()
+                    .getHandlerType()
+                    .getId() == ItemHandlerType.BAUBLES.getId()), this.isEquipped());
             NetworkHandler.sendTo(packet, (EntityPlayerMP) receiver);
         }
     }
 
     public void sendInformationToTracking(EntityLivingBase e) {
-        final World world = e.getEntityWorld();
-        if (!world.isRemote && (world instanceof WorldServer)) {
-            final SyncItemDataPacket packet = new SyncItemDataPacket(e, this.getItemStack(), this.saveToNBT(new NBTTagCompound()), this.getSlotInfo().getSlot(), this.getSlotInfo().getHandlerType(), (this.getSlotInfo().getHandlerType().getId() == ItemHandlerType.BAUBLES.getId()), this.isEquipped());
-            NetworkHandler.sendToClients((WorldServer) world, e.getPosition(), packet);
-        }
+        EntityHelper.onServerWorld(e, (entity, world) -> {
+            if (world instanceof WorldServer) {
+                final SyncItemDataPacket packet = new SyncItemDataPacket(entity, this.getItemStack(), this.saveToNBT(new NBTTagCompound()), this.getSlotInfo()
+                        .getSlot(), this.getSlotInfo().getHandlerType(), (this.getSlotInfo()
+                        .getHandlerType()
+                        .getId() == ItemHandlerType.BAUBLES.getId()), this.isEquipped());
+                NetworkHandler.sendToClients((WorldServer) world, entity.getPosition(), packet);
+            }
+        });
     }
 
     public void scheduleResync() {
         this.sync = true;
     }
 
-    //Handle Network stuff end.
 
     public boolean mainAbility() {
         return this.mainAbility;

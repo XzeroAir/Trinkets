@@ -7,6 +7,11 @@ import xzeroair.trinkets.util.config.debug.ConfigDebug;
 import xzeroair.trinkets.util.config.gui.ConfigClientTrinketsContainer;
 import xzeroair.trinkets.util.config.gui.ConfigRacePropertiesGui;
 import xzeroair.trinkets.util.config.mana.ConfigManaBarHud;
+import xzeroair.trinkets.util.config.trinkets.files.DamageShieldConfigFile;
+import xzeroair.trinkets.util.config.trinkets.files.EnderCrownConfigFile;
+import xzeroair.trinkets.util.config.trinkets.files.FaelisClawConfigFile;
+import xzeroair.trinkets.util.config.trinkets.files.LinkingLocketConfigFile;
+import xzeroair.trinkets.util.config.trinkets.files.SeaStoneConfigFile;
 
 public class ClientConfig {
 
@@ -61,7 +66,7 @@ public class ClientConfig {
     @Config.LangKey(ConstantsConfigLang.CONFIG_ITEMS)
     public ClientConfigItems ITEMS = new ClientConfigItems();
 
-    public class ClientConfigItems {
+    public static class ClientConfigItems {
 
         @Config.Name(ConstantsConfigLang.CONFIG_ITEMS_ELEMENTS_TOOLTIP_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ITEMS_ELEMENTS_TOOLTIP_COMMENT)
@@ -71,9 +76,10 @@ public class ClientConfig {
         @Config.Name(ConstantsConfigLang.CONFIG_ITEMS_SHIELD_OF_HONOR_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ITEMS_SHIELD_OF_HONOR_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ITEMS_SHIELD_OF_HONOR)
-        public ClientConfigDamageShield DAMAGE_SHIELD = new ClientConfigDamageShield();
+        @Config.Ignore
+        public ClientConfigDamageShield DAMAGE_SHIELD = DamageShieldConfigFile.CLIENT;
 
-        public class ClientConfigDamageShield {
+        public static class ClientConfigDamageShield {
 
             @Config.Name(ConstantsConfigLang.CONFIG_RENDERING_NAME)
             @Config.Comment(ConstantsConfigLang.CONFIG_RENDERING_COMMENT)
@@ -85,9 +91,10 @@ public class ClientConfig {
         @Config.Name(ConstantsConfigLang.CONFIG_ITEMS_ENDER_CROWN_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ITEMS_ENDER_CROWN_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ITEMS_ENDER_CROWN)
-        public ClientConfigEnderCrown ENDER_CROWN = new ClientConfigEnderCrown();
+        @Config.Ignore
+        public ClientConfigEnderCrown ENDER_CROWN = EnderCrownConfigFile.CLIENT;
 
-        public class ClientConfigEnderCrown {
+        public static class ClientConfigEnderCrown {
 
             @Config.Name(ConstantsConfigLang.CONFIG_RENDERING_NAME)
             @Config.Comment(ConstantsConfigLang.CONFIG_RENDERING_COMMENT)
@@ -104,9 +111,10 @@ public class ClientConfig {
         @Config.Name(ConstantsConfigLang.CONFIG_ITEMS_SEA_STONE_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ITEMS_SEA_STONE_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ITEMS_SEA_STONE)
-        public ClientConfigSeaStone SEA_STONE = new ClientConfigSeaStone();
+        @Config.Ignore
+        public ClientConfigSeaStone SEA_STONE = SeaStoneConfigFile.CLIENT;
 
-        public class ClientConfigSeaStone {
+        public static class ClientConfigSeaStone {
 
             @Config.Name(ConstantsConfigLang.CONFIG_RENDERING_NAME)
             @Config.Comment(ConstantsConfigLang.CONFIG_RENDERING_COMMENT)
@@ -118,9 +126,10 @@ public class ClientConfig {
         @Config.Name(ConstantsConfigLang.CONFIG_ITEMS_FAELIS_CLAWS_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ITEMS_FAELIS_CLAWS_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ITEMS_FAELIS_CLAWS)
-        public ClientConfigFaelisClaw FAELIS_CLAW = new ClientConfigFaelisClaw();
+        @Config.Ignore
+        public ClientConfigFaelisClaw FAELIS_CLAW = FaelisClawConfigFile.CLIENT;
 
-        public class ClientConfigFaelisClaw {
+        public static class ClientConfigFaelisClaw {
 
             @Config.Name(ConstantsConfigLang.CONFIG_RENDERING_NAME)
             @Config.Comment(ConstantsConfigLang.CONFIG_RENDERING_COMMENT)
@@ -132,9 +141,10 @@ public class ClientConfig {
         @Config.Name(ConstantsConfigLang.CONFIG_ITEMS_LINKING_LOCKET_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ITEMS_LINKING_LOCKET_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ITEMS_LINKING_LOCKET)
-        public ClientConfigLinkingLocket LINKING_LOCKET = new ClientConfigLinkingLocket();
+        @Config.Ignore
+        public ClientConfigLinkingLocket LINKING_LOCKET = LinkingLocketConfigFile.CLIENT;
 
-        public class ClientConfigLinkingLocket {
+        public static class ClientConfigLinkingLocket {
 
             @Config.Name(ConstantsConfigLang.CONFIG_RENDERING_NAME)
             @Config.Comment(ConstantsConfigLang.CONFIG_RENDERING_COMMENT)
@@ -143,4 +153,24 @@ public class ClientConfig {
 
         }
     }
+
+    @Config.Name(ConstantsConfigLang.CONFIG_RENDERING_GLIDING_POSE_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_RENDERING_GLIDING_POSE_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_RENDERING_GLIDING_POSE)
+    public boolean GLIDING_POSE = true;
+
+    @Config.Name(ConstantsConfigLang.CONFIG_RENDERING_SWIMMING_POSE_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_RENDERING_SWIMMING_POSE_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_RENDERING_SWIMMING_POSE)
+    public boolean SWIMMING_POSE = true;
+
+    @Config.Name(ConstantsConfigLang.CONFIG_CAMERA_SMOOTHING_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_CAMERA_SMOOTHING_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_CAMERA_SMOOTHING)
+    public boolean CAMERA_SMOOTHING = true;
+
+    @Config.Name(ConstantsConfigLang.CONFIG_NEAR_PLANE_FIX_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_NEAR_PLANE_FIX_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_NEAR_PLANE_FIX)
+    public boolean NEAR_PLANE_FIX = true;
 }

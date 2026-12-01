@@ -33,14 +33,14 @@ public class ManaSphere {
         return this.radius;
     }
 
-    public static boolean isCenterChunk(Long seed, int chunkX, int chunkZ) {
-        final Random random = new Random(seed + (chunkX * 1766557063L) + (chunkZ * 21766558031L));
-        return random.nextFloat() < 0.03f;
-    }
-
     public static float getRadius(Long seed, int chunkX, int chunkZ) {
         final Random random = new Random(seed + (chunkX * 31766435083L) + (chunkZ * 655987873L));
         return (random.nextFloat() * 40) + 20;
+    }
+
+    public static boolean isCenterChunk(Long seed, int chunkX, int chunkZ) {
+        final Random random = new Random(seed + (chunkX * 1766557063L) + (chunkZ * 21766558031L));
+        return random.nextFloat() < 0.03f;
     }
 
     public static int getRandomYOffset(Long seed, int chunkX, int chunkZ) {

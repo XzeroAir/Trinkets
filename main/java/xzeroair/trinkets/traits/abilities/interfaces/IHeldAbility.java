@@ -5,11 +5,11 @@ import net.minecraft.item.ItemStack;
 
 public interface IHeldAbility extends IAbilityInterface {
 
-	default void heldMainHand(ItemStack stack, EntityLivingBase entity) {
+    default void heldMainHand(ItemStack stack, EntityLivingBase entity) {
 
-	}
+    }
 
-	default void heldOffhand(ItemStack stack, EntityLivingBase entity) {
+    default void heldOffhand(ItemStack stack, EntityLivingBase entity) {
 
-	}
+    }
 }

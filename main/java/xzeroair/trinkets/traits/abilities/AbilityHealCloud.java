@@ -6,6 +6,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -17,6 +18,7 @@ import xzeroair.trinkets.traits.abilities.base.AbilityRaceSpecific;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityHealCloud;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper;
 import xzeroair.trinkets.util.helpers.RayTraceHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
@@ -34,6 +36,7 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
     protected float COST_PER_EFFECT_LEVEL;
 
     protected float COST;
+    protected boolean USE_AFFINITY;
     protected float radius;
     protected float verticalRadius;
     protected int duration;
@@ -57,6 +60,7 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
 
     protected void applyConfig(ConfigAbilityHealCloud config) {
         this.setAbilityEnabled(config.ENABLED);
+        this.USE_AFFINITY = config.USE_AFFINITY;
         this.radius = config.RADIUS;
         this.verticalRadius = config.VERTICAL_RADIUS;
         this.duration = config.DURATION;
@@ -70,7 +74,9 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
         this.COST_PER_POTION_EFFECT = config.COST_PER_POTION_EFFECT;
         this.COST_PER_EFFECT_LEVEL = config.COST_PER_EFFECT_LEVEL;
 
-        this.configuredPotionEffects.clear();
+        if (!this.configuredPotionEffects.isEmpty()) {
+            this.configuredPotionEffects.clear();
+        }
         if (config.EFFECTS != null) {
             for (String effectId : config.EFFECTS) {
                 if (effectId == null || effectId.trim().isEmpty()) {
@@ -96,7 +102,7 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
     protected String addCustomDescriptionTags(TranslationHelper helper, String key, int rendMod, int renderID, int compatID) {
         final TranslationHelper.KeyEntry keybind = new TranslationHelper.KeyBindEntry("racekb", this.getKey());
         final TranslationHelper.KeyEntry effects = new TranslationHelper.OptionEntry("effects", !this.getPotionEffects()
-                                                                                                     .isEmpty(), "");
+                .isEmpty(), "");
         final TranslationHelper.KeyEntry repair = new TranslationHelper.OptionEntry("repair", this.itemRepairAmount > 0, this.itemRepairAmount);
         final TranslationHelper.KeyEntry growth = new TranslationHelper.OptionEntry("growth", this.growthAttemptsPerPulse > 0, this.growthAttemptsPerPulse);
         final TranslationHelper.KeyEntry cost = new TranslationHelper.OptionEntry("cost", true, this.COST);
@@ -118,13 +124,17 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
     }
 
     public boolean castHealCloud(EntityLivingBase entity, MagicStats magic, boolean def, boolean aux) {
+        final World world = entity.getEntityWorld();
+        if (world == null) {
+            return false;
+        }
         final Vec3d hitLoc = this.getHealCloudTarget(entity);
         if (hitLoc == null) {
             return false;
         }
 
-        if (!entity.world.isRemote) {
-            if (magic != null && !magic.spendMana(this.COST)) {
+        if (EntityHelper.isServerWorld(world)) {
+            if (magic != null && !magic.spendMana(this.COST, this.USE_AFFINITY)) {
                 return false;
             }
             return this.spawnHealCloud(entity, hitLoc);
@@ -142,7 +152,7 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
         if (result != null) {
             if (result.typeOfHit == RayTraceResult.Type.ENTITY && result.entityHit != null && result.hitVec != null) {
                 final Entity hit = result.entityHit;
-                return result.hitVec.add(0, hit.height * 0.5F, 0);
+                return hit.getPositionVector().add(0, hit.height * 0.5F, 0);
             } else if (result.typeOfHit == RayTraceResult.Type.BLOCK) {
                 return this.getBlockCenteredHitLocation(result);
             }
@@ -166,10 +176,10 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
 
     protected boolean spawnHealCloud(EntityLivingBase entity, Vec3d hitLoc) {
         final int color = this.getFieldColor(entity);
-        if (!entity.getEntityWorld().isRemote) {
+        if (EntityHelper.isServerWorld(entity)) {
             return this.spawnServerHealCloud(entity, hitLoc, color);
         }
-        return true;
+        return EntityHelper.isClientWorld(entity);
     }
 
     protected boolean spawnServerHealCloud(EntityLivingBase entity, Vec3d hitLoc, int color) {
@@ -189,11 +199,12 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
     }
 
     protected EntityAreaEffect getActiveField(EntityLivingBase entity) {
-        if (entity == null || entity.world.isRemote || this.activeFieldId == null || !(entity.world instanceof WorldServer)) {
+        final World world = EntityHelper.getWorld(entity);
+        if (!EntityHelper.isServerWorld(world) || this.activeFieldId == null || !(world instanceof WorldServer)) {
             return null;
         }
 
-        Entity activeEntity = ((WorldServer) entity.world).getEntityFromUuid(this.activeFieldId);
+        Entity activeEntity = ((WorldServer) world).getEntityFromUuid(this.activeFieldId);
         return activeEntity instanceof EntityAreaEffect ? (EntityAreaEffect) activeEntity : null;
     }
 
@@ -244,7 +255,7 @@ public class AbilityHealCloud extends AbilityRaceSpecific {
 
     @Override
     public boolean onKeyRelease(Entity entity, boolean Aux) {
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             return true;
         }
 

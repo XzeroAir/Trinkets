@@ -36,10 +36,6 @@ public class ConfigClientTrinketsContainer {
     @Config.RangeInt(min = 0, max = 2)
     public int Z = 1;
 
-//    @Config.Name(ConstantsConfigLang.CONFIG_COLOR_HEX_NAME)
-//    @Config.Comment(ConstantsConfigLang.CONFIG_COLOR_HEX_COMMENT)
-//    @Config.LangKey(ConstantsConfigLang.CONFIG_COLOR_HEX)
-//    public String GUI_COLOR = "#FFFFFF";
 
     @Config.Name(ConstantsConfigLang.CONFIG_BUTTON_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_BUTTON_COMMENT)
@@ -56,12 +52,12 @@ public class ConfigClientTrinketsContainer {
         @Config.Name(ConstantsConfigLang.CONFIG_LOCATION_X_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_LOCATION_X_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_LOCATION_X)
-        public int X = -24;
+        public int X = 6;
 
         @Config.Name(ConstantsConfigLang.CONFIG_LOCATION_Y_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_LOCATION_Y_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_LOCATION_Y)
-        public int Y = -24;
+        public int Y = -14;
 
         @Config.Name(ConstantsConfigLang.CONFIG_OFFSET_X_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_OFFSET_X_COMMENT)

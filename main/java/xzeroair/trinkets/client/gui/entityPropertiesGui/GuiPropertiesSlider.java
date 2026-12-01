@@ -23,9 +23,6 @@ public class GuiPropertiesSlider extends GuiButton {
     protected float sliderMaxValue = 1.0F;
     protected float sliderMinValue = 1.0F;
     protected boolean dragging = false;
-    //    private GuiEntityProperties gui;
-    //	public String label;
-//    private GuiTextField field;
 
     private final BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed;
     private final BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPre;
@@ -33,7 +30,6 @@ public class GuiPropertiesSlider extends GuiButton {
     private final Consumer<GuiPropertiesSlider> pressed;
 
     public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue, @Nullable BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, @Nullable BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPre, @Nullable BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPost, @Nullable ResourceLocation buttonTex) {
-//        super(buttonId, x, y, width, height, buttonText + ": " + (int) ((startingValue * maxValue) * 255));
         super(buttonId, x, y, width, height, buttonText);
         this.sliderValue = startingValue;
         this.sliderMaxValue = maxValue;
@@ -48,7 +44,6 @@ public class GuiPropertiesSlider extends GuiButton {
     }
 
     public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue, @Nullable Consumer<GuiPropertiesSlider> whenPressed) {
-//        super(buttonId, x, y, width, height, buttonText + ": " + (int) ((startingValue * maxValue) * 255));
         super(buttonId, x, y, width, height, buttonText);
         this.sliderValue = startingValue;
         this.sliderMaxValue = maxValue;
@@ -59,62 +54,11 @@ public class GuiPropertiesSlider extends GuiButton {
         this.pressed = whenPressed;
     }
 
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPre, ResourceLocation buttonTex) {
-//        this(buttonId, x, y, width, height, buttonText, startingValue, maxValue, minValue, whenPressed, renderPre, null, buttonTex);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, ResourceLocation buttonTex) {
-//        this(buttonId, x, y, width, height, buttonText, startingValue, maxValue, minValue, whenPressed, null, null, buttonTex);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue, ResourceLocation buttonTex) {
-//        this(buttonId, x, y, width, height, buttonText, startingValue, maxValue, minValue, null, null, null, buttonTex);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPre, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPost) {
-//        this(buttonId, x, y, width, height, buttonText, startingValue, maxValue, minValue, whenPressed, renderPre, renderPost, null);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPre) {
-//        this(buttonId, x, y, width, height, buttonText, startingValue, maxValue, minValue, whenPressed, renderPre, null, null);
-//    }
 
     public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed) {
         this(buttonId, x, y, width, height, buttonText, startingValue, maxValue, minValue, whenPressed, null, null, null);
     }
 
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, String buttonText, float startingValue, float maxValue, float minValue) {
-//        this(buttonId, x, y, width, height, buttonText, startingValue, maxValue, minValue, null, null, null, null);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPre, ResourceLocation buttonTex) {
-//        this(buttonId, x, y, width, height, "", startingValue, maxValue, minValue, whenPressed, renderPre, null, buttonTex);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, ResourceLocation buttonTex) {
-//        this(buttonId, x, y, width, height, "", startingValue, maxValue, minValue, whenPressed, null, null, buttonTex);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, float startingValue, float maxValue, float minValue, ResourceLocation buttonTex) {
-//        this(buttonId, x, y, width, height, "", startingValue, maxValue, minValue, null, null, null, buttonTex);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPre, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPost) {
-//        this(buttonId, x, y, width, height, "", startingValue, maxValue, minValue, whenPressed, renderPre, renderPost, null);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> renderPre) {
-//        this(buttonId, x, y, width, height, "", startingValue, maxValue, minValue, whenPressed, renderPre, null, null);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, float startingValue, float maxValue, float minValue, BiConsumer<GuiPropertiesSlider, ButtonFunctionWrapper> whenPressed) {
-//        this(buttonId, x, y, width, height, "", startingValue, maxValue, minValue, whenPressed, null, null, null);
-//    }
-//
-//    public GuiPropertiesSlider(int buttonId, int x, int y, int width, int height, float startingValue, float maxValue, float minValue) {
-//        this(buttonId, x, y, width, height, "", startingValue, maxValue, minValue, null, null, null, null);
-//    }
 
     public float getSliderValue() {
         return this.sliderValue;
@@ -181,10 +125,8 @@ public class GuiPropertiesSlider extends GuiButton {
 
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 
-            // Button Part
             this.drawTexturedModalRect(this.x + (int) (this.sliderValue * (this.width - 8)), this.y, 0, 66, 4, 20);
 
-            // Button slider part
             this.drawTexturedModalRect(this.x + (int) (this.sliderValue * (this.width - 8)) + 4, this.y, 196, 66, 4, 20);
         }
     }

@@ -68,7 +68,7 @@ public class BlockTeddyBear extends BlockHorizontal implements IsModelLoaded {
 
     @Override
     public boolean hasTileEntity(IBlockState state) {
-        return true;//super.hasTileEntity(state);
+        return true;
     }
 
     @Override
@@ -103,17 +103,17 @@ public class BlockTeddyBear extends BlockHorizontal implements IsModelLoaded {
     protected void checkAndDropBlock(World world, BlockPos pos, IBlockState state) {
         if (!this.canBlockStay(world, pos, state)) {
             this.dropBlockAsItem(world, pos, state, 0);
-            world.setBlockToAir(pos);//setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
+            world.setBlockToAir(pos);
         }
     }
 
     public boolean canBlockStay(World world, BlockPos pos, IBlockState state) {
-        if (state.getBlock() == this) //Forge: This function is called during world gen and placement, before this block is set, so if we are not 'here' then assume it's the pre-check.
+        if (state.getBlock() == this) // Forge also calls this before placement, when this block is not at the position yet.
         {
             IBlockState down = world.getBlockState(pos.down());
             return down.isSideSolid(world, pos, EnumFacing.UP);
         }
-        return true;//this.canSustainBush(worldIn.getBlockState(pos.down()));
+        return true;
     }
 
     @Override
@@ -129,7 +129,6 @@ public class BlockTeddyBear extends BlockHorizontal implements IsModelLoaded {
         this.harvesters.set(player);
         try {
             super.harvestBlock(world, player, pos, state, te, stack);
-            //		world.removeTileEntity(pos);
             world.setBlockToAir(pos);
         } finally {
             this.harvesters.remove();
@@ -156,8 +155,6 @@ public class BlockTeddyBear extends BlockHorizontal implements IsModelLoaded {
         } else {
             System.out.println("Something went wrong, Please Report this with the circumstances prior to it happening");
         }
-        //		} else {
-        //			super.getDrops(drops, world, pos, state, fortune);
     }
 
     @Override
@@ -170,18 +167,12 @@ public class BlockTeddyBear extends BlockHorizontal implements IsModelLoaded {
         return this.getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite());
     }
 
-    /**
-     * Convert the given metadata into a BlockState for this Block
-     */
     @Override
     public IBlockState getStateFromMeta(int meta) {
         IBlockState state = this.getDefaultState().withProperty(FACING, EnumFacing.byHorizontalIndex(meta));
         return state;
     }
 
-    /**
-     * Convert the BlockState into the correct metadata value
-     */
     @Override
     public int getMetaFromState(IBlockState state) {
         int i = 0;

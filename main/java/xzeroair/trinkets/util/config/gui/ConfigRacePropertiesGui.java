@@ -27,13 +27,13 @@ public class ConfigRacePropertiesGui {
         @Config.Name(ConstantsConfigLang.CONFIG_LOCATION_X_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_LOCATION_X_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_LOCATION_X)
-        public int X = 28; // 0.01
+        public int X = 28;
 
 
         @Config.Name(ConstantsConfigLang.CONFIG_LOCATION_Y_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_LOCATION_Y_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_LOCATION_Y)
-        public int Y = 66; // 0.39
+        public int Y = 66;
 
         @Config.Name(ConstantsConfigLang.CONFIG_HEIGHT_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_HEIGHT_COMMENT)

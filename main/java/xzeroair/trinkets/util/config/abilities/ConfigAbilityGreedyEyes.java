@@ -69,24 +69,27 @@ public class ConfigAbilityGreedyEyes {
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_GREEDY_EYES_BLOCKS_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_GREEDY_EYES_BLOCKS)
     public String[] BLOCKS = new String[]{
-            //@formatter:off
-            "oreCoal;#464646",
-            "oreIron;#FFCC99",
-            "oreGold;#FFD700",
-            "oreLapis;#26619C",
-            "oreRedstone;#B02E26",
-            "oreDiamond;#00E6FF",
-            "oreEmerald;#00FF4D",
-            "oreQuartz;#EBEBEB",
-            "minecraft:chest;*;#FFD700",
-            "minecraft:chest_minecart;#FFD700"
-            //@formatter:on
+            "{\"ore\":\"oreCoal\",\"color\":\"#464646\"}",
+            "{\"ore\":\"oreIron\",\"color\":\"#FFCC99\"}",
+            "{\"ore\":\"oreGold\",\"color\":\"#FFD700\"}",
+            "{\"ore\":\"oreLapis\",\"color\":\"#26619C\"}",
+            "{\"ore\":\"oreRedstone\",\"color\":\"#B02E26\"}",
+            "{\"ore\":\"oreDiamond\",\"color\":\"#00E6FF\"}",
+            "{\"ore\":\"oreEmerald\",\"color\":\"#00FF4D\"}",
+            "{\"ore\":\"oreQuartz\",\"color\":\"#EBEBEB\"}",
+            "{\"block\":\"minecraft:chest\",\"color\":\"#FFD700\"}",
+            "{\"entity\":\"minecraft:chest_minecart\",\"color\":\"#FFD700\"}"
     };
 
     @Config.Name(ConstantsConfigLang.CONFIG_RANGE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RANGE_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RANGE)
     public DetectionRange RANGE = new DetectionRange();
+
+    @Config.Name("05. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
 
     public class DetectionRange {
 

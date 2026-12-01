@@ -33,9 +33,12 @@ public class Mana_Candy extends FoodBase {
     @SideOnly(Side.CLIENT)
     public void registerModels() {
         ModelResourceLocation full_stack = new ModelResourceLocation(this.getRegistryName().toString(), "inventory");
-        ModelResourceLocation three_forths = new ModelResourceLocation(this.getRegistryName().toString() + "2", "inventory");
-        ModelResourceLocation one_half = new ModelResourceLocation(this.getRegistryName().toString() + "3", "inventory");
-        ModelResourceLocation one_forth = new ModelResourceLocation(this.getRegistryName().toString() + "4", "inventory");
+        ModelResourceLocation three_forths = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "2", "inventory");
+        ModelResourceLocation one_half = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "3", "inventory");
+        ModelResourceLocation one_forth = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "4", "inventory");
         ModelBakery.registerItemVariants(this, full_stack, three_forths, one_half, one_forth);
         ModelLoader.setCustomMeshDefinition(this, stack -> {
             if (stack.getCount() >= (stack.getMaxStackSize() * 0.75)) {

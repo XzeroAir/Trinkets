@@ -35,6 +35,7 @@ import xzeroair.trinkets.util.config.ConfigHelper.ConfigTreasureObject;
 import xzeroair.trinkets.util.config.ConfigHelper.EntryType;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityGreedyEyes;
 import xzeroair.trinkets.util.handlers.Counter;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.StringUtils;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
@@ -130,8 +131,11 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
     }
 
     protected void IterateBlocks(EntityLivingBase entity, final Vec3d origin, @Nonnull final World world, AxisAlignedBB aabb) {
+        if (world == null) {
+            return;
+        }
         final boolean closest = this.CONFIG.CLOSEST;
-        if (!world.isRemote) {
+        if (EntityHelper.isServerWorld(world)) {
             if (!this.cache.isEmpty()) {
                 this.cache.clear();
             }
@@ -139,8 +143,9 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
             if (treasure == null || treasure.isEmpty() || treasure.getObjectRegistryName().contentEquals("*:*")) {
                 return;
             }
-//            System.out.println("" + treasure.parseTargetName() + "|" + treasure.getObjectRegistryName() + "|" + treasure.getObjectType());
-            if (treasure.getObjectType().compareTo(EntryType.NORMAL) == 0 || treasure.getObjectType().compareTo(EntryType.BLOCK) == 0 || treasure.getObjectType().compareTo(EntryType.OREDICTIONARY) == 0) {
+            if (treasure.getObjectType().compareTo(EntryType.NORMAL) == 0 || treasure.getObjectType()
+                    .compareTo(EntryType.BLOCK) == 0 || treasure.getObjectType()
+                    .compareTo(EntryType.OREDICTIONARY) == 0) {
                 final int i = MathHelper.floor(aabb.minX);
                 final int j = MathHelper.floor(aabb.maxX + 1.0D);
                 final int k = MathHelper.floor(aabb.minY);
@@ -200,7 +205,9 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
                 }
                 if (closest) {
                     for (int p1 = 0; p1 < 3; p1++) {
-                        this.SpawnParticle(entity.getEntityWorld(), first.getValue().getFirst(), first.getValue().getSecond().getColor());
+                        this.SpawnParticle(entity.getEntityWorld(), first.getValue().getFirst(), first.getValue()
+                                .getSecond()
+                                .getColor());
                     }
                 } else {
                     int particleCount = 0;
@@ -209,7 +216,9 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
                             break;
                         }
                         for (int p1 = 0; p1 < 3; p1++) {
-                            this.SpawnParticle(entity.getEntityWorld(), e.getValue().getFirst(), e.getValue().getSecond().getColor());
+                            this.SpawnParticle(entity.getEntityWorld(), e.getValue().getFirst(), e.getValue()
+                                    .getSecond()
+                                    .getColor());
                             particleCount++;
                         }
                     }
@@ -221,7 +230,10 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
     @Override
     public void tickAbility(EntityLivingBase entity) {
         final World world = entity.getEntityWorld();
-        if (!world.isRemote) {
+        if (world == null) {
+            return;
+        }
+        if (EntityHelper.isServerWorld(world)) {
             if (!this.isAbilityToggled()) {
                 return;
             }
@@ -235,8 +247,8 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
         final Counter counter = this.tickHandler.getCounter("refresh_rate", this.CONFIG.FREQUENCY, true, true, true, false);
         if (this.isFirstUpdate() || counter.Tick()) {
             if (this.COST > 0F) {
-                if (!world.isRemote) {
-                    if (Capabilities.getMagicStats(entity, false, (magic, rtn) -> magic.spendMana(this.COST))) {
+                if (EntityHelper.isServerWorld(world)) {
+                    if (Capabilities.getMagicStats(entity, false, (magic, rtn) -> magic.spendMana(this.COST, this.CONFIG.USE_AFFINITY))) {
                         this.IterateBlocks(entity, entity.getPositionVector(), world, aabb);
                     } else {
                         TranslationHelper helper = TranslationHelper.INSTANCE;
@@ -262,16 +274,6 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
         return this.TreasureBlocks.get(mapID);
     }
 
-//    @SideOnly(Side.CLIENT)
-//    protected void drawPath(EntityLivingBase player, Vec3d target, int color) {
-//        final double d = player.getDistance(target.x, target.y, target.z);
-//        if (d > 2) {
-//            final RayTraceHelper.Beam beam = new RayTraceHelper.Beam(player.world, player, d, 1D, false);
-//            GlStateManager.pushMatrix();
-//            RayTraceHelper.drawPath(player.getPositionVector().add(0, player.getEyeHeight() * 0.8, 0), target, player.world, beam, color, 2);
-//            GlStateManager.popMatrix();
-//        }
-//    }
 
     @SideOnly(Side.CLIENT)
     protected void SpawnParticle(World world, Vec3d pos, int color) {
@@ -324,7 +326,7 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
         final Counter counter = this.tickHandler.getCounter("refresh_rate", this.CONFIG.FREQUENCY, true, true, true, false);
         counter.setTick(Math.max(this.CONFIG.FREQUENCY / 5, 30));
 
-        if (!entity.world.isRemote) {
+        if (EntityHelper.isServerWorld(entity)) {
             this.toggleAbility(!Aux);
             TranslationHelper helper = TranslationHelper.INSTANCE;
             if (this.isAbilityToggled()) {
@@ -336,7 +338,7 @@ public class AbilityGreedyEyes extends Ability implements ITickableAbility, ITog
                 final String FoundTarget = helper.formatAddVariables(new TextComponentTranslation(this.getTranslationKey() + ".treasurefinder.on").getFormattedText(), new TranslationHelper.OptionEntry("target", true, target), new TranslationHelper.OptionEntry("looking", true, helper.toggleCheckTranslation(true)));
                 final String message = target.isEmpty() ? NotFound : FoundTarget;
                 StringUtils.sendStatusMessageToPlayer(entity, message, true);
-            } else { // Is On
+            } else {
                 this.targetTreasure = ConfigTreasureObject.EMPTY;
                 final String message = helper.formatAddVariables(new TextComponentTranslation(this.getTranslationKey() + ".treasurefinder.off").getFormattedText(), new TranslationHelper.OptionEntry("looking", true, helper.toggleCheckTranslation(false)));
                 StringUtils.sendStatusMessageToPlayer(entity, message, true);

@@ -31,7 +31,6 @@ public class ManaHud extends GuiScreen implements ITrinketGuiInterface {
 
     @Override
     public void initGui() {
-        //		buttonList.clear();
         super.initGui();
     }
 
@@ -64,12 +63,9 @@ public class ManaHud extends GuiScreen implements ITrinketGuiInterface {
 
     @Override
     public boolean doesGuiPauseGame() {
-        return false;//super.doesGuiPauseGame();
+        return false;
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.oldMouseX = mouseX;
@@ -81,10 +77,7 @@ public class ManaHud extends GuiScreen implements ITrinketGuiInterface {
             TrinketsConfig.CLIENT.MANA_BAR_HUD.translatedX = ((mouseX * 100D) / this.width) * 0.01D;
             TrinketsConfig.CLIENT.MANA_BAR_HUD.translatedY = ((mouseY * 100D) / this.height) * 0.01D;
         }
-        //		this.drawDefaultBackground();
         super.drawScreen(mouseX, mouseY, partialTicks);
-        //		drawHoveringText(text, mouseX, y);
-        //		this.renderHoveredToolTip(mouseX, mouseY);
     }
 
     @Override

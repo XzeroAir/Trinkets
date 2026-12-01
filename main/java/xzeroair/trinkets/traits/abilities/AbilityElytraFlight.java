@@ -27,6 +27,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityElytraFlight;
 import xzeroair.trinkets.util.handlers.Counter;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
@@ -38,9 +39,10 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
     protected static final String LIFT_COST_TAG = "LIFT_COST";
     protected static final String LIFT_STRENGTH_TAG = "LIFT_STRENGTH";
     protected static final String FIREWORK_BOOST_TICKS_TAG = "FIREWORK_BOOST_TICKS";
-    protected static final int VANILLA_FLIGHT_EXIT_DELAY = 7;
-    protected static final float MINIMUM_FLIGHT_FALL_DISTANCE = 1.5F;
+    protected static int VANILLA_FLIGHT_EXIT_DELAY = 7;
+    protected static float MINIMUM_FLIGHT_FALL_DISTANCE = 1.5F;
 
+    protected boolean USE_AFFINITY;
     protected float COST, LIFT_COST;
     protected double LIFT_STRENGTH;
     protected boolean GLIDING, LIFT_ENABLED, COLLISION_DAMAGE, LIFT_REQUESTED, VANILLA_FLIGHT_ACTIVE;
@@ -53,6 +55,7 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
 
     public AbilityElytraFlight(ConfigAbilityElytraFlight config) {
         super(TrinketsRegistryNames.ModAbilities.ELYTRA_FLIGHT);
+        this.USE_AFFINITY = config.USE_AFFINITY;
         this.setAbilityEnabled(config.ENABLED);
         this.COST = config.COST;
         this.LIFT_ENABLED = config.LIFT_ENABLED;
@@ -78,7 +81,7 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
             if (entity.motionY > -0.5D) {
                 entity.fallDistance = 1F;
             }
-            if (this.COLLISION_DAMAGE && !entity.world.isRemote) {
+            if (this.COLLISION_DAMAGE && EntityHelper.isServerWorld(entity)) {
                 this.GLIDE_HORIZONTAL_SPEED = Math.sqrt((entity.motionX * entity.motionX) + (entity.motionZ * entity.motionZ));
             }
         }
@@ -96,15 +99,12 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
             final EntityLivingBase living = (EntityLivingBase) entity;
             if (state == 0) {
                 if (this.GLIDING) {
-                    if (!living.world.isRemote) {
+                    if (EntityHelper.isServerWorld(living)) {
                         this.LIFT_REQUESTED = true;
                     }
-                } else if (!living.world.isRemote
-                        && !this.VANILLA_FLIGHT_ACTIVE
-                        && this.VANILLA_FLIGHT_EXIT_TICKS == 0
-                        && this.canStartFlying(living)) {
+                } else if (EntityHelper.isServerWorld(living) && !this.VANILLA_FLIGHT_ACTIVE && this.VANILLA_FLIGHT_EXIT_TICKS == 0 && this.canStartFlying(living)) {
                     final MagicStats magic = Capabilities.getMagicStats(living);
-                    if (this.COST <= 0 || (magic != null && magic.canSpendMana(this.COST))) {
+                    if (this.COST <= 0 || (magic != null && magic.canSpendMana(this.COST, this.USE_AFFINITY))) {
                         this.startFlight(living);
                     }
                 }
@@ -115,15 +115,17 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
 
     @Override
     public void rightClickWithItem(EntityLivingBase entity, World world, ItemStack stack, EnumHand hand, EnumFacing face, BlockPos pos) {
-        if (world.isRemote || !this.GLIDING || stack.getItem() != Items.FIREWORKS) {
+        if (!EntityHelper.isServerWorld(world) || !this.GLIDING || stack.getItem() != Items.FIREWORKS) {
             return;
         }
         if (this.isUsingVanillaFlight(entity)) {
             return;
         }
-        final NBTTagCompound fireworks = stack.hasTagCompound() ? stack.getTagCompound().getCompoundTag("Fireworks") : null;
+        final NBTTagCompound fireworks = stack.hasTagCompound() ? stack.getTagCompound()
+                .getCompoundTag("Fireworks") : null;
         final int flight = fireworks == null ? 0 : fireworks.getByte("Flight");
-        this.FIREWORK_BOOST_TICKS = Math.max(this.FIREWORK_BOOST_TICKS, 10 * (1 + flight) + entity.getRNG().nextInt(6) + entity.getRNG().nextInt(7));
+        this.FIREWORK_BOOST_TICKS = Math.max(this.FIREWORK_BOOST_TICKS, 10 * (1 + flight) + entity.getRNG()
+                .nextInt(6) + entity.getRNG().nextInt(7));
         this.setChanged(true);
         world.spawnEntity(new EntityFireworkRocket(world, stack.copy(), entity));
         if (!(entity instanceof EntityPlayer) || !((EntityPlayer) entity).capabilities.isCreativeMode) {
@@ -142,7 +144,6 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
         entity.motionZ += look.z * 0.1D + (look.z * 1.5D - entity.motionZ) * 0.5D;
         entity.velocityChanged = true;
     }
-
 
 
     @Override
@@ -177,7 +178,7 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
         if (!this.GLIDING) {
             return;
         }
-        if (this.COLLISION_DAMAGE && !entity.world.isRemote && entity.collidedHorizontally) {
+        if (this.COLLISION_DAMAGE && EntityHelper.isServerWorld(entity) && entity.collidedHorizontally) {
             final double horizontalSpeed = Math.sqrt((entity.motionX * entity.motionX) + (entity.motionZ * entity.motionZ));
             final float crashDamage = (float) ((this.GLIDE_HORIZONTAL_SPEED - horizontalSpeed) * 10.0D - 3.0D);
             if (crashDamage > 0F) {
@@ -189,10 +190,10 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
             this.LIFT_REQUESTED = false;
             return;
         }
-        if (!entity.world.isRemote && this.COST > 0) {
+        if (EntityHelper.isServerWorld(entity) && this.COST > 0) {
             final MagicStats magic = Capabilities.getMagicStats(entity);
             final Counter counter = this.tickHandler.getCounter("elytra_flight_cost", 20, true, true, true, true);
-            if (magic == null || (counter != null && counter.Tick() && !magic.spendMana(this.COST))) {
+            if (magic == null || (counter != null && counter.Tick() && !magic.spendMana(this.COST, this.USE_AFFINITY))) {
                 this.stopFlight(entity);
                 this.LIFT_REQUESTED = false;
                 return;
@@ -209,7 +210,7 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
     protected void applyLift(EntityLivingBase entity) {
         if (this.LIFT_ENABLED) {
             final MagicStats magic = Capabilities.getMagicStats(entity);
-            if (this.LIFT_COST <= 0 || (magic != null && magic.spendMana(this.LIFT_COST))) {
+            if (this.LIFT_COST <= 0 || (magic != null && magic.spendMana(this.LIFT_COST, this.USE_AFFINITY))) {
                 if (entity.motionY < this.LIFT_STRENGTH) {
                     entity.motionY = Math.min(entity.motionY + this.LIFT_STRENGTH, this.LIFT_STRENGTH);
                 }
@@ -237,12 +238,7 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
     }
 
     protected boolean canStartFlying(EntityLivingBase entity) {
-        return !entity.isPotionActive(MobEffects.LEVITATION)
-                && !this.isUsingVanillaFlight(entity)
-                && this.canKeepFlying(entity)
-                && !this.GLIDING
-                && (entity.motionY < 0D)
-                && (entity.fallDistance > MINIMUM_FLIGHT_FALL_DISTANCE);
+        return !entity.isPotionActive(MobEffects.LEVITATION) && !this.isUsingVanillaFlight(entity) && this.canKeepFlying(entity) && !this.GLIDING && (entity.motionY < 0D) && (entity.fallDistance > MINIMUM_FLIGHT_FALL_DISTANCE);
     }
 
     protected boolean canKeepFlying(EntityLivingBase entity) {
@@ -253,6 +249,7 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
     protected boolean isUsingVanillaFlight(EntityLivingBase entity) {
         return entity.isElytraFlying() || this.isCreativeFlying(entity);
     }
+
     protected void applyElytraMotion(EntityLivingBase entity) {
         entity.motionX /= 0.91D;
         entity.motionY = (entity.motionY / 0.98D) + 0.08D;
@@ -300,6 +297,9 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
 
     @Override
     public void loadDataCache(NBTTagCompound tag) {
+        if (tag != null && tag.hasKey("USE_AFFINITY", 1)) {
+            this.USE_AFFINITY = tag.getBoolean("USE_AFFINITY");
+        }
         if (tag != null) {
             this.loadStorage(tag);
             NBTHelper.hasInteger(tag, FIREWORK_BOOST_TICKS_TAG, value -> this.FIREWORK_BOOST_TICKS = Math.max(0, value));
@@ -315,6 +315,7 @@ public class AbilityElytraFlight extends Ability implements ITickableAbility, IM
         tag.setDouble(LIFT_STRENGTH_TAG, this.LIFT_STRENGTH);
         tag.setBoolean(GLIDING_TAG, this.GLIDING);
         tag.setInteger(FIREWORK_BOOST_TICKS_TAG, this.FIREWORK_BOOST_TICKS);
+        tag.setBoolean("USE_AFFINITY", this.USE_AFFINITY);
         return tag;
     }
 }

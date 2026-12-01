@@ -28,8 +28,9 @@ public class ModCompat {
     public boolean Ido = false;
     public boolean Tropicraft = false;
     public boolean AquaAcrobatics = false;
+    public boolean DistinctDamageDescriptions = false;
+    public boolean Wizardry = false;
 
-    // Unnecessary fixes on my end.
     public boolean InventoryHUD = false;
 
     public void preInitChecks() {
@@ -52,12 +53,15 @@ public class ModCompat {
         this.Ido = Loader.isModLoaded("ido");
         this.Tropicraft = Loader.isModLoaded("tropicraft");
         this.AquaAcrobatics = Loader.isModLoaded("aquaacrobatics");
+        this.DistinctDamageDescriptions = Loader.isModLoaded("distinctdamagedescriptions");
+        this.Wizardry = Loader.isModLoaded("ebwizardry");
 
         this.InventoryHUD = Loader.isModLoaded("inventoryhud");
 
     }
 
     public class ModNames {
+
         public static final String LANG_NAME_BAUBLES = "Baubles";
         public static final String LANG_NAME_ARTEMIS = "Artemis Lib";
         public static final String LANG_NAME_TOUGH_AS_NAILS = "itemGroup.tabToughAsNails";

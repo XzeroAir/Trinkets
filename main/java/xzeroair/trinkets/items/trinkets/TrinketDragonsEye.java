@@ -19,8 +19,9 @@ import xzeroair.trinkets.traits.abilities.elements.lightning.AbilityLightningImm
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
-import xzeroair.trinkets.util.config.trinkets.dragoneye.ConfigDragonsEye;
 import xzeroair.trinkets.util.compat.enhancedvisuals.EnhancedVisualsCompat;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
+import xzeroair.trinkets.util.config.trinkets.dragoneye.ConfigDragonsEye;
 
 import javax.annotation.Nonnull;
 import java.util.List;
@@ -77,7 +78,6 @@ public class TrinketDragonsEye extends AccessoryBase {
     @Override
     public Element getPrimaryElement() {
         return super.getPrimaryElement();
-//        return Elements.VOID;
     }
 
     @Override
@@ -143,6 +143,20 @@ public class TrinketDragonsEye extends AccessoryBase {
     }
 
     @Override
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        final Element element = this.getPrimaryElement(stack);
+        if (element == Elements.FIRE) {
+            return this.CONFIG.ELEMENTS.FIRE.COMPAT.DDD;
+        } else if (element == Elements.ICE) {
+            return this.CONFIG.ELEMENTS.ICE.COMPAT.DDD;
+        } else if (element == Elements.LIGHTNING) {
+            return this.CONFIG.ELEMENTS.LIGHTNING.COMPAT.DDD;
+        } else {
+            return this.CONFIG.COMPAT.DDD;
+        }
+    }
+
+    @Override
     public String[] getDamageTypesToIgnoreConfig(ItemStack stack) {
         final Element element = this.getPrimaryElement(stack);
         if (element == Elements.FIRE) {
@@ -164,12 +178,13 @@ public class TrinketDragonsEye extends AccessoryBase {
     @Override
     @SideOnly(Side.CLIENT)
     public void registerModels() {
-        //		Trinkets.proxy.registerItemRenderer(this, 0, "inventory");
         final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName().toString(), "inventory");
-        final ModelResourceLocation iceVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_ice", "inventory");
-        final ModelResourceLocation lightningVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_lightning", "inventory");
-        final ModelResourceLocation fireVariant = new ModelResourceLocation(this.getRegistryName().toString() + "_fire", "inventory");
-//        ModelLoader.setCustomModelResourceLocation();
+        final ModelResourceLocation iceVariant = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_ice", "inventory");
+        final ModelResourceLocation lightningVariant = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_lightning", "inventory");
+        final ModelResourceLocation fireVariant = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_fire", "inventory");
         ModelBakery.registerItemVariants(this, normal, fireVariant, iceVariant, lightningVariant);
         ModelLoader.setCustomMeshDefinition(this, stack -> {
             Element element = this.getPrimaryElement(stack);

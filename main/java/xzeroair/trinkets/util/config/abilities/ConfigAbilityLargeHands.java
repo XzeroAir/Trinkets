@@ -25,6 +25,6 @@ public class ConfigAbilityLargeHands {
     @Config.Name("02. " + ConstantsConfigLang.CONFIG_ABILITIES_LARGE_HANDS_MINING_BLACKLIST_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_LARGE_HANDS_MINING_BLACKLIST_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_LARGE_HANDS_MINING_BLACKLIST)
-    public String[] MINING_EXTENDED_BLACKLIST = {"dynamictrees:*"};
+    public String[] MINING_EXTENDED_BLACKLIST = {"{\"block\":\"dynamictrees:*\"}"};
 
 }

@@ -21,13 +21,22 @@ public class RaceDragonRenderer extends RaceDefaultRenderer<RaceDragonRenderer, 
         if (!this.getHandler().showTraits()) {
             return;
         }
-        RaceDragonWings.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler().getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler().getColorOption() > 0 ? this.getHandler().getPrimaryTraitColor() : this.getHandler().getSecondaryTraitColor(), this.getHandler().getTraitAuxColor());
+        RaceDragonWings.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                .getTraitVariant(), this.getHandler().getColorOption() == 1 ? this.getHandler()
+                .getSecondaryTraitColor() : this.getHandler().getPrimaryTraitColor(), this.getHandler()
+                                                                                              .getColorOption() > 0 ? this.getHandler()
+                                                                                              .getPrimaryTraitColor() : this.getHandler()
+                                                                                              .getSecondaryTraitColor(), this.getHandler()
+                .getTraitAuxColor());
         if (this.getHandler().getTraitAuxVariant() == 0) {
-            RaceHornsInverted.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitAuxVariant(), this.getHandler().getTraitAuxColor());
+            RaceHornsInverted.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                    .getTraitAuxVariant(), this.getHandler().getTraitAuxColor());
         } else if (this.getHandler().getTraitAuxVariant() == 1) {
-            RaceHorns.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitAuxVariant(), this.getHandler().getTraitAuxColor());
+            RaceHorns.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                    .getTraitAuxVariant(), this.getHandler().getTraitAuxColor());
         } else if (this.getHandler().getTraitAuxVariant() == 2) {
-            RaceDragonHorns.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler().getTraitAuxVariant(), this.getHandler().getTraitAuxColor());
+            RaceDragonHorns.INSTANCE.render(entity, renderer, isFake, isSlim, partialTicks, scale, this.getHandler()
+                    .getTraitAuxVariant(), this.getHandler().getTraitAuxColor());
         }
     }
 }

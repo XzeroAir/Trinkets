@@ -25,7 +25,6 @@ public class ModEntities {
         registerEntity(TrinketsRegistryNames.ModEntities.DRAGON_BREATH, EntityRangedAttack.class, 121, 50);
         registerEntity(TrinketsRegistryNames.ModEntities.AREA_EFFECT, EntityAreaEffect.class, 122, 50);
         registerEntity(TrinketsRegistryNames.ModEntities.ENTITY_WRAPPER, EntitySummonWrapper.class, 123, 80);
-        //		EntityEntryBuilder.create().
     }
 
     private static void registerEntity(String name, Class<? extends Entity> entity, int id, int range, int color1, int color2) {

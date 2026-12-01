@@ -1,20 +1,27 @@
 package xzeroair.trinkets.events;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.util.math.MathHelper;
-import net.minecraftforge.client.event.PlayerSPPushOutOfBlocksEvent;
+import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.event.entity.PlaySoundAtEntityEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingJumpEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xzeroair.trinkets.Trinkets;
+import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.attributes.JumpAttribute;
 import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.races.EntityRacePropertiesHandler;
+import xzeroair.trinkets.races.IRaceSizedPlayer;
 import xzeroair.trinkets.traits.AbilityHandler.AbilityHolder;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 import xzeroair.trinkets.traits.abilities.interfaces.IJumpAbility;
-import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.helpers.DebugHelper;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.StringUtils;
 
 import javax.annotation.Nonnull;
@@ -26,17 +33,7 @@ public class MovementHandler extends EventBaseHandler {
     public static final MovementHandler instance = new MovementHandler();
 
     @SubscribeEvent
-    public void onCollideWithBlock(@Nonnull PlayerSPPushOutOfBlocksEvent event) {
-        final EntityPlayer player = event.getEntityPlayer();
-        Capabilities.getEntityProperties(player, prop -> {
-            if (!TrinketsConfig.EXPERIMENTAL_MIXINS.RACE_SCALED_PLAYER_DIMENSIONS && !prop.isNormalSize()) {
-                event.setCanceled(true);
-            }
-        });
-    }
-
-    @SubscribeEvent
-    public void livingJump(@Nonnull LivingJumpEvent event) {
+    public void onLivingJump(@Nonnull LivingJumpEvent event) {
         final EntityLivingBase entity = event.getEntityLiving();
         final IAttributeInstance jump = entity.getAttributeMap().getAttributeInstance(JumpAttribute.Jump);
         if ((jump != null) && !jump.getModifiers().isEmpty()) {
@@ -60,12 +57,6 @@ public class MovementHandler extends EventBaseHandler {
         }
 
         Capabilities.getEntityProperties(entity, prop -> {
-            if (TrinketsConfig.getClientStore().BLOCK_MOVEMENT) {
-                if (prop.getRaceHandler().isTransforming()) {
-                    entity.motionY = 0;
-                    return;
-                }
-            }
             prop.getRaceHandler().jump();
             Map<String, AbilityHolder> abilities = prop.getAbilityHandler().getActiveAbilities();
             for (Entry<String, AbilityHolder> entry : abilities.entrySet()) {
@@ -82,15 +73,15 @@ public class MovementHandler extends EventBaseHandler {
                 }
             }
         });
+        TrinketHelper.forEachAccessory(entity, (stack, item) -> item.eventLivingJump(stack, entity));
     }
 
     @SubscribeEvent
-    public void livingFall(@Nonnull LivingFallEvent event) {
+    public void onLivingFall(@Nonnull LivingFallEvent event) {
         final EntityLivingBase entity = event.getEntityLiving();
         final float distanceFallen = event.getDistance();
         final float fallDamageMultiplier = event.getDamageMultiplier();
 
-        // ATTRIBUTE
         final IAttributeInstance jump = entity.getAttributeMap().getAttributeInstance(JumpAttribute.Jump);
         if ((jump != null) && !jump.getModifiers().isEmpty()) {
             double jumpHeight = jump.getAttributeValue();
@@ -105,7 +96,6 @@ public class MovementHandler extends EventBaseHandler {
                 entity.fallDistance = Math.max(newDistance, 0.0F);
             }
         }
-        // END ATTRIBUTE
 
         boolean cancel = Capabilities.getEntityProperties(entity, false, (prop, bool) -> {
             float fallDistance = event.getDistance();
@@ -146,10 +136,73 @@ public class MovementHandler extends EventBaseHandler {
 
             prop.getRaceHandler().fall(event);
 
-            return event.isCanceled() || (event.getDistance() <= 0) || (event.getDamageMultiplier() <= 0) || bool;
+            return this.isEventCanceled(event) || (event.getDistance() <= 0) || (event.getDamageMultiplier() <= 0) || bool;
         });
         if ((event.getDistance() <= 0) || (event.getDamageMultiplier() <= 0) || cancel) {
             this.cancelEvent(event);
+        }
+        if (!this.isEventCanceled(event)) {
+            TrinketHelper.forEachAccessory(entity, (stack, item) -> item.eventLivingFall(stack, entity, event));
+        }
+    }
+
+    @SubscribeEvent
+    public void onMount(EntityMountEvent event) {
+        if (event.getEntityMounting() instanceof EntityLivingBase) {
+            final EntityLivingBase entity = (EntityLivingBase) event.getEntityMounting();
+            Capabilities.getEntityProperties(entity, prop -> {
+                final EntityRacePropertiesHandler handler = prop.getRaceHandler();
+                try {
+                    final boolean bool = event.isMounting() ? !handler.mountEntity(event.getEntityBeingMounted()) : !handler.dismountedEntity(event.getEntityBeingMounted());
+                    if (bool) {
+                        this.cancelEvent(event);
+                    }
+                } catch (final Exception e) {
+                    e.printStackTrace();
+                }
+            });
+        }
+    }
+
+    @SubscribeEvent
+    public void onEntitySound(PlaySoundAtEntityEvent event) {
+        final Entity entity = event.getEntity();
+        if ((event.getSound() != null) && (entity instanceof EntityPlayer)) {
+            final EntityPlayer player = (EntityPlayer) entity;
+            final boolean stepSound = (event.getSound() == SoundEvents.BLOCK_STONE_STEP) || (event.getSound() == SoundEvents.BLOCK_GRASS_STEP) || (event.getSound() == SoundEvents.BLOCK_CLOTH_STEP) || (event.getSound() == SoundEvents.BLOCK_WOOD_STEP) || (event.getSound() == SoundEvents.BLOCK_GRAVEL_STEP) || (event.getSound() == SoundEvents.BLOCK_SAND_STEP) || (event.getSound() == SoundEvents.BLOCK_SNOW_STEP) || (event.getSound() == SoundEvents.BLOCK_GLASS_STEP) || (event.getSound() == SoundEvents.BLOCK_METAL_STEP) || (event.getSound() == SoundEvents.BLOCK_ANVIL_STEP) || (event.getSound() == SoundEvents.BLOCK_LADDER_STEP) || (event.getSound() == SoundEvents.BLOCK_SLIME_STEP);
+            if (!stepSound) {
+                return;
+            }
+            Capabilities.getEntityProperties(player, prop -> {
+                // Race footstep replacement is disabled pending a separate sound-design pass.
+                // final SoundEvent raceSound = prop.getRaceHandler().getStepSound();
+                // if (raceSound != null) {
+                //     event.setSound(raceSound);
+                // }
+                final boolean sizeMixin = player instanceof IRaceSizedPlayer;
+                if (sizeMixin) {
+                    return;
+                }
+                final boolean server = EntityHelper.isServerWorld(player);
+                final boolean grounded = prop.isGrounded();
+                final double horizontalSpeed = prop.getMovementHandler().getHorizontalSpeed();
+                final boolean mute = server && !prop.isNormalSize() && grounded && horizontalSpeed <= 1.0E-5D;
+                // Without the size Mixin, vanilla's size reset can produce stationary footsteps.
+                if (mute) {
+                    event.setVolume(0.0F);
+                }
+                DebugHelper.info(() -> "[Movement/StepSound] side=" + (server ? "server" : "client")
+                        + " player=" + player.getName() + " id=" + player.getEntityId() + " tick=" + player.ticksExisted
+                        + " dimension=" + player.dimension + " sound=" + event.getSound().getRegistryName()
+                        + " wouldMute=" + mute + " normalSize=" + prop.isNormalSize()
+                        + " sizeMixin=" + sizeMixin + " muted=" + mute
+                        + " onGround=" + player.onGround + " grounded=" + grounded
+                        + " horizontalSpeed=" + horizontalSpeed
+                        + " pos=" + player.posX + "," + player.posY + "," + player.posZ
+                        + " prevPos=" + player.prevPosX + "," + player.prevPosY + "," + player.prevPosZ
+                        + " motion=" + player.motionX + "," + player.motionY + "," + player.motionZ
+                        + " size=" + player.width + "x" + player.height + " box=" + player.getEntityBoundingBox());
+            });
         }
     }
 }

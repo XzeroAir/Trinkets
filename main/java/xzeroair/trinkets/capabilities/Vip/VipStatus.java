@@ -9,6 +9,7 @@ import xzeroair.trinkets.capabilities.CapabilityEntityPlayerBase;
 import xzeroair.trinkets.network.NetworkHandler;
 import xzeroair.trinkets.network.vip.VipStatusPacket;
 import xzeroair.trinkets.util.Reference;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.NBTHelper;
 import xzeroair.trinkets.vip.VIPHandler;
 import xzeroair.trinkets.vip.VipPackage;
@@ -52,7 +53,7 @@ public class VipStatus extends CapabilityEntityPlayerBase<VipStatus, EntityPlaye
             if (world == null) {
                 return;
             }
-            if (!world.isRemote) {
+            if (EntityHelper.isServerWorld(world)) {
                 try {
                     final TreeMap<String, VipUser> list = VIPHandler.instance.getVips();
                     if ((list != null) && !list.isEmpty()) {
@@ -68,13 +69,11 @@ public class VipStatus extends CapabilityEntityPlayerBase<VipStatus, EntityPlaye
 
     @Override
     public void onLogin() {
-//        this.sendInformationToPlayer(this.getPlayer(), this.getTag());
     }
 
     @Override
     public void onJoinWorld() {
-        final World world = this.getPlayer().getEntityWorld();
-        if ((world != null) && !world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getPlayer())) {
             this.sendInformationToPlayer(this.getPlayer());
         }
     }
@@ -107,22 +106,19 @@ public class VipStatus extends CapabilityEntityPlayerBase<VipStatus, EntityPlaye
 
 
     public void sendInformationToPlayer() {
-        final World world = this.getPlayer().getEntityWorld();
-        if ((world != null) && !world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getPlayer())) {
             this.sendInformationToPlayer(this.getPlayer(), this.saveToNBT(new NBTTagCompound()));
         }
     }
 
     public void sendInformationToPlayer(EntityPlayer receiver) {
-        final World world = this.getPlayer().getEntityWorld();
-        if ((world != null) && !world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getPlayer())) {
             this.sendInformationToPlayer(receiver, this.saveToNBT(new NBTTagCompound()));
         }
     }
 
     public void sendInformationToPlayer(EntityPlayer receiver, NBTTagCompound tag) {
-        final World world = this.getPlayer().getEntityWorld();
-        if ((world != null) && !world.isRemote && (receiver instanceof EntityPlayerMP)) {
+        if (EntityHelper.isServerWorld(this.getPlayer()) && (receiver instanceof EntityPlayerMP)) {
             final EntityPlayerMP playerMP = (EntityPlayerMP) receiver;
             if (playerMP.connection != null) {
                 NetworkHandler.sendTo(new VipStatusPacket(this.getPlayer(), tag), playerMP);
@@ -131,11 +127,12 @@ public class VipStatus extends CapabilityEntityPlayerBase<VipStatus, EntityPlaye
     }
 
     public void sendInformationToTracking(NBTTagCompound tag) {
-        final World world = this.getEntity().getEntityWorld();
-        if (!world.isRemote && (world instanceof WorldServer)) {
-            final WorldServer w = (WorldServer) world;
-            NetworkHandler.sendToClients(w, this.getEntity().getPosition(), new VipStatusPacket(this.getEntity(), tag));
-        }
+        EntityHelper.onServerWorld(this.getEntity(), (entity, world) -> {
+            if (world instanceof WorldServer) {
+                final WorldServer w = (WorldServer) world;
+                NetworkHandler.sendToClients(w, entity.getPosition(), new VipStatusPacket(entity, tag));
+            }
+        });
     }
 
     public List<String> getQuotes() {

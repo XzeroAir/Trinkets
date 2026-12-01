@@ -25,39 +25,34 @@ public class NetworkHandler extends BasicNetworkWrapper {
 
     public static final NetworkHandler INSTANCE = new NetworkHandler();
 
-    /**
-     * Side.Client means sending to the Client Side.Server means sending to the
-     * Server
-     */
+    /** The registered side is the packet's receiving side. */
     public void init() {
-        // PLAYER RACE
+        // Player race
         this.registerPacketClient(SyncRaceDataPacket.class);
         this.registerPacketServer(SelectRacePacket.class);
         this.registerPacketServer(UpdateRaceProfilePacket.class);
 
-        // ITEM DATA
+        // Item data
         this.registerPacketClient(SyncItemDataPacket.class);
 
-        // MAGIC STATS
+        // Magic stats
         this.registerPacketClient(SyncManaStatsPacket.class);
         this.registerPacketClient(SyncManaCostToHudPacket.class);
 
-        // KEY BINDS
+        // Keybinds
         this.registerPacket(KeybindPacket.class);
 
         this.registerPacketServer(IncreasedReachPacket.class);
 
-        // PARTICLES
+        // Particles
         this.registerPacketClient(EffectsRenderPacket.class);
 
-        // MISC
+        // Miscellaneous
         this.registerPacketClient(VipStatusPacket.class);
 
         this.registerPacket(OpenTrinketGui.class);
 
         this.registerPacketClient(PacketConfigSync.class);
-        // TODO Make sure to do something with the Chat Message Packet, its probably unnecessary
-        this.registerPacketClient(GenericChatMessage.class);
         this.registerPacketClient(AbilityCacheSyncPacket.class);
         this.registerPacketClient(UpdateDataForTrinketPacket.class);
 

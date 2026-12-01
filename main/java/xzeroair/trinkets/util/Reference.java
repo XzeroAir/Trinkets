@@ -30,17 +30,11 @@ public class Reference {
 
     public static final DecimalFormat DECIMALFORMAT = new DecimalFormat("#.###");
 
-    /**
-     * Additive Attribute Operation Modifier
-     */
+    /** Operation 0: add a flat amount. */
     public static final int ATTRIBUTE_MODIFIER_OPERATION_ADD = 0;
-    /**
-     * Multiplicative Attribute Operation Modifier
-     */
+    /** Operation 1: add a fraction of the value after flat modifiers. */
     public static final int ATTRIBUTE_MODIFIER_OPERATION_MULTIPLY_OLD_AMOUNT = 1;
-    /**
-     * Multiplicative Attribute Operation Modifier
-     */
+    /** Operation 2: multiply the running total by one plus the modifier amount. */
     public static final int ATTRIBUTE_MODIFIER_OPERATION_MULTIPLY_NEW_AMOUNT = 2;
 
     /**

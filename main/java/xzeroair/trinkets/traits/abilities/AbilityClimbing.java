@@ -11,6 +11,8 @@ import net.minecraft.util.math.RayTraceResult.Type;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.traits.abilities.interfaces.ITickableAbility;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
@@ -27,9 +29,6 @@ import java.util.TreeMap;
 
 public class AbilityClimbing extends Ability implements ITickableAbility {
 
-    //    private float entityHeight;
-//    private BlockPos entityPos, bodyPos, headPos, headSpacePos, frontBodyPos, frontHeadPos;
-//    private IBlockState body, head, headSpace, frontBody, frontHead;
     protected boolean useWhitelist = false;
     protected TreeMap<Integer, ConfigObject> climbBlocks = new TreeMap<>();
 
@@ -66,7 +65,10 @@ public class AbilityClimbing extends Ability implements ITickableAbility {
     @Override
     public void tickAbility(EntityLivingBase entity) {
         final boolean flag = this.isCreativePlayer(entity);
-        if (!flag && !this.getAbilityHolder().getHandler().getParentProperties().isGrounded() && entity.collidedHorizontally) {
+        if (!flag && !this.getAbilityHolder()
+                .getHandler()
+                .getParentProperties()
+                .isGrounded() && entity.collidedHorizontally) {
             if (this.canClimb(entity)) {
                 if (!entity.isSneaking()) {
                     entity.motionY = 0.1f;
@@ -80,7 +82,14 @@ public class AbilityClimbing extends Ability implements ITickableAbility {
     }
 
     protected boolean movingForward(@Nonnull EntityLivingBase entity, @Nonnull EnumFacing facing) {
-        return ((facing.getDirectionVec().getX() * entity.motionX) > 0) || ((facing.getDirectionVec().getZ() * entity.motionZ) > 0);
+        return ((facing.getDirectionVec().getX() * entity.motionX) > 0) || ((facing.getDirectionVec()
+                .getZ() * entity.motionZ) > 0);
+    }
+
+    public boolean isClimbing(EntityLivingBase entity) {
+        EntityProperties properties = Capabilities.getEntityProperties(entity);
+        return this.CONFIG.ENABLED && properties != null && !properties.isGrounded() && !this.isCreativePlayer(entity)
+                && entity.collidedHorizontally && this.canClimb(entity);
     }
 
     protected boolean canClimb(EntityLivingBase entity) {
@@ -90,21 +99,16 @@ public class AbilityClimbing extends Ability implements ITickableAbility {
         BlockPos frontBodyPos = entityPos.offset(entity.getAdjustedHorizontalFacing());
         IBlockState body = world.getBlockState(bodyPos);
         IBlockState frontBody = world.getBlockState(frontBodyPos);
-        //		final boolean flag1 = BlockHelper.isBlockInList(world, body, bodyPos, climbList);
-        //		final boolean flag2 = BlockHelper.isBlockInList(world, frontBody, frontBodyPos, climbList);
-        RayTraceResult result = world.rayTraceBlocks(entity.getPositionVector(), entity.getPositionVector().add(0, entity.height + 0.1, 0), false, true, false);
+        RayTraceResult result = world.rayTraceBlocks(entity.getPositionVector(), entity.getPositionVector()
+                .add(0, entity.height + 0.1, 0), false, true, false);
         boolean headClear = (result != null) && (result.typeOfHit == Type.BLOCK);
         final boolean whitelist = this.useWhitelist;
         TreeMap<Integer, ConfigObject> climbList = this.climbBlocks;
         for (Map.Entry<Integer, ConfigObject> s : climbList.entrySet()) {
-//            boolean flag1 = object.doesBlockMatchEntry(body);
-//            boolean flag2 = object.doesBlockMatchEntry(frontBody);
-//            if (flag1 || flag2) {
             if (s.getValue().doesBlockMatchEntry(body) || s.getValue().doesBlockMatchEntry(frontBody)) {
                 return whitelist && !headClear;
             }
         }
-        //		if (flag1 || flag2)
         return !whitelist && !headClear;
     }
 
@@ -159,7 +163,8 @@ public class AbilityClimbing extends Ability implements ITickableAbility {
         int index = 0;
         for (String entry : climb) {
             ConfigTreasureObject climbBlock = new ConfigTreasureObject(entry);
-            boolean existsCheck = climbBlock.getObjectType().compareTo(EntryType.OREDICTIONARY) == 0 || Block.getBlockFromName(climbBlock.getObjectRegistryName()) != null;
+            boolean existsCheck = climbBlock.getObjectType()
+                    .compareTo(EntryType.OREDICTIONARY) == 0 || Block.getBlockFromName(climbBlock.getObjectRegistryName()) != null;
             if (!climbBlock.isEmpty() && existsCheck) {
                 this.climbBlocks.put(index, climbBlock);
                 index++;

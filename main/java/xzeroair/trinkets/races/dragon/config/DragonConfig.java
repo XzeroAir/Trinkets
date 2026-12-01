@@ -4,10 +4,10 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.*;
 import xzeroair.trinkets.util.config.abilities.external.enhancedvisuals.ConfigAbilityEnhancedVisualsFireParticles;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
-import xzeroair.trinkets.util.config.race.RaceMagicConfig;
-import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 
 public class DragonConfig {
 
@@ -16,7 +16,7 @@ public class DragonConfig {
     public DragonConfig() {
     }
 
-    /// Default Abilities
+    // Default abilities
     @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES)
@@ -42,7 +42,7 @@ public class DragonConfig {
         @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_CREATIVE_FLIGHT_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_CREATIVE_FLIGHT_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_CREATIVE_FLIGHT)
-        public ConfigAbilityFlight FLIGHT = new ConfigAbilityFlight(true, 5F);
+        public ConfigAbilityFlight FLIGHT = new ConfigAbilityFlight(true, 10F);
 
         @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_ELYTRA_FLIGHT_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_ELYTRA_FLIGHT_COMMENT)
@@ -139,6 +139,11 @@ public class DragonConfig {
         @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WATER)
         public ConfigWaterDragon WATER = new ConfigWaterDragon();
 
+        @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD)
+        public ConfigWoodDragon WOOD = new ConfigWoodDragon();
+
     }
 
     @Config.Name("02. " + ConstantsConfigLang.CONFIG_RACES_MOUNT_CONTROL_NAME)
@@ -181,25 +186,25 @@ public class DragonConfig {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.maxHealth, Amount:0.25, Operation:1",
-            "Name:generic.attackDamage, Amount:0.5, Operation:1",
-            "Name:generic.armorToughness, Amount:0.5, Operation:1",
-            "Name:xat.flyspeed, Amount:-0.4, Operation:2"
-            //@formatter:on
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":1.0,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":100,\"operation\":0}",
+            "{\"attribute\":\"generic.maxHealth\",\"amount\":0.25,\"operation\":1,\"saved\":true}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.5,\"operation\":1}",
+            "{\"attribute\":\"generic.armorToughness\",\"amount\":0.5,\"operation\":1}",
+            "{\"attribute\":\"xat.flyspeed\",\"amount\":-0.4,\"operation\":2}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}"
     };
 
-    @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC)
-    public RaceMagicConfig MAGIC = new RaceMagicConfig(400);
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_SIZE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_SIZE_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_SIZE)
-    public RaceSizeConfig SIZE = new RaceSizeConfig(120, 120);
+    public RaceSizeConfig SIZE = new RaceSizeConfig(120, 120, -8, 0);
 
-    /// Default Compat
+    // Default compatibility settings
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_COMPAT)
@@ -211,6 +216,11 @@ public class DragonConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{}, new String[]{});
 
     }
 

@@ -1,6 +1,5 @@
 package xzeroair.trinkets.traits.elements;
 
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.registries.ForgeRegistry;
@@ -11,30 +10,30 @@ import xzeroair.trinkets.util.interfaces.IDescriptionInterface;
 
 import javax.annotation.Nullable;
 
-public class Element extends IForgeRegistryEntry.Impl<Element> implements IDescriptionInterface {// implements INBTSerializable<NBTTagCompound> {
+public class Element extends IForgeRegistryEntry.Impl<Element> implements IDescriptionInterface {
 
     public static final ForgeRegistry<Element> Registry = Registries.getElementRegistry();
     /*----------------------------------Constructor----------------------------------------*/
 
     protected final String name;
+    private int primaryColor;
+    private int secondaryColor;
     private String translationKey;
 
-    public Element(String name) {
+    public Element(String name, int primaryColor, int secondaryColor) {
         this.name = name;
         this.setTranslationKey(name);
         this.setRegistryName(name);
+        this.primaryColor = primaryColor;
+        this.secondaryColor = secondaryColor;
+    }
+
+    public Element(String name) {
+        this(name, 16777215, 16777215);
     }
 
     public String getName() {
         return this.name;
-    }
-
-    public Element[] getStrengths() {
-        return new Element[0];
-    }
-
-    public Element[] getWeaknesses() {
-        return new Element[0];
     }
 
     protected Element setTranslationKey(String translationKey) {
@@ -52,11 +51,11 @@ public class Element extends IForgeRegistryEntry.Impl<Element> implements IDescr
     }
 
     public int getPrimaryColor() {
-        return 16777215;
+        return primaryColor;
     }
 
     public int getSecondaryColor() {
-        return 16777215;
+        return secondaryColor;
     }
 
     /*----------------------------------Registry----------------------------------------*/
@@ -86,38 +85,18 @@ public class Element extends IForgeRegistryEntry.Impl<Element> implements IDescr
     }
 
     public static void registerElements() {
-        Registry.register(new NeutralElement());
-        Registry.register(new AirElement());
-        Registry.register(new DarkElement());
-        Registry.register(new EarthElement());
-        Registry.register(new FireElement());
-        Registry.register(new IceElement());
-        Registry.register(new LightElement());
-        Registry.register(new LightningElement());
-        Registry.register(new PoisonElement());
-        Registry.register(new VoidElement());
-        Registry.register(new WaterElement());
-    }
-
-
-    public void damageResistances() {
-        NBTTagCompound elements = new NBTTagCompound();
-
-    }
-
-    public NBTTagCompound addElement(NBTTagCompound elements) {
-        NBTTagCompound damageResistanceTypes = new NBTTagCompound();
-        damageResistanceTypes = this.addDamageResist(damageResistanceTypes, "Fire", 10, false);
-        damageResistanceTypes = this.addDamageResist(damageResistanceTypes, "Ice", 5, false);
-        damageResistanceTypes = this.addDamageResist(damageResistanceTypes, "Lightning", 2, false);
-        elements.setTag("damageResistanceTypes", damageResistanceTypes);
-        return elements;
-    }
-
-    public NBTTagCompound addDamageResist(NBTTagCompound elementTag, String resistType, int amount, boolean IsFlat) {
-        elementTag.setInteger(resistType, amount);
-        elementTag.setBoolean("isFlatDamage", IsFlat);
-        return elementTag;
+        Registry.register(new Element("Neutral"));
+        Registry.register(new Element("Air", 10610356, 13816530));
+        Registry.register(new Element("Dark", 3289650, 1644825));
+        Registry.register(new Element("Earth", 4795939, 9136703));
+        Registry.register(new Element("Fire", 16711680, 16737832));
+        Registry.register(new Element("Ice", 1999615, 15132415));
+        Registry.register(new Element("Light", 16777215, 14474240));
+        Registry.register(new Element("Lightning", 4915275, 14381019));
+        Registry.register(new Element("Poison", 3307570, 38912));
+        Registry.register(new Element("Void", 3289650, 9509561));
+        Registry.register(new Element("Water", 100, 20680));
+        Registry.register(new Element("Wood", 6765824, 5277000));
     }
 
 }

@@ -25,6 +25,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.compat.SurvivalCompat;
 import xzeroair.trinkets.util.compat.enhancedvisuals.EnhancedVisualsCompat;
 import xzeroair.trinkets.util.config.ClientConfig.ClientConfigItems.ClientConfigSeaStone;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.trinkets.ConfigSeaStone;
 
 import javax.annotation.Nonnull;
@@ -75,6 +76,11 @@ public class TrinketSeaStone extends AccessoryBase {
     }
 
     @Override
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        return this.CONFIG.COMPAT.DDD;
+    }
+
+    @Override
     public String[] getDamageTypesToIgnoreConfig() {
         return this.CONFIG.DAMAGE_TYPES_TO_IGNORE;
     }
@@ -111,9 +117,8 @@ public class TrinketSeaStone extends AccessoryBase {
     @Override
     @SideOnly(Side.CLIENT)
     public void registerModels() {
-//		final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName().toString(), "inventory");
-        final ModelResourceLocation worn = new ModelResourceLocation(this.getRegistryName().toString() + "_worn", "inventory");
-//		ModelBakery.registerItemVariants(this, normal, worn);
+        final ModelResourceLocation worn = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_worn", "inventory");
         ModelBakery.registerItemVariants(this, worn);
         ModelLoader.setCustomMeshDefinition(this, stack -> worn);
     }

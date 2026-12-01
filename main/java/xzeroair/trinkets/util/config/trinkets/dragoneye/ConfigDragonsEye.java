@@ -6,6 +6,7 @@ import xzeroair.trinkets.util.config.abilities.ConfigAbilityGreedyEyes;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityFire;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityNightVision;
 import xzeroair.trinkets.util.config.abilities.external.enhancedvisuals.ConfigAbilityEnhancedVisualsFireParticles;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 import xzeroair.trinkets.util.config.trinkets.shared.BaubleCompat;
 
@@ -98,7 +99,9 @@ public class ConfigDragonsEye {
     @Config.Name("03. " + ConstantsConfigLang.CONFIG_DAMAGE_TYPES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
-    public String[] DAMAGE_TYPES_TO_IGNORE = {"onAttacked:*;isMagic", "onHurt:*;isMagic"};
+    public String[] DAMAGE_TYPES_TO_IGNORE = {
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Magic\"]}},\"effect\":{\"type\":\"resist\",\"percent\":100.0}"
+    };
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
@@ -119,7 +122,6 @@ public class ConfigDragonsEye {
 
         @Config.Name(ConstantsConfigLang.CONFIG_BAUBLES_NAME)
         @Config.Comment({
-                //@formatter:off
                 "If the mod Baubles is installed what bauble slot should it use",
                 "Available Types:",
                 "Trinket, Any, All",
@@ -129,10 +131,14 @@ public class ConfigDragonsEye {
                 "Head, Hat",
                 "Body, Chest",
                 "Charm"
-                //@formatter:on
         })
         @Config.LangKey(ConstantsConfigLang.CONFIG_BAUBLES)
         public BaubleCompat BAUBLES = new BaubleCompat("head");
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD();
+
     }
 
 }

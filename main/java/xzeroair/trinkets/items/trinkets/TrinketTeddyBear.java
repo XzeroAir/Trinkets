@@ -37,7 +37,9 @@ import xzeroair.trinkets.traits.abilities.other.AbilityBlessing;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.compat.firstaid.FirstAidCompat;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.trinkets.ConfigTeddyBear;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
 import javax.annotation.Nonnull;
@@ -91,7 +93,6 @@ public class TrinketTeddyBear extends AccessoryBase {
 
     public int getTeddyVariant(ItemStack stack) {
         if ((stack != null) && !stack.isEmpty()) {
-            //			Item item = stack.getItem();
             final String name = stack.getDisplayName().toLowerCase();
             String crafterID = Capabilities.getTrinketProperties(stack, "", (prop, UUID) -> {
                 final String ID = prop.getCrafterUUID();
@@ -100,9 +101,7 @@ public class TrinketTeddyBear extends AccessoryBase {
                 }
                 return UUID;
             });
-            //			String xzeroair = "f5f28614-4e8b-4788-ae78-b020493dc5cb";
             final boolean hasDisplayName = stack.hasDisplayName();
-            //		} else if
             if (name.equalsIgnoreCase("Stephanie's Snowie")) {
                 return CustomTeddyBearTypes.SNOWIE.getId();
             } else if ((crafterID.equalsIgnoreCase("b4817e56-db30-4fdb-9c4c-bba3e0378e0a") && !hasDisplayName) || name.contains("rixxi")) {
@@ -140,6 +139,9 @@ public class TrinketTeddyBear extends AccessoryBase {
 
     @Override
     public EnumActionResult onItemUse(@Nonnull EntityPlayer player, @Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumHand hand, @Nonnull EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (world == null) {
+            return EnumActionResult.FAIL;
+        }
         if (facing == EnumFacing.DOWN) {
             return EnumActionResult.FAIL;
         } else {
@@ -161,7 +163,7 @@ public class TrinketTeddyBear extends AccessoryBase {
             ItemStack itemstack = player.getHeldItem(hand);
             BlockTeddyBear TeddyBlock = ModBlocks.Placeables.getTeddy(this.getTeddyVariant(itemstack));
             if (player.canPlayerEdit(pos, facing, itemstack) && TeddyBlock.canPlaceBlockAt(world, pos)) {
-                if (world.isRemote) {
+                if (EntityHelper.isClientWorld(world)) {
                     return EnumActionResult.SUCCESS;
                 } else {
                     IBlockState iblockstate1 = TeddyBlock.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, 0, player, hand);
@@ -207,7 +209,7 @@ public class TrinketTeddyBear extends AccessoryBase {
         }
 
         IBlockState state = world.getBlockState(pos);
-        BlockTeddyBear myBlock = ModBlocks.Placeables.getTeddy(this.getTeddyVariant(stack));//ModBlocks.Placeables.TEDDYBEAR;
+        BlockTeddyBear myBlock = ModBlocks.Placeables.getTeddy(this.getTeddyVariant(stack));
         if (state.getBlock() == myBlock) {
             ItemBlock.setTileEntityNBT(world, player, pos, stack);
             myBlock.onBlockPlacedBy(world, pos, state, player, stack);
@@ -240,6 +242,11 @@ public class TrinketTeddyBear extends AccessoryBase {
     }
 
     @Override
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        return this.CONFIG.COMPAT.DDD;
+    }
+
+    @Override
     public String[] getDamageTypesToIgnoreConfig() {
         return this.CONFIG.DAMAGE_TYPES_TO_IGNORE;
     }
@@ -253,20 +260,34 @@ public class TrinketTeddyBear extends AccessoryBase {
     @SideOnly(Side.CLIENT)
     public void registerModels() {
         final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName().toString(), "inventory");
-        final ModelResourceLocation rembo = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.REMBO.getName(), "inventory");
-        final ModelResourceLocation scary = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.SCARY.getName(), "inventory");
-        final ModelResourceLocation shivaxi = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.SHIVAXI.getName(), "inventory");
-        final ModelResourceLocation bee = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.BEE.getName(), "inventory");
-        final ModelResourceLocation panda = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.PANDA.getName(), "inventory");
-        final ModelResourceLocation artsy = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.ARTSY.getName(), "inventory");
-        final ModelResourceLocation twilight = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.TWILIGHT.getName(), "inventory");
-        final ModelResourceLocation ryu = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.RYU.getName(), "inventory");
-        final ModelResourceLocation ken = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.KEN.getName(), "inventory");
-        final ModelResourceLocation nyan = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.NYAN.getName(), "inventory");
-        final ModelResourceLocation nyan_old = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.NYAN_OLD.getName(), "inventory");
-        final ModelResourceLocation boom = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.BOOM.getName(), "inventory");
-        final ModelResourceLocation rixxi = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.RIXXI.getName(), "inventory");
-        final ModelResourceLocation snowie = new ModelResourceLocation(this.getRegistryName().toString() + "_" + CustomTeddyBearTypes.SNOWIE.getName(), "inventory");
+        final ModelResourceLocation rembo = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.REMBO.getName(), "inventory");
+        final ModelResourceLocation scary = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.SCARY.getName(), "inventory");
+        final ModelResourceLocation shivaxi = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.SHIVAXI.getName(), "inventory");
+        final ModelResourceLocation bee = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.BEE.getName(), "inventory");
+        final ModelResourceLocation panda = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.PANDA.getName(), "inventory");
+        final ModelResourceLocation artsy = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.ARTSY.getName(), "inventory");
+        final ModelResourceLocation twilight = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.TWILIGHT.getName(), "inventory");
+        final ModelResourceLocation ryu = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.RYU.getName(), "inventory");
+        final ModelResourceLocation ken = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.KEN.getName(), "inventory");
+        final ModelResourceLocation nyan = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.NYAN.getName(), "inventory");
+        final ModelResourceLocation nyan_old = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.NYAN_OLD.getName(), "inventory");
+        final ModelResourceLocation boom = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.BOOM.getName(), "inventory");
+        final ModelResourceLocation rixxi = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.RIXXI.getName(), "inventory");
+        final ModelResourceLocation snowie = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_" + CustomTeddyBearTypes.SNOWIE.getName(), "inventory");
         ModelBakery.registerItemVariants(this, normal, scary, rembo, shivaxi, bee, panda, artsy, twilight, ryu, ken, nyan, nyan_old, boom, rixxi, snowie);
         ModelLoader.setCustomMeshDefinition(this, stack -> {
             CustomTeddyBearTypes type = CustomTeddyBearTypes.getType(this.getTeddyVariant(stack));

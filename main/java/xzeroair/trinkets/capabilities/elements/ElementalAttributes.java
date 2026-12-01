@@ -84,9 +84,6 @@ public abstract class ElementalAttributes<T extends ElementalAttributes, E> exte
         return this.temporary;
     }
 
-//    public TreeMap<ResourceLocation, Element> getSubElements() {
-//        return subElements;
-//    }
 
     public boolean comparePrimaryElement(Element element) {
         return this.getPrimaryElement().equals(element);
@@ -104,13 +101,6 @@ public abstract class ElementalAttributes<T extends ElementalAttributes, E> exte
         final NBTTagCompound tag = compound.getCompoundTag(this.ELEMENTS_TAG);
         tag.setString(this.PRIMARY_TAG, this.getPrimaryElement().getRegistryName().toString());
         tag.setString(this.SECONDARY_TAG, this.getSecondaryElement().getRegistryName().toString());
-//        final NBTTagCompound subs = new NBTTagCompound();
-//        for (Element subEle : this.getSubElements().values()) {
-//            subs.setString(subEle.getID() + "", subEle.getRegistryName().toString());
-//        }
-//        if (!subs.isEmpty()) {
-//            tag.setTag(SUB_ELEMENTS_TAG, subs);
-//        }
         return compound;
     }
 
@@ -131,13 +121,6 @@ public abstract class ElementalAttributes<T extends ElementalAttributes, E> exte
         if (tag.hasKey(this.SECONDARY_TAG)) {
             this.secondary = Element.getByNameOrId(tag.getString(this.SECONDARY_TAG));
         }
-//            if (tag.hasKey(SUB_ELEMENTS_TAG)) {
-//                final NBTTagCompound subs = tag.getCompoundTag(SUB_ELEMENTS_TAG);
-//                for (String entry : subs.getKeySet()) {
-//                    final String ele = subs.getString(entry);
-//                    this.addSubElements(Element.getByNameOrId(ele));
-//                }
-//            }
     }
 
     public void copyFrom(ElementalAttributes<T, E> elementalAttributes, boolean wasDeath, boolean keepInv) {

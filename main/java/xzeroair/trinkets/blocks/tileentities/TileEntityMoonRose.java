@@ -5,6 +5,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ITickable;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.TileEntityCap.TileEntityProperties;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 public class TileEntityMoonRose extends TileEntity implements ITickable {
 
@@ -13,7 +14,7 @@ public class TileEntityMoonRose extends TileEntity implements ITickable {
 
     @Override
     public void update() {
-        if ((this.world != null) && !this.world.isRemote) {
+        if (EntityHelper.isServerWorld(this.world)) {
             Capabilities.getTEProperties(this, TileEntityProperties::onUpdate);
         }
     }

@@ -1,34 +1,27 @@
 package xzeroair.trinkets.capabilities.race;
 
 import com.google.common.base.Objects;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.potion.Potion;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import xzeroair.trinkets.Trinkets;
 import xzeroair.trinkets.api.TrinketHelper;
-import xzeroair.trinkets.api.events.TransformationEvent;
 import xzeroair.trinkets.api.events.TransformationEvent.EndTransformation;
 import xzeroair.trinkets.api.events.TransformationEvent.RaceUpdateEvent;
 import xzeroair.trinkets.api.events.TransformationEvent.StartTransformation;
-import xzeroair.trinkets.attributes.FlyingAttribute;
-import xzeroair.trinkets.attributes.JumpAttribute;
+import xzeroair.trinkets.api.events.TransformationEvent;
 import xzeroair.trinkets.attributes.UpdatingAttribute;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.CapabilityEntityBase;
-import xzeroair.trinkets.entity.EntityAlphaWolf;
+import xzeroair.trinkets.events.DamageModifierEventHandler;
 import xzeroair.trinkets.init.Elements;
 import xzeroair.trinkets.init.EntityRaces;
 import xzeroair.trinkets.network.NetworkHandler;
@@ -38,14 +31,11 @@ import xzeroair.trinkets.races.EntityRace;
 import xzeroair.trinkets.races.EntityRacePropertiesHandler;
 import xzeroair.trinkets.races.IRaceProvider;
 import xzeroair.trinkets.traits.AbilityHandler;
-import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.damage.DamageHitTracker;
 import xzeroair.trinkets.util.handlers.Counter;
-import xzeroair.trinkets.util.helpers.AttributeHelper;
-import xzeroair.trinkets.util.helpers.EntityHelper;
-import xzeroair.trinkets.util.helpers.NBTHelper;
-import xzeroair.trinkets.util.helpers.StringUtils;
+import xzeroair.trinkets.util.helpers.*;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -59,6 +49,7 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
 
     protected boolean sync = false;
     protected boolean syncTracking = false;
+    protected NBTTagCompound attributeSources = new NBTTagCompound();
     protected int raceSelectionAuthorizationTicks = 0;
 
     protected RaceCache originalRace = new RaceCache();
@@ -75,10 +66,13 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
     protected boolean isFake = false;
 
     protected KeybindHandler keybindHandler;
-    protected EntityRacePropertiesHandler properties;
-    protected final AbilityHandler abilities;
+    protected EntityRacePropertiesHandler raceHandler;
+    protected DamageRuleCache damageRules;
+    protected EntityMovementHandler movement;
+    protected RaceAttributeController raceAttributes;
+    private DamageHitTracker damageHitTracker = new DamageHitTracker();
+    protected AbilityHandler abilities;
 
-    protected float stepHeightPrev = 0.6F;
     protected boolean isChild;
     protected BlockPos prevBlockpos;
     @Nullable
@@ -93,8 +87,11 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         this.defaultHeight = e.height;
         this.defaultWidth = e.width;
         this.isChild = e.isChild();
+        this.damageRules = new DamageRuleCache(this);
+        this.movement = new EntityMovementHandler(this);
         this.abilities = new AbilityHandler(this);
-        this.properties = this.currentRace.getRace().getRaceHandler(e, this, this.currentRace);
+        this.raceAttributes = new RaceAttributeController(e);
+        this.raceHandler = this.currentRace.getRace().getRaceHandler(e, this, this.currentRace);
         this.clientInfo = new ClientInfo();
     }
 
@@ -107,24 +104,39 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         return tag.getCompoundTag(TAG_KEY);
     }
 
-    // ABILITIES
     public AbilityHandler getAbilityHandler() {
         return this.abilities;
     }
 
-    // ABILITIES END
+    public DamageRuleCache getDamageRuleCache() {
+        return this.damageRules;
+    }
+
+    public EntityMovementHandler getMovementHandler() {
+        return this.movement;
+    }
+
+    public RaceAttributeController getRaceAttributeController() {
+        return this.raceAttributes;
+    }
 
     @Override
     public void onUpdatePre() {
         this.getAbilityHandler().onUpdatePre(this.getEntity());
-        this.getRaceHandler().updateSwimming();
+        final EntityRacePropertiesHandler raceHandler = this.getRaceHandler();
+        raceHandler.updateSwimming();
+        raceHandler.updateSize();
+        raceHandler.applySize();
     }
 
     @Override
     public void onUpdate() {
         final World world = this.getEntity().getEntityWorld();
+        if (world == null) {
+            return;
+        }
 
-        final boolean isClient = world.isRemote;
+        final boolean isClient = EntityHelper.isClientWorld(world);
 
         if (!(this.getEntity() instanceof FakePlayer) && (this.getEntity() instanceof EntityPlayer)) {
             if (!this.isReadyForPlayerUpdate(world, (EntityPlayer) this.getEntity())) {
@@ -135,7 +147,7 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
             return;
         }
 
-        if (!isClient && !this.isNormalSize() && !this.getEntity().onGround && !TrinketsConfig.EXPERIMENTAL_MIXINS.RACE_SCALED_PLAYER_DIMENSIONS) {
+        if (!isClient && !this.getEntity().onGround && this.getRaceHandler().canApplySize()) {
             final boolean groundProbe = this.isGrounded();
             if (groundProbe) {
                 this.getEntity().onGround = true;
@@ -143,17 +155,18 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
 
         if (isClient && TrinketsConfig.CLIENT.debug.showMovementSpeed) {
-            StringUtils.sendStatusMessageToPlayer(this.getEntity(), "Bp/t:" + this.entitySpeed(this.getEntity()), true);
+            StringUtils.sendStatusMessageToPlayer(this.getEntity(), "Bp/t:" + this.getMovementHandler()
+                    .sampleSpeed(this.getEntity()), true);
         }
-        this.stepHeightHandler();
-        this.flySpeedHandler();
+        this.getMovementHandler().updateStepHeight();
+        this.getMovementHandler().updateFlightSpeed();
         if (!isClient && (this.raceSelectionAuthorizationTicks > 0)) {
             this.raceSelectionAuthorizationTicks--;
         }
         if (this.sync) {
             this.sync = false;
             this.sendInformationToPlayer(this.getEntity());
-            this.sendHealthStateToPlayer();
+            this.syncHealthState();
             this.scheduleResyncTracking();
         }
         if (this.syncTracking) {
@@ -172,7 +185,8 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    // Wait for the player list only while entering a world; later ticks only need to reject chunk removal.
+    // On world entry, wait until the player is in a chunk and the world's player list.
+    // Once registered, check chunk membership without searching the list again each tick.
     private boolean isReadyForPlayerUpdate(World world, EntityPlayer player) {
         if (this.activePlayerWorld == world && player.addedToChunk) {
             return true;
@@ -186,88 +200,74 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
     }
 
     public void onPlayerUpdate(World world, EntityPlayer player) {
-
+        // Clean up old race modifiers here, after vanilla has restored saved attributes.
+        this.getRaceAttributeController().cleanLegacyAttributes();
         if (this.isLogin()) {
             this.getRaceHandler().setFirstUpdate(true);
         }
 
         this.getAbilityHandler().onUpdate(player);
         this.updateRace();
-        this.getRaceHandler().onTick();
+        final EntityRacePropertiesHandler raceHandler = this.getRaceHandler();
+        // Reapply race size in case vanilla reset the hitbox before this tick.
+        raceHandler.applySize();
+        raceHandler.updateEyeHeight();
+        raceHandler.onTick();
+        raceHandler.updateCrushing();
+        raceHandler.applySwimmingMotion();
         this.getAbilityHandler().onUpdatePost(player);
+
+        if (EntityHelper.isServerWorld(world) && player.isBurning() && DamageModifierEventHandler.isProtectedFromBurning(this)) {
+            player.extinguish();
+        }
 
     }
 
     public void updateRace() {
-        final World world = this.getEntity().getEntityWorld();
-        final boolean isClient = world.isRemote;
+        if (!EntityHelper.isServerWorld(this.getEntity())) {
+            return;
+        }
         final Counter counter = this.getTickHandler().getCounter("TempRace");
-        if (counter != null) {
-            if (counter.Tick()) {
+        if (counter != null || !this.getPotionRaceCache().getRace().isNone()) {
+            final Potion potion = Potion.getPotionFromResourceLocation(this.getPotionRaceCache().getPotion());
+            if (potion == null || !this.getEntity().isPotionActive(potion) || (counter != null && counter.Tick())) {
                 this.setPotionRaceCache(null);
                 this.getTickHandler().removeCounter("TempRace");
             }
         }
-        if (isClient) {
+        final RaceCache previousRace = this.getCurrentRaceCache();
+        final RaceCache newRace = this.getPriorityRace();
+        final TransformationEvent.RaceUpdateEvent updateEvent = new RaceUpdateEvent(this.getEntity(), this, previousRace, newRace);
+        if (MinecraftForge.EVENT_BUS.post(updateEvent) || previousRace.compare(newRace)) {
             return;
         }
-        final RaceCache raceCache = this.getEntityRaceWithDetails();
-        final TransformationEvent.RaceUpdateEvent UpdateEvent = new RaceUpdateEvent(this.getEntity(), this, raceCache);
-        // If the Event is not canceled, Continue.
-        if (!MinecraftForge.EVENT_BUS.post(UpdateEvent)) {
-            // If the race is different from the current race.
-            if (UpdateEvent.raceChanged()) {
-                // Get the new race
-                RaceCache newRace = UpdateEvent.getNewRaceCache();
-                // Check to see if it's null
-                if (newRace == null) {
-                    newRace = new RaceCache();
-                }
-                // Get the players current race handler and information.
-                // Start the end transformation event for the current race.
-                final TransformationEvent.EndTransformation end = new EndTransformation(this.getEntity(), this, this.getCurrentRaceCache());
-                // Bug? Supposed to only continue if the event is not canceled.
-                if (MinecraftForge.EVENT_BUS.post(end)) {
-                    return;
-                }
-                final EntityRacePropertiesHandler oldProperties = this.getRaceHandler();
-                // RUn all the end race transformation methods and remove attributes.
-                oldProperties.onTransformEnd();
-                AttributeHelper.removeAttributesByUUID(this.getEntity(), this.getPreviousRaceCache()
-                        .getRace()
-                        .getUUID(), oldProperties.getRace().getUUID());
-                this.setPreviousRaceCache(this.getCurrentRaceCache());
-                final Entity mount = this.getEntity().getRidingEntity();
-                if (mount instanceof EntityAlphaWolf) {
-                    this.getEntity().dismountRidingEntity();
-                }
-                final IAttributeInstance stepHeight = this.getEntity()
-                        .getAttributeMap()
-                        .getAttributeInstance(JumpAttribute.stepHeight);
-                if ((stepHeight != null)) {
-                    if (this.getEntity().stepHeight != stepHeight.getBaseValue()) {
-                        this.getEntity().stepHeight = (float) stepHeight.getBaseValue();
-                    }
-                }
-                // officially start new transformation.
-                this.properties = newRace.getRace().getRaceHandler(this.getEntity(), this, newRace);
-                this.properties.loadNBTData(this.getTag());
+        final TransformationEvent.EndTransformation end = new EndTransformation(this.getEntity(), this, previousRace, newRace);
+        MinecraftForge.EVENT_BUS.post(end);
+        final EntityRacePropertiesHandler oldRaceHandler = this.getRaceHandler();
+        this.getRaceAttributeController().beginTransition();
+        // Remove the outgoing race's effects. The attribute controller fades its modifiers separately.
+        oldRaceHandler.onTransformEnd();
+        this.setPreviousRaceCache(previousRace);
+        oldRaceHandler.dismountForRaceChange();
+        this.getMovementHandler().resetStepHeight();
+        this.raceHandler = newRace.getRace().getRaceHandler(this.getEntity(), this, newRace);
+        this.raceHandler.loadNBTData(this.getTag());
 
-                this.setCurrentRaceCache(newRace);
-                this.properties.onTransform();
+        this.setCurrentRaceCache(newRace);
+        DebugHelper.info(() -> "[Race/Transition] side=server entity=" + this.getEntity()
+                .getEntityId() + " dimension=" + this.getEntity().dimension + " tick=" + this.getEntity().ticksExisted + " from=" + this.previousRace.getRace()
+                .getRegistryName() + "/" + this.previousRace.getPrimaryElement()
+                .getName() + " to=" + this.currentRace.getRace()
+                .getRegistryName() + "/" + this.currentRace.getPrimaryElement()
+                .getName() + " original=" + this.originalRace.getRace()
+                .getRegistryName() + " imbued=" + this.imbuedRace.getRace()
+                .getRegistryName() + " potion=" + this.potionRace.getRace().getRegistryName());
+        this.raceHandler.onTransform();
+        this.getRaceAttributeController().setTransitionStart(this.raceHandler.TransformationProgress());
 
-                if (newRace.isTemporary() && newRace.getDuration() > 0) {
-                    Counter tempPot = this.getTickHandler()
-                            .getCounter("TempRace", newRace.getDuration(), true, true, true, true);
-                    tempPot.resetTick();
-                }
-
-                // Trigger start Transformation event. Maybe add a cancel scenario?
-                final TransformationEvent.StartTransformation start = new StartTransformation(this.getEntity(), this, this.getCurrentRaceCache());
-                MinecraftForge.EVENT_BUS.post(start);
-                this.scheduleResync();
-            }
-        }
+        final TransformationEvent.StartTransformation start = new StartTransformation(this.getEntity(), this, previousRace, newRace);
+        MinecraftForge.EVENT_BUS.post(start);
+        this.scheduleResync();
     }
 
     public BlockPos getPrevBlockpos() {
@@ -284,19 +284,8 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         return this.keybindHandler;
     }
 
-    private EntityRace getEntityRace() {
-        return this.getEntityRaceWithDetails().getRace();
-    }
-
-    private Element getEntityElement() {
-        return this.getEntityRaceWithDetails().getPrimaryElement();
-    }
-
-    private Element getSecondaryElement() {
-        return this.getEntityRaceWithDetails().getSecondaryElement();
-    }
-
-    private RaceCache getEntityRaceWithDetails() {
+    /** Selects the first available race: potion, worn item, imbued, then original. */
+    private RaceCache getPriorityRace() {
         this.setFake(true);
         final RaceCache potionRace = this.getPotionRaceCache();
         if ((potionRace != null) && !potionRace.getRace().isNone()) {
@@ -324,111 +313,23 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    /**
-     * Handles the Step Height Attribute.
-     * I really don't understand why this works.
-     * avoid touching it.
-     */
-    private void stepHeightHandler() {
-        final IAttributeInstance attribute = this.getEntity().getEntityAttribute(JumpAttribute.stepHeight);
-        if ((attribute != null) && !attribute.getModifiers().isEmpty()) {
-            final float defaultStepHeight = (float) attribute.getBaseValue();
-            final float attributeStepHeight = (float) attribute.getAttributeValue();
-            final float currentStepHeight = this.getEntity().stepHeight;
-            this.getEntity().stepHeight = defaultStepHeight;
-            if ((currentStepHeight - this.getEntity().stepHeight) == 0F) {
-                this.getEntity().stepHeight = attributeStepHeight;
-                this.stepHeightPrev = defaultStepHeight;
-            } else if (((currentStepHeight - this.getEntity().stepHeight) - attributeStepHeight) == -defaultStepHeight) {
-                this.getEntity().stepHeight = attributeStepHeight;
-                this.stepHeightPrev = defaultStepHeight;
-            } else {
-                final float stepP = this.stepHeightPrev;
-                this.stepHeightPrev = currentStepHeight;
-                if (((attributeStepHeight - defaultStepHeight) + currentStepHeight) == ((attributeStepHeight - defaultStepHeight) + stepP)) {
-                    this.getEntity().stepHeight = (attributeStepHeight - defaultStepHeight) + this.stepHeightPrev;
-                }
-            }
-        }
-    }
-
-    private void flySpeedHandler() {
-        if (this.getEntity() instanceof EntityPlayer) {
-            EntityPlayer player = (EntityPlayer) this.getEntity();
-            if (player.isCreative() || player.isSpectator()) {
-                return;
-            }
-            final IAttributeInstance attribute = player.getAttributeMap()
-                    .getAttributeInstance(FlyingAttribute.Fly_Speed);
-            if ((attribute != null) && !attribute.getModifiers().isEmpty()) {
-                if (player.getEntityWorld().isRemote) {
-                    final float flySpeed = player.capabilities.getFlySpeed();
-                    float newSpeed = (float) StringUtils.getAccurateDouble(attribute.getAttributeValue());
-                    if (flySpeed != newSpeed) {
-                        player.capabilities.setFlySpeed(newSpeed);
-                    }
-                }
-            }
-        }
-    }
-
-    // Speed Checks
-    protected double prev_posx;
-    protected double prev_posy;
-    protected double prev_posz;
-
-    public void startVec(@Nonnull EntityLivingBase entity) {
-        this.prev_posx = entity.posX;
-        this.prev_posy = entity.posY;
-        this.prev_posz = entity.posZ;
-    }
-
-    public Vec3d lastVec() {
-        return new Vec3d(this.prev_posx, this.prev_posy, this.prev_posz);
-    }
-
-    public double entitySpeed(@Nonnull EntityLivingBase entity) {
-        final Vec3d currentPosVec = new Vec3d(entity.posX, entity.posY, entity.posZ);
-        final double distanceTraveled = this.lastVec().distanceTo(currentPosVec);
-
-        this.startVec(entity);
-
-        return distanceTraveled;
-    }
-
-    public double getHorizontalSpeed() {
-        final EntityLivingBase entity = this.getEntity();
-        final double x = entity.posX - entity.prevPosX;
-        final double z = entity.posZ - entity.prevPosZ;
-        return Math.sqrt((x * x) + (z * z));
-    }
-    // Speed Checks END
-
     public boolean isGrounded() {
-        final EntityLivingBase entity = this.getEntity();
-        final EntityRacePropertiesHandler handler = this.getRaceHandler();
-
-        if ((Trinkets.MOD_COMPAT.ArtemisLib && TrinketsConfig.compat.ARTEMIS_LIB) || this.isChild() || TrinketsConfig.EXPERIMENTAL_MIXINS.RACE_SCALED_PLAYER_DIMENSIONS || (!handler.isTransforming() && !handler.isTransformed())) {
-            return EntityHelper.isGrounded(entity);
-        }
-
-        return EntityHelper.isGrounded(entity, handler.getBoundingBox());
+        return EntityHelper.isGrounded(this.getEntity());
     }
 
-    /**
-     * Send Player information on Login
-     *
-     */
+    /** Applies first-login defaults, opens race selection when enabled, and notifies abilities. */
     @Override
     public void onLogin() {
-        final World world = this.getEntity().getEntityWorld();
-        if (!world.isRemote && (this.getEntity() instanceof EntityPlayerMP)) {
+        if (EntityHelper.isServerWorld(this.getEntity()) && (this.getEntity() instanceof EntityPlayerMP)) {
+            DebugHelper.info(() -> "[Entity/Login] side=server entity=" + this.getEntity()
+                    .getEntityId() + " dimension=" + this.getEntity().dimension + " firstLogin=" + this.isFirstLogin() + " original=" + this.originalRace.getRace()
+                    .getRegistryName() + " current=" + this.currentRace.getRace().getRegistryName());
             if (this.isFirstLogin()) {
                 if (TrinketsConfig.SERVER.RACES.DEFAULT_HUMAN) {
                     this.setOriginalRaceCache(null);
                 }
                 if (TrinketsConfig.SERVER.RACES.SELECTION_MENU) {
-                    this.authorizeRaceSelection();
+                    this.setRaceSelectionAllowed(true);
                     NetworkHandler.sendTo(new OpenTrinketGui(Reference.GUI_RACE_SELECTION), (EntityPlayerMP) this.getEntity());
                 }
             }
@@ -438,30 +339,30 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
 
     @Override
     public void onJoinWorld() {
+        DebugHelper.info(() -> "[Entity/Join] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing") + " entity=" + this.getEntity()
+                .getEntityId() + " dimension=" + this.getEntity().dimension + " current=" + this.currentRace.getRace()
+                .getRegistryName());
         this.sendInformationToPlayer(this.getEntity(), this.saveToNBT(this.getTag()));
-        this.sendHealthStateToPlayer();
+        this.syncHealthState();
         this.getAbilityHandler().onJoinWorld(this.getEntity());
+        this.scheduleResync();
     }
 
     @Override
     public void onChangedDimension(int from, int to) {
         this.activePlayerWorld = null;
+        DebugHelper.info(() -> "[Entity/Dimension] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing") + " entity=" + this.getEntity()
+                .getEntityId() + " from=" + from + " to=" + to);
         this.scheduleResync();
         this.getAbilityHandler().onChangedDimension(this.getEntity(), from, to);
     }
 
-    /**
-     * Force Dismount Goblins
-     *
-     */
     @Override
     public void onLogoff() {
         this.activePlayerWorld = null;
-        if (this.getCurrentRaceCache().compareRace(EntityRaces.goblin)) {
-            if (this.getEntity().getRidingEntity() instanceof EntityAlphaWolf) {
-                this.getEntity().dismountRidingEntity();
-            }
-        }
+        DebugHelper.info(() -> "[Entity/Logout] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing") + " entity=" + this.getEntity()
+                .getEntityId() + " dimension=" + this.getEntity().dimension);
+        this.getRaceHandler().onLogout();
         this.getAbilityHandler().onLogout(this.getEntity());
     }
 
@@ -470,49 +371,53 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
     }
 
     public void sendInformationToPlayer(EntityLivingBase receiver) {
-        final World world = this.getEntity().getEntityWorld();
-        if (!world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getEntity())) {
             this.sendInformationToPlayer(receiver, this.saveToNBT(this.getTag()));
         }
     }
 
     public void sendInformationToPlayer(EntityLivingBase receiver, NBTTagCompound tag) {
-        final World world = this.getEntity().getEntityWorld();
-        if (!world.isRemote) {
-            NetworkHandler.sendTo(new SyncRaceDataPacket(this.getEntity(), tag), (EntityPlayerMP) receiver);
+        if (EntityHelper.isServerWorld(this.getEntity())) {
+            NBTTagCompound sync = tag.copy();
+            this.getAbilityHandler().addSyncData(sync);
+            sync.setTag("AttributeSources", this.attributeSources.copy());
+            NetworkHandler.sendTo(new SyncRaceDataPacket(this.getEntity(), sync), (EntityPlayerMP) receiver);
+            DebugHelper.info(() -> "[Sync/RaceSend] side=server entity=" + this.getEntity()
+                    .getEntityId() + " dimension=" + this.getEntity().dimension + " route=player receiver=" + receiver.getEntityId() + " race=" + this.currentRace.getRace()
+                    .getRegistryName() + " abilities=" + this.getAbilityHandler().getActiveAbilities().size());
         }
     }
 
     public void sendInformationToTracking() {
-        final World world = this.getEntity().getEntityWorld();
-        if (!world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getEntity())) {
             this.sendInformationToTracking(this.saveToNBT(this.getTag()));
         }
     }
 
     public void sendInformationToTracking(NBTTagCompound tag) {
-        final World world = this.getEntity().getEntityWorld();
-        if (!world.isRemote && (world instanceof WorldServer)) {
-            final WorldServer w = (WorldServer) world;
-            NetworkHandler.sendToClients(w, this.getEntity()
-                    .getPosition(), new SyncRaceDataPacket(this.getEntity(), tag));
-        }
+        EntityHelper.onServerWorld(this.getEntity(), (entity, world) -> {
+            if (world instanceof WorldServer) {
+                final WorldServer w = (WorldServer) world;
+                NBTTagCompound sync = tag.copy();
+                this.getAbilityHandler().addSyncData(sync);
+                sync.setTag("AttributeSources", this.attributeSources.copy());
+                NetworkHandler.sendToClients(w, entity
+                        .getPosition(), new SyncRaceDataPacket(entity, sync));
+                DebugHelper.info(() -> "[Sync/RaceSend] side=server entity=" + entity
+                        .getEntityId() + " dimension=" + entity.dimension + " route=chunk-watchers" + " race=" + this.currentRace.getRace()
+                        .getRegistryName() + " abilities=" + this.getAbilityHandler().getActiveAbilities().size());
+            }
+        });
     }
 
-    /*-----------------------------------Boolean Checks-------------------------------*/
 
-    /**
-     * Avoid Using, kept purely for compatibility.
-     */
+    /** Use {@link #getHeightValue()} for the height percentage. */
     @Deprecated
     public int getSize() {
         return this.getHeightValue();
     }
 
-    /**
-     * A quick height check to see if the players height has changed.
-     *
-     */
+    /** Whether both width and height match the entity's default dimensions. */
     public boolean isNormalSize() {
         return (this.getEntity().height == this.getDefaultHeight()) && (this.getEntity().width == this.getDefaultWidth());
     }
@@ -529,16 +434,12 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         return !this.currentRace.compareRace(EntityRaces.none);
     }
 
-    /*-----------------------------------Boolean Checks-------------------------------*/
 
-    /**
-     * Get the Entity Race Handler
-     */
     public EntityRacePropertiesHandler getRaceHandler() {
-        if (this.properties == null) {
-            this.properties = this.currentRace.getRace().getRaceHandler(this.getEntity(), this, this.currentRace);
+        if (this.raceHandler == null) {
+            this.raceHandler = this.currentRace.getRace().getRaceHandler(this.getEntity(), this, this.currentRace);
         }
-        return this.properties;
+        return this.raceHandler;
     }
 
     public EntityRace getPreviousRace() {
@@ -558,10 +459,6 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    /**
-     * Get the current race of the Entity
-     *
-     */
     public RaceCache getCurrentRaceCache() {
         return this.currentRace;
     }
@@ -576,13 +473,29 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
         if (!this.currentRace.compare(cache)) {
             this.currentRace = cache;
+            this.getDamageRuleCache().invalidate();
         }
     }
 
-    /**
-     * Get the current race of the entity given by eating a transformation item.
-     *
-     */
+    /** Returns a copy of the Stats GUI's attribute breakdown. This data is synced but not saved. */
+    public NBTTagCompound getAttributeSources() {
+        return this.attributeSources.copy();
+    }
+
+    public void setAttributeSources(NBTTagCompound sources) {
+        if (!this.attributeSources.equals(sources)) {
+            this.attributeSources = sources.copy();
+            if (EntityHelper.isServerWorld(this.getEntity())) {
+                this.scheduleResync();
+            }
+        }
+    }
+
+    public DamageHitTracker getDamageHitTracker() {
+        return this.damageHitTracker;
+    }
+
+    /** Returns the stored imbued race, normally set by transformation food. */
     public RaceCache getImbuedRaceCache() {
         return this.imbuedRace;
     }
@@ -613,13 +526,12 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         return this.getOriginalRaceCache().getRace();
     }
 
-    /**
-     * Gets the player's persistent baseline race. A null baseline reset follows the configured default.
-     */
+    /** Returns the entity's original race, used when no transformation source takes priority. */
     public RaceCache getOriginalRaceCache() {
         return this.originalRace;
     }
 
+    /** Passing null resets the original race to the configured Human/None default. */
     public void setOriginalRaceCache(@Nullable RaceCache cache) {
         if (cache == null) {
             cache = TrinketsConfig.SERVER.RACES.DEFAULT_HUMAN ? new RaceCache(EntityRaces.human) : new RaceCache();
@@ -629,19 +541,28 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    public void setOriginalRaceProfile(@Nonnull RaceCache cache, int gender) {
+    public void setOriginalRaceProfile(@Nonnull RaceCache cache, int gender, int colorOption) {
         this.setOriginalRaceCache(cache);
         final NBTTagCompound root = this.getTag();
         final String profileKey = cache.getRace().getRegistryName().toString();
         final NBTTagCompound profile = root.hasKey(profileKey, 10) ? root.getCompoundTag(profileKey) : new NBTTagCompound();
+        final boolean selectTrait = cache.compareRace(EntityRaces.taurus) || cache.compareRace(EntityRaces.dwarf);
+        final int traitVariant = gender == 1 ? 1 : 0;
         profile.setInteger("Gender", gender);
+        profile.setInteger("ColorOption", colorOption);
+        if (selectTrait) {
+            profile.setInteger("TraitVariant", traitVariant);
+        }
         root.setTag(profileKey, profile);
+        if (this.getCurrentRaceCache().compare(cache)) {
+            this.getRaceHandler().setGender(gender);
+            this.getRaceHandler().setColorOption(colorOption);
+            if (selectTrait) {
+                this.getRaceHandler().setTraitVariant(traitVariant);
+            }
+        }
     }
 
-    /**
-     * Get the Entities default width.
-     *
-     */
     public float getDefaultWidth() {
         return this.defaultWidth;
     }
@@ -652,10 +573,6 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    /**
-     * Get the Entities default height.
-     *
-     */
     public float getDefaultHeight() {
         return this.defaultHeight;
     }
@@ -666,10 +583,7 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    /**
-     * Get the current height value based on percentage, the default value is 100
-     *
-     */
+    /** Current height as a percentage of the default height; 100 is unchanged. */
     public int getHeightValue() {
         return this.heightValue;
     }
@@ -680,10 +594,7 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    /**
-     * Get the current height value based on percentage, the default value is 100
-     *
-     */
+    /** Current width as a percentage of the default width; 100 is unchanged. */
     public int getWidthValue() {
         return this.widthValue;
     }
@@ -694,7 +605,6 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    // Is Likely redundant and could be removed. Mainly kept for Non-Player Entities
     public boolean isLogin() {
         return this.login;
     }
@@ -715,11 +625,7 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    /**
-     * Check to see if the entity is currently a fake race, this was originally added for a system that was never implemented.
-     * an Entity with a Fake Race is typically one that is wearing a transformation item, It might also apply to potion transformations as well.
-     *
-     */
+    /** Whether the selected race comes from a potion or worn transformation item. */
     public boolean isFake() {
         return this.isFake;
     }
@@ -730,10 +636,7 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    /**
-     * Sanity Check for Child Entities, Necessary due to how Minecraft handles child entities.
-     *
-     */
+    /** Whether size handling treats the entity as a child. */
     public boolean isChild() {
         return this.isChild;
     }
@@ -744,9 +647,7 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         }
     }
 
-    /**
-     * Schedule a forced resync.
-     */
+    /** Schedules race, ability and health synchronization for the next update. */
     public void scheduleResync() {
         this.sync = true;
     }
@@ -755,19 +656,15 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         this.syncTracking = true;
     }
 
-    public void authorizeRaceSelection() {
-        this.raceSelectionAuthorizationTicks = 20 * 60;
+    public void setRaceSelectionAllowed(boolean allowed) {
+        this.raceSelectionAuthorizationTicks = allowed ? 20 * 60 : 0;
     }
 
-    public boolean isRaceSelectionAuthorized() {
+    public boolean canSelectRace() {
         return this.raceSelectionAuthorizationTicks > 0;
     }
 
-    public void consumeRaceSelectionAuthorization() {
-        this.raceSelectionAuthorizationTicks = 0;
-    }
-
-    private void sendHealthStateToPlayer() {
+    private void syncHealthState() {
         UpdatingAttribute.syncMaxHealthState(this.getEntity(), this.getEntity()
                 .getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH));
     }
@@ -783,14 +680,14 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         this.isChild = source.isChild;
 
         if (wasDeath && !keepInv) {
+            if (TrinketsConfig.SERVER.FOOD.KEEP_EFFECTS) {
+                this.imbuedRace = source.imbuedRace;
+            }
             this.previousRace = source.currentRace;
             this.currentRace = this.imbuedRace.getRace().isNone() ? this.originalRace : this.imbuedRace;
             this.heightValue = this.currentRace.getRace().getRaceHeight();
             this.widthValue = this.currentRace.getRace().getRaceWidth();
-            this.properties = this.currentRace.getRace().getRaceHandler(this.getEntity(), this, this.currentRace);
-            if (TrinketsConfig.SERVER.FOOD.KEEP_EFFECTS) {
-                this.imbuedRace = source.imbuedRace;
-            }
+            this.raceHandler = this.currentRace.getRace().getRaceHandler(this.getEntity(), this, this.currentRace);
         } else {
             this.currentRace = source.currentRace;
             this.previousRace = source.previousRace;
@@ -798,13 +695,23 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
             this.potionRace = source.potionRace;
             this.heightValue = source.heightValue;
             this.widthValue = source.widthValue;
-            this.properties = this.currentRace.getRace().getRaceHandler(this.getEntity(), this, this.currentRace);
+            this.raceHandler = this.currentRace.getRace().getRaceHandler(this.getEntity(), this, this.currentRace);
         }
 
         this.getRaceHandler().copyFrom(source.getRaceHandler(), wasDeath, keepInv);
+        if (this.currentRace.compare(source.currentRace)) {
+            this.getRaceAttributeController().copyFrom(source.getRaceAttributeController());
+        } else {
+            this.getRaceAttributeController().clear();
+        }
         this.getRaceHandler().initializeState();
+        // A respawning player may not have a connection yet. Apply restored race attributes on the next race tick.
         this.getAbilityHandler().copyFrom(source.getAbilityHandler(), wasDeath, keepInv);
         this.scheduleResync();
+        DebugHelper.info(() -> "[Entity/Clone] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing") + " entity=" + this.getEntity()
+                .getEntityId() + " previousEntity=" + source.getEntity()
+                .getEntityId() + " dimension=" + this.getEntity().dimension + " death=" + wasDeath + " keepInventory=" + keepInv + " race=" + this.currentRace.getRace()
+                .getRegistryName() + " element=" + this.currentRace.getPrimaryElement().getName());
     }
 
     @Override
@@ -822,6 +729,7 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         compound.setBoolean("fake", this.isFake());
         compound.setBoolean("child", this.isChild());
         this.getRaceHandler().savedNBTData(compound);
+        compound.setTag("RaceAttributes", this.getRaceAttributeController().saveToNBT(new NBTTagCompound()));
         this.getAbilityHandler().saveToNBT(compound);
         return compound;
     }
@@ -835,8 +743,15 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         NBTHelper.hasTag(compound, "ImbuedRace", tag -> this.imbuedRace = RaceCache.loadFromNBT(tag));
         NBTHelper.hasTag(compound, "PreviousRace", tag -> this.previousRace = RaceCache.loadFromNBT(tag));
         if (NBTHelper.hasTagCompound(compound, "CurrentRace")) {
-            this.currentRace = RaceCache.loadFromNBT(compound.getCompoundTag("CurrentRace"));
-            this.properties = this.currentRace.getRace().getRaceHandler(this.getEntity(), this, this.currentRace);
+            RaceCache restoredRace = RaceCache.loadFromNBT(compound.getCompoundTag("CurrentRace"));
+            // Reuse an unchanged race handler so sync packets do not reset camera smoothing.
+            if (this.raceHandler == null || !this.currentRace.compare(restoredRace)) {
+                this.currentRace = restoredRace;
+                this.raceHandler = this.currentRace.getRace().getRaceHandler(this.getEntity(), this, this.currentRace);
+                DebugHelper.info(() -> "[Entity/RestoreHandler] side=" + (EntityHelper.isClientWorld(this.getEntity()) ? "client" : EntityHelper.isServerWorld(this.getEntity()) ? "server" : "missing") + " entity=" + this.getEntity()
+                        .getEntityId() + " dimension=" + this.getEntity().dimension + " race=" + this.currentRace.getRace()
+                        .getRegistryName() + " element=" + this.currentRace.getPrimaryElement().getName());
+            }
             changed = true;
         }
         NBTHelper.hasInteger(compound, "heightValue", value -> this.heightValue = value);
@@ -845,10 +760,14 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         NBTHelper.hasFloat(compound, "default_width", value -> this.defaultWidth = value);
         NBTHelper.hasBoolean(compound, "fake", value -> this.isFake = value);
         NBTHelper.hasBoolean(compound, "child", value -> this.isChild = value);
+        this.getAbilityHandler().loadDisabledSources(compound);
         this.getRaceHandler().loadNBTData(compound);
         if (changed) {
-            this.properties.initializeState();
+            this.getRaceAttributeController().loadFromNBT(NBTHelper.getTag(compound, "RaceAttributes"));
+            this.raceHandler.initializeState();
         }
+        // On login, NBT can load before the player's connection and vanilla attributes are ready.
+        // Leave race-modifier cleanup and application to the normal tick path.
         this.getAbilityHandler().loadFromNBT(compound);
     }
 
@@ -856,166 +775,37 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
         return this.clientInfo;
     }
 
-    public static class ClientInfo {
-        private boolean onGround = true;
-        private double smoothedMotion, amplitude, tiltX, tiltY, tiltZ, motion, forwardMotion, motionX, motionY, motionZ, lookVecX, lookVecY, lookVecZ = 0;
+    /** Keeps ClientInfo available to existing render integrations, including chained setter calls. */
+    public static class ClientInfo extends RenderMotionInfo {
 
-        public ClientInfo() {
-        }
-
-        @SideOnly(Side.CLIENT)
-        public void updateInfo(@Nonnull EntityLivingBase entity, float partialTicks) {
-            if (entity instanceof EntityLivingBase) {
-                double dx = entity.posX - entity.prevPosX;
-                double dy = entity.posY - entity.prevPosY;
-                double dz = entity.posZ - entity.prevPosZ;
-                this.onGround = entity.onGround;
-                this.motionX = dx;
-                this.motionY = dy;
-                this.motionZ = dz;
-                this.motion = Math.sqrt(dx * dx + dz * dz);
-                Vec3d look = entity.getLook(partialTicks);
-                this.forwardMotion = dx * look.x + dz * look.z;
-                this.lookVecX = look.x;
-                this.lookVecY = look.y;
-                this.lookVecZ = look.z;
-            }
-        }
-
-        public NBTTagCompound saveInfo() {
-            NBTTagCompound tag = new NBTTagCompound();
-            tag.setTag(TAG_KEY, new NBTTagCompound());
-            return this.saveInfo(tag.getCompoundTag(TAG_KEY));
-        }
-
-        public NBTTagCompound saveInfo(@Nonnull NBTTagCompound tag) {
-            NBTTagCompound info = new NBTTagCompound();
-            info.setBoolean("onGround", this.onGround);
-            info.setDouble("amplitude", this.amplitude);
-            info.setDouble("motX", this.motionX);
-            info.setDouble("motY", this.motionY);
-            info.setDouble("motZ", this.motionZ);
-            info.setDouble("lookX", this.lookVecX);
-            info.setDouble("lookY", this.lookVecY);
-            info.setDouble("lookZ", this.lookVecZ);
-            info.setDouble("motion", this.motion);
-            info.setDouble("forwardMotion", this.forwardMotion);
-            tag.setTag("ClientInfo", info);
-            return tag;
-        }
-
-        private void loadInfo(NBTTagCompound tag) {
-            NBTHelper.hasTag(tag, "ClientInfo", (info) -> {
-                NBTHelper.hasBoolean(info, "onGround", (bool) -> this.onGround = bool);
-                NBTHelper.hasDouble(info, "amplitude", (value) -> this.amplitude = value);
-                NBTHelper.hasDouble(info, "motion", (value) -> this.motion = value);
-                NBTHelper.hasDouble(info, "forwardMotion", (value) -> this.forwardMotion = value);
-                NBTHelper.hasDouble(info, "motX", (value) -> this.motionX = value);
-                NBTHelper.hasDouble(info, "motY", (value) -> this.motionY = value);
-                NBTHelper.hasDouble(info, "motZ", (value) -> this.motionZ = value);
-                NBTHelper.hasDouble(info, "lookX", (value) -> this.lookVecX = value);
-                NBTHelper.hasDouble(info, "lookY", (value) -> this.lookVecY = value);
-                NBTHelper.hasDouble(info, "lookZ", (value) -> this.lookVecZ = value);
-            });
-        }
-
-        public void resetInfo() {
-            this.onGround = true;
-            this.amplitude = 0D;
-            this.motion = 0D;
-            this.motionX = 0D;
-            this.motionY = 0D;
-            this.motionZ = 0D;
-            this.forwardMotion = 0D;
-            this.lookVecX = 0D;
-            this.lookVecY = 0D;
-            this.lookVecZ = 0D;
-            this.tiltX = 0D;
-            this.tiltY = 0D;
-            this.tiltZ = 0D;
-            this.smoothedMotion = 0D;
-        }
-
-        public boolean onGround() {
-            return this.onGround;
-        }
-
-        public double getMotion() {
-            return this.motion;
-        }
-
-        public double getMotionX() {
-            return this.motionX;
-        }
-
-        public double getMotionY() {
-            return this.motionY;
-        }
-
-        public double getMotionZ() {
-            return this.motionZ;
-        }
-
-        public double getForwardMotion() {
-            return this.forwardMotion;
-        }
-
-        public double getAmplitude() {
-            return this.amplitude;
-        }
-
-        public double getTiltX() {
-            return this.tiltX;
-        }
-
-        public double getTiltY() {
-            return this.tiltY;
-        }
-
-        public double getTiltZ() {
-            return this.tiltZ;
-        }
-
-        public double getLookVecX() {
-            return this.lookVecX;
-        }
-
-        public double getLookVecY() {
-            return this.lookVecY;
-        }
-
-        public double getLookVecZ() {
-            return this.lookVecZ;
-        }
-
+        @Override
         public ClientInfo setAmplitude(double amplitude) {
-            this.amplitude = amplitude;
-            return this;
-        }
-
-        public ClientInfo setSmoothedMotion(double smoothedMotion) {
-            this.smoothedMotion = smoothedMotion;
-            return this;
-        }
-
-        public ClientInfo setTiltX(double tiltX) {
-            this.tiltX = tiltX;
-            return this;
-        }
-
-        public ClientInfo setTiltY(double tiltY) {
-            this.tiltY = tiltY;
-            return this;
-        }
-
-        public ClientInfo setTiltZ(double tiltZ) {
-            this.tiltZ = tiltZ;
+            super.setAmplitude(amplitude);
             return this;
         }
 
         @Override
-        public String toString() {
-            return "OnGround:" + this.onGround() + ", motX:" + this.getMotionX() + ", motY:" + this.getMotionY() + ", motZ:" + this.getMotionZ() + ", Motion:" + this.getMotion();
+        public ClientInfo setSmoothedMotion(double smoothedMotion) {
+            super.setSmoothedMotion(smoothedMotion);
+            return this;
+        }
+
+        @Override
+        public ClientInfo setTiltX(double tiltX) {
+            super.setTiltX(tiltX);
+            return this;
+        }
+
+        @Override
+        public ClientInfo setTiltY(double tiltY) {
+            super.setTiltY(tiltY);
+            return this;
+        }
+
+        @Override
+        public ClientInfo setTiltZ(double tiltZ) {
+            super.setTiltZ(tiltZ);
+            return this;
         }
     }
 }

@@ -10,6 +10,7 @@ import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.util.helpers.DebugHelper;
 
 public class SyncRaceDataPacket extends ThreadSafePacket {
 
@@ -37,15 +38,27 @@ public class SyncRaceDataPacket extends ThreadSafePacket {
     public void handleClientSafe(NetHandlerPlayClient client) {
         final Minecraft mc = Minecraft.getMinecraft();
         if (mc.player == null) {
+            DebugHelper.warn(() -> "[Sync/RaceDrop] side=client entity=" + this.entityID + " reason=no-local-player");
             return;
         }
         final World world = mc.player.getEntityWorld();
         if (world == null) {
+            DebugHelper.warn(() -> "[Sync/RaceDrop] side=client entity=" + this.entityID + " reason=no-world");
             return;
         }
         final Entity entity = world.getEntityByID(this.entityID);
         if (entity instanceof EntityLivingBase) {
-            Capabilities.getEntityProperties(entity, prop -> prop.loadFromNBT(this.tag));
+            DebugHelper.info(() -> "[Sync/RaceReceive] side=client entity=" + this.entityID + " dimension=" + entity.dimension);
+            Capabilities.getEntityProperties(entity, prop -> {
+                prop.loadFromNBT(this.tag);
+                prop.setAttributeSources(this.tag.getCompoundTag("AttributeSources"));
+                DebugHelper.info(() -> "[Sync/RaceApplied] side=client entity=" + this.entityID + " dimension=" + entity.dimension
+                        + " race=" + prop.getCurrentRace().getRegistryName()
+                        + " abilities=" + prop.getAbilityHandler().getActiveAbilities().size());
+            });
+        } else {
+            DebugHelper.warn(() -> "[Sync/RaceDrop] side=client entity=" + this.entityID
+                    + " dimension=" + mc.player.dimension + " reason=" + (entity == null ? "missing-target" : "target-not-living"));
         }
     }
 

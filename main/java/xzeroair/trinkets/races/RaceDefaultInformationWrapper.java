@@ -48,6 +48,10 @@ public class RaceDefaultInformationWrapper {
         return this.height;
     }
 
+    public int getGenderSizeOffset(int gender) {
+        return 0;
+    }
+
     public int getPrimaryColor() {
         return this.color1;
     }

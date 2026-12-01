@@ -12,6 +12,6 @@ public class AbilityVoidImmunity extends AbilityElementalImmunity {
     }
 
     public AbilityVoidImmunity(ConfigAbilityImmunityVoid config) {
-        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_VOID, "isVoid", config.ENABLED);
+        super(TrinketsRegistryNames.ModAbilities.IMMUNITY_VOID, "isVoid", config.ENABLED, config.PROTECTION);
     }
 }

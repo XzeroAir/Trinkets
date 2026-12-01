@@ -21,6 +21,7 @@ import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityWolfRider;
 import xzeroair.trinkets.util.handlers.Counter;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.RayTraceHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
@@ -100,7 +101,7 @@ public class AbilityWolfMount extends Ability implements ITickableAbility, IKeyB
         if (!isOwner || wolf.isChild() || wolf.isDead || !wolf.isEntityAlive()) {
             return false;
         }
-        if (!world.isRemote) {
+        if (EntityHelper.isServerWorld(world)) {
             if (!entity.isRiding()) {
                 final EntityAlphaWolf newWolf = new EntityAlphaWolf(world);
                 newWolf.setCustomNameTag(wolf.getCustomNameTag());

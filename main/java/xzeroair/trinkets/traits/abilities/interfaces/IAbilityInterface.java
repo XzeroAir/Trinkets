@@ -5,6 +5,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import xzeroair.trinkets.api.TrinketHelper.SlotInformation;
 import xzeroair.trinkets.traits.AbilityHandler.AbilityHolder;
 import xzeroair.trinkets.traits.elements.Element;
 
@@ -32,16 +33,12 @@ public interface IAbilityInterface {
     @SideOnly(Side.CLIENT)
     void getDescription(List<String> tooltips, int rendModifier, int rendID);
 
-    /**
-     * called when the ability is added to an entity
-     */
+    /** Called when the ability is added to an entity. */
     default void onAbilityAdded(EntityLivingBase entity) {
 
     }
 
-    /**
-     * Called when the ability is removed from the entity
-     */
+    /** Called when the ability is removed from an entity. */
     default void onAbilityRemoved(EntityLivingBase entity) {
 
     }
@@ -71,6 +68,12 @@ public interface IAbilityInterface {
         return this;
     }
 
+    // Called on the incoming ability when an eligible provider competes for an occupied key.
+    // Returning true permits replacement; the default preserves the handler's ownership rules.
+    default boolean shouldReplaceAbility(String source, SlotInformation info, AbilityHolder current) {
+        return !current.sameAbilityOrigin(source, info, this);
+    }
+
     default void loadStorage(NBTTagCompound compound) {
     }
 
@@ -78,19 +81,11 @@ public interface IAbilityInterface {
         return compound;
     }
 
-    /**
-     * Used to send Temporary Ability Data on change
-     *
-     * @return
-     */
+    /** Returns temporary ability data to send when the ability changes. */
     @Nullable
     NBTTagCompound sendAbilityData();
 
-    /**
-     * Used to load Temporary Ability Data on change
-     *
-     * @param tag
-     */
+    /** Loads temporary ability data received from a sync packet. */
     default void loadDataCache(NBTTagCompound tag) {
 
     }

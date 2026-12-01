@@ -20,6 +20,7 @@ import xzeroair.trinkets.init.ModItems;
 import xzeroair.trinkets.items.base.FoodBase;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 import xzeroair.trinkets.util.helpers.TranslationHelper.KeyEntry;
 import xzeroair.trinkets.util.helpers.TranslationHelper.OptionEntry;
@@ -62,8 +63,7 @@ public class Mana_Crystal extends FoodBase {
         if (TrinketsConfig.SERVER.MAGIC.MAGIC_ITEMS.MAGIC_CRYSTAL.crystalExplodes) {
             final IBlockState state = worldIn.getBlockState(pos);
             if ((Reference.random.nextInt(10) == 0) && (state.getMaterial() == Material.ROCK) && state.isNormalCube() && (facing == EnumFacing.UP)) {
-                if (!worldIn.isRemote) {
-                    //		System.out.println(facing + " | " + state.getMaterial().toString() + " | " + state.isNormalCube());
+                if (EntityHelper.isServerWorld(worldIn)) {
                     final ItemStack itemstack = player.getHeldItem(hand);
                     itemstack.shrink(1);
                     worldIn.spawnEntity(new EntityItem(worldIn, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, new ItemStack(ModItems.foods.mana_reagent, 1)));
@@ -72,7 +72,7 @@ public class Mana_Crystal extends FoodBase {
                 }
                 return EnumActionResult.SUCCESS;
             } else {
-                if (!worldIn.isRemote) {
+                if (EntityHelper.isServerWorld(worldIn)) {
                     worldIn.playSound(null, pos, SoundEvents.BLOCK_GLASS_PLACE, SoundCategory.BLOCKS, 1.0F, 1.0F);
                 }
                 return super.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);

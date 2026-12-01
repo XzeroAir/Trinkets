@@ -9,6 +9,7 @@ import net.minecraft.util.SoundCategory;
 import xzeroair.trinkets.traits.abilities.Ability;
 import xzeroair.trinkets.traits.abilities.interfaces.IAttackAbility;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.StringUtils;
 import xzeroair.trinkets.util.helpers.TranslationHelper;
 
@@ -42,8 +43,7 @@ public class AbilityBlessing extends Ability implements IAttackAbility {
     @Override
     public boolean sendMessageToPlayer(Entity entity) {
         if ((entity instanceof EntityPlayer)) {
-            final boolean client = entity.world.isRemote;
-            if (!client) {
+            if (EntityHelper.isServerWorld(entity)) {
                 StringUtils.sendStatusMessageToPlayer(entity, TranslationHelper.INSTANCE.gold + "Don't give up!", true);
                 return true;
             }

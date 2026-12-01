@@ -70,31 +70,9 @@ public class MoonRose extends BlockBush implements IsModelLoaded {
 
     @Override
     public IBlockState getStateForPlacement(@Nonnull World world, @Nonnull BlockPos pos, @Nonnull EnumFacing facing, float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer, @Nonnull EnumHand hand) {
-        //		return super.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer, hand);
         return this.getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite());
     }
-    //
-    //	/**
-    //	 * Convert the given metadata into a BlockState for this Block
-    //	 */
-    //	@Override
-    //	public IBlockState getStateFromMeta(int meta) {
-    //		IBlockState state = this.getDefaultState()
-    //				.withProperty(FACING, EnumFacing.byHorizontalIndex(meta));
-    //		return state;
-    //	}
-    //
-    //	@Override
-    //	public int getMetaFromState(IBlockState state) {
-    //		int i = 0;
-    //		i |= state.getValue(FACING).getHorizontalIndex();
-    //		return i;
-    ////		return super.getMetaFromState(state);
-    //	}
 
-    /**
-     * Convert the given metadata into a BlockState for this Block
-     */
     @Override
     public IBlockState getStateFromMeta(int meta) {
         EnumFacing enumfacing = EnumFacing.byIndex(meta);
@@ -149,18 +127,13 @@ public class MoonRose extends BlockBush implements IsModelLoaded {
         return EnumPlantType.Plains;
     }
 
-    /**
-     * Checks if this block can be placed exactly at the given position.
-     */
     @Override
     public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
         IBlockState soil = worldIn.getBlockState(pos.down());
-        return super.canPlaceBlockAt(worldIn, pos) && soil.getBlock().canSustainPlant(soil, worldIn, pos.down(), net.minecraft.util.EnumFacing.UP, this);
+        return super.canPlaceBlockAt(worldIn, pos) && soil.getBlock()
+                .canSustainPlant(soil, worldIn, pos.down(), net.minecraft.util.EnumFacing.UP, this);
     }
 
-    /**
-     * Return true if the block can sustain a Bush
-     */
     @Override
     protected boolean canSustainBush(IBlockState state) {
         return (state.getBlock() == Blocks.GRASS) || (state.getBlock() == Blocks.DIRT) || (state.getBlock() == Blocks.FARMLAND);
@@ -168,13 +141,12 @@ public class MoonRose extends BlockBush implements IsModelLoaded {
 
     @Override
     public boolean canBlockStay(@Nonnull World worldIn, @Nonnull BlockPos pos, IBlockState state) {
-        if (state.getBlock() == this) //Forge: This function is called during world gen and placement, before this block is set, so if we are not 'here' then assume it's the pre-check.
+        if (state.getBlock() == this) // Forge also calls this before placement, when this block is not at the position yet.
         {
             IBlockState soil = worldIn.getBlockState(pos.down());
             return soil.getBlock().canSustainPlant(soil, worldIn, pos.down(), net.minecraft.util.EnumFacing.UP, this);
         }
         return this.canSustainBush(worldIn.getBlockState(pos.down()));
-        //		return true;
     }
 
     @Override

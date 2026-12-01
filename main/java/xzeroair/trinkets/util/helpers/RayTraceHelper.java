@@ -1,7 +1,7 @@
 package xzeroair.trinkets.util.helpers;
 
 import com.google.common.base.Predicate;
-import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -18,9 +18,17 @@ import xzeroair.trinkets.util.Reference;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
-public class RayTraceHelper {
+/** Shared targeting, segment intersection and optional beam traversal. Gameplay effects belong to callers. */
+public final class RayTraceHelper {
+
+    private static final double STEP_EPSILON = 0.0001D;
+    private static final Predicate<Entity> DEFAULT_ENTITY_PREDICATE = TargetingPredicates.targetable();
+
+    private RayTraceHelper() {
+    }
 
     public static RayTraceResult rayTrace(EntityLivingBase entity, boolean useLiquids) {
         double distance = 5.0D;
@@ -58,233 +66,36 @@ public class RayTraceHelper {
     }
 
     @Nullable
-    public static RayTraceResult getRaytraceResult(@Nonnull World world, @Nonnull EntityLivingBase entity, Vec3d start, Vec3d end, double distance, boolean useLiquids, boolean ignoreBlockWithoutBoundingBox, Predicate<Entity> excluding) {
-        RayTraceResult result = world.rayTraceBlocks(start, end, useLiquids, ignoreBlockWithoutBoundingBox, false);
-        //		RayTraceResult result = entity.world.rayTraceBlocks(start, end);
-        final Vec3d lookVec = entity.getLookVec();
-        if ((result != null) && (result.typeOfHit == Type.BLOCK)) {
-            final BlockPos pos = result.getBlockPos();
-            if (world.getBlockState(pos).getCollisionBoundingBox(world, pos) != Block.NULL_AABB) {
-                distance = result.hitVec.distanceTo(start);
-                end = start.add(lookVec.x * distance, lookVec.y * distance, lookVec.z * distance);
-            }
-        }
-        final Predicate<Entity> predicate = TargetingPredicates.targetable();
-        final Entity hitEntity = findEntityOnPath(entity, start, end, distance, excluding == null ? predicate : excluding);
-        if (hitEntity != null) {
-            result = new RayTraceResult(hitEntity);
-        }
-        return result;
-    }
-
-    private static final Predicate<Entity> Targets = TargetingPredicates.targetable();
-
-    @Nullable
-    public static Entity findEntityOnPath(@Nonnull EntityLivingBase entity, Vec3d start, Vec3d end, double distance, Predicate<Entity> excluding) {
-        final Vec3d lookVec = entity.getLookVec();
-        final List<Entity> targets = entity.world.getEntitiesInAABBexcluding(entity, entity.getEntityBoundingBox()
-                                                                                           .expand(lookVec.x * distance, lookVec.y * distance, lookVec.z * distance)
-                                                                                           .grow(1.0D, 1.0D, 1.0D), excluding
-                //				Predicates.and(EntitySelectors.NOT_SPECTATING, ent -> (ent != null) && ent.canBeCollidedWith())
-        );
-        final List<Pair<Entity, Double>> hitTargets = new ArrayList<>();
-        for (final Entity target : targets) {
-            final AxisAlignedBB targetBB = target.getEntityBoundingBox().grow(target.getCollisionBorderSize());
-
-            if (targetBB.contains(start)) {
-                hitTargets.add(Pair.of(target, 0.0));
-            } else {
-                final RayTraceResult targetResult = targetBB.calculateIntercept(start, end);
-                if (targetResult != null) {
-                    final double d3 = start.distanceTo(targetResult.hitVec);
-                    if (d3 < distance) {
-                        hitTargets.add(Pair.of(target, d3));
-                    }
-                }
-            }
-        }
-
-        if (!hitTargets.isEmpty()) {
-            hitTargets.sort(Comparator.comparing(Pair::getRight));
-            Optional<Pair<Entity, Double>> first = hitTargets.stream().findFirst();
-            if (first.isPresent()) {
-                return hitTargets.stream().findFirst().get().getLeft();
-            }
-            //			hitTargets.stream().filter(pair -> consumer.apply(pair.getLeft())).findFirst();
-        }
-        return null;
-        //			consumer.apply(null);
-    }
-
-    // Used for Projectiles
-    @Nullable
-    public static Entity findEntityOnPath(@Nonnull EntityLivingBase entity, Vec3d start, Vec3d end) {
-        Entity hitEntity = null;
-        final List<Entity> list = entity.world.getEntitiesInAABBexcluding(entity, entity.getEntityBoundingBox()
-                                                                                        .expand(entity.motionX, entity.motionY, entity.motionZ)
-                                                                                        .grow(1.0D), Targets);
-        double d0 = 0.0D;
-
-        for (final Entity entity1 : list) {
-            if ((entity1 != entity)) {
-                final AxisAlignedBB axisalignedbb = entity1.getEntityBoundingBox().grow(0.30000001192092896D);
-                final RayTraceResult raytraceresult = axisalignedbb.calculateIntercept(start, end);
-
-                if (raytraceresult != null) {
-                    final double d1 = start.squareDistanceTo(raytraceresult.hitVec);
-
-                    if ((d1 < d0) || (d0 == 0.0D)) {
-                        hitEntity = entity1;
-                        d0 = d1;
-                    }
-                }
-            }
-        }
-        return hitEntity;
+    public static RayTraceResult getRaytraceResult(@Nonnull World world, @Nullable Entity entity, Vec3d start, Vec3d end, double distance, boolean useLiquids, boolean ignoreBlockWithoutBoundingBox, @Nullable Predicate<Entity> predicate) {
+        final RayTraceResult blockHit = world.rayTraceBlocks(start, end, useLiquids, ignoreBlockWithoutBoundingBox, false);
+        final Vec3d entityEnd = blockHit == null ? end : blockHit.hitVec;
+        final double limit = blockHit == null ? distance : Math.min(distance, start.distanceTo(blockHit.hitVec));
+        final EntityHit entityHit = findClosestEntityHit(world, entity, start, entityEnd, predicate, Collections.emptySet(), 0D);
+        return entityHit != null && entityHit.getDistance() < limit ? entityHit.getHit() : blockHit;
     }
 
     public static void rayTraceEntity(@Nonnull Beam beam, Function<Entity, Boolean> consumer) {
-        final Vec3d start = beam.getStart();
-        final Vec3d lookVec = beam.getLookVec();
-        final Vec3d end = beam.getEnd();
-        final double dist = beam.getDist();
-        final World world = beam.getWorld();
-        final EntityLivingBase player = beam.getEntity();
-        final List<Entity> targets = world.getEntitiesInAABBexcluding(player, player.getEntityBoundingBox()
-                                                                                    .expand(lookVec.x * dist, lookVec.y * dist, lookVec.z * dist)
-                                                                                    .grow(1.0D, 1.0D, 1.0D), TargetingPredicates.targetable());
-        final List<Pair<Entity, Double>> hitTargets = new ArrayList<>();
-        for (final Entity target : targets) {
-            final AxisAlignedBB targetBB = target.getEntityBoundingBox().grow(target.getCollisionBorderSize());
-
-            if (targetBB.contains(start)) {
-                hitTargets.add(Pair.of(target, 0.0));
-            } else {
-                final RayTraceResult targetResult = targetBB.calculateIntercept(start, end);
-
-                if (targetResult != null) {
-                    final double d3 = start.distanceTo(targetResult.hitVec);
-
-                    if (d3 < dist) {
-                        hitTargets.add(Pair.of(target, d3));
-                    }
-                }
+        final List<EntityHit> hits = findEntityHits(beam.getWorld(), beam.getEntity(), beam.getStart(), beam.getEnd(), null);
+        boolean found = false;
+        for (final EntityHit hit : hits) {
+            if (hit.getDistance() < beam.getDist()) {
+                consumer.apply(hit.getEntity());
+                found = true;
             }
         }
-
-        if (!hitTargets.isEmpty()) {
-            hitTargets.sort(Comparator.comparing(Pair::getRight));
-            hitTargets.forEach(pair -> consumer.apply(pair.getLeft()));
-        } else {
+        if (!found) {
             consumer.apply(null);
         }
-
     }
 
-    //	public static void drawAttackSweep(World world, Vec3d pos, EnumParticleTypes particle) {
-    //		if (world.isRemote) {
-    //			world.spawnParticle(particle, pos.x, pos.y, pos.z, 0, 0, 0);
-    //		}
-    //	}
-    //
-    //	//Credits for this go to Zabi
-    //	public static void drawLine(Vec3d start, Vec3d end, World world, Beam beam, double density, EnumParticleTypes particle) {
-    //		//		RayTraceHelper.drawLine(beam.getStart(), beam.getEnd(), player.world, beam, 1D, EnumParticleTypes.SWEEP_ATTACK);
-    //		final double dist = beam.getDist();
-    //
-    //		for (double done = 0; done < dist; done += density) {
-    //			final double alpha = done / dist;
-    //			final double x = interpolate(start.x - 0, end.x + 0.5, alpha);
-    //			final double y = interpolate(start.y + 0, end.y + 0.5, alpha);
-    //			final double z = interpolate(start.z - 0, end.z + 0.5, alpha);
-    //
-    //			if (world.isRemote) {
-    //				world.spawnParticle(particle, x, y, z, 0, 0, 0);
-    //			}
-    //		}
-    //	}
-
-    public static void drawLightning(@Nonnull Vec3d start, @Nonnull Vec3d end, World world, double dist, double density, float intensity) {
+    public static void drawLightning(@Nonnull Vec3d start, @Nonnull Vec3d end, World world, float intensity) {
         final int color = 2515356;
         Trinkets.proxy.renderEffect(Reference.EFFECT_LIGHTNING, world, start.x, start.y, start.z, end.x, end.y, end.z, color, 0.9F, intensity);
         Trinkets.proxy.renderEffect(Reference.EFFECT_LIGHTNING_ORB, world, start.x, start.y, start.z, end.x, end.y, end.z, color, 0.9F, intensity);
     }
 
-    private static final List<Vec3d> points = new ArrayList<>();
-    private static Vec3d first, second, third, forth;
-
-    public static void drawPath(Vec3d start, Vec3d end, World world, @Nonnull Beam beam, int color, double density) {
-        final Random rand = new Random();
-        final double dist = beam.getDist();
-        final double r1 = rand.nextDouble() * (rand.nextBoolean() ? -1 : 1);
-        final double r2 = rand.nextDouble() * (rand.nextBoolean() ? -1 : 1);
-        final double r3 = rand.nextDouble() * (rand.nextBoolean() ? -1 : 1);
-        first = start;
-        for (double done = 0; done < dist; done += density) {
-            final double alpha = done / dist;
-            //			double x = interpolate(first.x, end.x + 0.5, alpha);
-            //			double y = interpolate(first.y, end.y + 0.5, alpha);
-            //			double z = interpolate(first.z, end.z + 0.5, alpha);
-            //			System.out.println(start.x + (x - (x * 0.9)));
-            final double x = interpolate(end.x + 0.5, start.x, alpha);
-            final double y = interpolate(end.y + 0.5, start.y, alpha);
-            final double z = interpolate(end.z + 0.5, start.z, alpha);
-
-            final int widthRange = rand.nextInt(6) * (rand.nextBoolean() ? -1 : 1);
-            final int widthRange2 = rand.nextInt(3) * (rand.nextBoolean() ? -1 : 1);
-            final int widthRange3 = rand.nextInt(6) * (rand.nextBoolean() ? -1 : 1);
-            final double t1 = widthRange * 0.1f;
-            final double t2 = widthRange2 * 0.1f;
-            final double t3 = widthRange3 * 0.1f;
-            //			second = new Vec3d(x + (t1 * (dist - done)), y + (t2 * (dist - done)), z + (t3 * (dist - done)));
-            second = new Vec3d(x + r1, y + r2, z + r3);
-            //			second = new Vec3d(x - ((first.x - x) * t1), y - ((first.y - y) * t2), z - ((first.z - z) * t3));
-            if (world.isRemote) {
-                //				if (Trinkets.proxy.getSide() == Side.CLIENT) {
-                //					GlStateManager.pushMatrix();
-                //					final ParticleSmell effect = new ParticleSmell(world, first, second, beam, color, (float) alpha, true);
-                //					Minecraft.getMinecraft().effectRenderer.addEffect(effect);
-                //					GlStateManager.popMatrix();
-                //				}
-            }
-            first = second;
-            //			if ((done > 0) && (done < (dist - 1))) {
-            //				points.add(new Vec3d(x + t1, y + t2, z + t3));
-            //			} else {
-            //			points.add(new Vec3d(x, y, z));
-            //			}
-
-            //			if ((done > 0) && (done < (dist - 1))) {
-            //				points.add(new Vec3d(x + t1, y + t2, z + t3));
-            //			} else {
-            //				points.add(new Vec3d(x, y, z));
-            //			}
-        }
-        //		for (int p = 0; p < (points.size() - 1); p++) {
-        //			if (world.isRemote) {
-        //				GlStateManager.pushMatrix();
-        //				Vec3d origin = start;
-        //				if (p > 0) {
-        //					origin = points.get(p - 1);
-        //				}
-        //				ParticleSmell effect = new ParticleSmell(world, origin, points.get(p), beam, color, 1F, true);
-        //				//				final ParticleGreed effect = new ParticleGreed(world, new Vec3d(x, y, z), color, (float) alpha, true);
-        //				Minecraft.getMinecraft().effectRenderer.addEffect(effect);
-        //				GlStateManager.popMatrix();
-        //			}
-        //		}
-    }
-
-    public static double interpolate(double start, double end, double alpha) {
-        return start + ((end - start) * alpha);
-    }
-
-    public static double interpolateReverse(double start, double end, double alpha) {
-        //		return start + ((end - start) * alpha);
-        return end + ((end - start) * alpha);
-    }
-
     public static class Beam {
+
         private final World world;
         private final EntityLivingBase player;
         private final double maxDist;
@@ -293,71 +104,40 @@ public class RayTraceHelper {
         private Vec3d end;
         private double dist;
         private final double accuracy;
-        private final boolean canBreak;
         private final Random rand = new Random();
 
-        public Beam(World world, EntityLivingBase player, double maxDist, double accuracy, boolean canBreak) {
+        public Beam(World world, EntityLivingBase player, double maxDist, double accuracy) {
             this.world = world;
             this.player = player;
             this.maxDist = maxDist;
             this.accuracy = accuracy / 2;
-            this.canBreak = canBreak;
             this.calculate();
         }
 
-        public Beam(World world, EntityLivingBase source, Vec3d start, Vec3d lookVec, double maxDist, boolean canBreak) {
+        public Beam(World world, EntityLivingBase source, Vec3d start, Vec3d lookVec, double maxDist) {
             this.world = world;
             this.player = source;
             this.maxDist = maxDist;
             this.accuracy = 0.0D;
-            this.canBreak = canBreak;
             this.calculate(start, lookVec);
         }
 
         private void calculate() {
-            final float prevYaw = this.player.rotationYaw;
-            final float prevPitch = this.player.rotationPitch;
-
-            this.start = this.player.getPositionEyes(1.0f);
-            this.player.rotationYaw += (float) (((2 * this.accuracy) * this.rand.nextDouble()) - this.accuracy);
-            this.player.rotationYaw = this.player.rotationYaw % 360;
-            this.player.rotationPitch += (float) (((2 * this.accuracy) * this.rand.nextDouble()) - this.accuracy);
-            this.lookVec = this.player.getLookVec();
-            this.player.rotationYaw = prevYaw;
-            this.player.rotationPitch = prevPitch;
-            this.end = this.start.add(this.lookVec.x * this.maxDist, this.lookVec.y * this.maxDist, this.lookVec.z * this.maxDist);
-            final RayTraceResult result = this.world.rayTraceBlocks(this.start, this.end);
-            this.dist = this.maxDist;
-
-            if ((result != null) && (result.typeOfHit == Type.BLOCK)) {
-                final BlockPos pos = result.getBlockPos();
-
-                if (this.world.getBlockState(pos).getCollisionBoundingBox(this.world, pos) != Block.NULL_AABB) {
-                    //					if (canBreak && !world.isRemote) {
-                    //						if (player.isAllowEdit()) {
-                    //							if ((world.getBlockState(pos).getMaterial() == Material.GLASS) || (world.getBlockState(pos).getMaterial() == Material.ICE)) {
-                    //								world.destroyBlock(pos, false);
-                    //							}
-                    //						}
-                    //					}
-                    this.dist = result.hitVec.distanceTo(this.start);
-                    this.end = this.start.add(this.lookVec.x * this.dist, this.lookVec.y * this.dist, this.lookVec.z * this.dist);
-                }
-            }
+            final float yaw = this.player.rotationYaw;
+            final float pitch = this.player.rotationPitch;
+            final float rayYaw = (yaw + (float) (((2 * this.accuracy) * this.rand.nextDouble()) - this.accuracy)) % 360;
+            final float rayPitch = pitch + (float) (((2 * this.accuracy) * this.rand.nextDouble()) - this.accuracy);
+            this.calculate(this.player.getPositionEyes(1F), Vec3d.fromPitchYaw(rayPitch, rayYaw));
         }
 
         private void calculate(Vec3d start, Vec3d lookVec) {
             this.start = start;
             this.lookVec = lookVec.normalize();
-            this.end = this.start.add(this.lookVec.x * this.maxDist, this.lookVec.y * this.maxDist, this.lookVec.z * this.maxDist);
-            final RayTraceResult result = this.world.rayTraceBlocks(this.start, this.end);
-            this.dist = this.maxDist;
-            if ((result != null) && (result.typeOfHit == Type.BLOCK)) {
-                final BlockPos pos = result.getBlockPos();
-                if (this.world.getBlockState(pos).getCollisionBoundingBox(this.world, pos) != Block.NULL_AABB) {
-                    this.dist = result.hitVec.distanceTo(this.start);
-                    this.end = this.start.add(this.lookVec.x * this.dist, this.lookVec.y * this.dist, this.lookVec.z * this.dist);
-                }
+            this.end = this.start.add(this.lookVec.scale(this.maxDist));
+            final RayTraceResult result = this.world.rayTraceBlocks(this.start, this.end, false, true, false);
+            this.dist = result == null ? this.maxDist : this.start.distanceTo(result.hitVec);
+            if (result != null) {
+                this.end = result.hitVec;
             }
         }
 
@@ -387,6 +167,524 @@ public class RayTraceHelper {
 
         public double getMaxDist() {
             return this.maxDist;
+        }
+    }
+
+    /**
+     * Raytraces all entity hits in path order and lets the caller accumulate a value.
+     */
+    public static <R> R raytraceEntities(World world, @Nullable Entity source, Vec3d start, Vec3d end, Predicate<Entity> predicate, R initialValue, BiFunction<EntityHit, R, R> handler) {
+        R result = initialValue;
+        for (final EntityHit hit : findEntityHits(world, source, start, end, predicate)) {
+            result = handler.apply(hit, result);
+        }
+        return result;
+    }
+
+    /**
+     * Traces a beam with a caller-controlled remaining-energy budget. Callbacks own the gameplay
+     * effect and energy consumed by each collision. The helper only owns collision order, path
+     * segments, scattering, and stop conditions.
+     */
+    public static <R> BeamTraceResult<R> traceBeam(RaytraceSettings settings, double energy, Predicate<Entity> entityPredicate, R initialValue, BeamHitHandler<BlockHit, R> blockHandler, BeamHitHandler<EntityHit, R> entityHandler) {
+        final List<TraceSegment> segments = new ArrayList<>();
+        final Set<Entity> hitEntities = new HashSet<>();
+        final Random random = new Random();
+        Vec3d position = settings.getStart();
+        Vec3d direction = settings.getDirection();
+        double travelled = 0.0D;
+        BlockPos passedBlock = null;
+        R value = initialValue;
+
+        while ((energy > 0.0D) && (travelled < settings.getDistance())) {
+            final double remainingDistance = settings.getDistance() - travelled;
+            final Vec3d end = position.add(direction.scale(remainingDistance));
+            final BlockHit blockHit = findNextBlock(settings, position, end, travelled, passedBlock);
+            final double blockDistance = blockHit == null ? remainingDistance : position.distanceTo(blockHit.getHit().hitVec);
+            final Vec3d entityEnd = position.add(direction.scale(blockDistance));
+            final EntityHit entityHit = findClosestEntityHit(settings.getWorld(), settings.getSource(), position, entityEnd, entityPredicate, hitEntities, travelled);
+
+            if (entityHit != null) {
+                final BeamHitResult<R> step = entityHandler.apply(entityHit, energy, value);
+                if (step == null) {
+                    break;
+                }
+                value = step.getValue();
+                segments.add(new TraceSegment(position, entityHit.getHit().hitVec, direction, energy, step.getEnergy(), null, entityHit));
+                travelled += position.distanceTo(entityHit.getHit().hitVec);
+                position = entityHit.getHit().hitVec;
+                energy = step.getEnergy();
+                hitEntities.add(entityHit.getEntity());
+                if (!step.shouldContinue() || energy <= 0D) {
+                    break;
+                }
+                final double advance = Math.min(STEP_EPSILON, Math.max(0D, settings.getDistance() - travelled));
+                position = position.add(direction.scale(advance));
+                travelled += advance;
+                continue;
+            }
+
+            if (blockHit == null) {
+                segments.add(new TraceSegment(position, end, direction, energy, energy, null, null));
+                travelled += remainingDistance;
+                break;
+            }
+
+            final boolean transparent = settings.isTransparent(blockHit.getState());
+            final boolean passThrough = settings.shouldPassThroughTransparentBlocks() && transparent;
+            final BeamHitResult<R> step = blockHandler.apply(blockHit, energy, value);
+            if (step == null) {
+                break;
+            }
+            value = step.getValue();
+            segments.add(new TraceSegment(position, blockHit.getHit().hitVec, direction, energy, step.getEnergy(), blockHit, null));
+            travelled += blockDistance;
+            position = blockHit.getHit().hitVec;
+            energy = step.getEnergy();
+            if (!step.shouldContinue() || !passThrough || energy <= 0D) {
+                break;
+            }
+            final double advance = Math.min(STEP_EPSILON, Math.max(0D, settings.getDistance() - travelled));
+            position = position.add(direction.scale(advance));
+            travelled += advance;
+            passedBlock = blockHit.getPos();
+            if (settings.shouldScatterFluids() && blockHit.getState().getMaterial().isLiquid()) {
+                direction = settings.getFluidScatter().apply(direction, blockHit, random).normalize();
+            }
+            if (settings.getTransparentInaccuracy() > 0.0D) {
+                direction = addInaccuracy(direction, settings.getTransparentInaccuracy(), random);
+            }
+        }
+        return new BeamTraceResult<>(value, energy, travelled, segments);
+    }
+
+    /**
+     * Raytraces block hits in path order. The return value and block behavior belong entirely to the
+     * supplied callback.
+     */
+    public static <R> R raytraceBlocks(RaytraceSettings settings, R initialValue, BiFunction<BlockHit, R, BlockTraceStep<R>> handler) {
+        R value = initialValue;
+        final Vec3d direction = settings.getDirection();
+        Vec3d position = settings.getStart();
+        double travelled = 0D;
+        BlockPos passedBlock = null;
+        while (travelled < settings.getDistance()) {
+            final double remaining = settings.getDistance() - travelled;
+            final Vec3d end = position.add(direction.scale(remaining));
+            final BlockHit hit = findNextBlock(settings, position, end, travelled, passedBlock);
+            if (hit == null) {
+                break;
+            }
+            final BlockTraceStep<R> step = handler.apply(hit, value);
+            if (step == null) {
+                break;
+            }
+            value = step.getValue();
+            if (!step.shouldContinue() || !settings.shouldPassThroughTransparentBlocks() || !settings.isTransparent(hit.getState())) {
+                break;
+            }
+            passedBlock = hit.getPos();
+            final double hitDistance = position.distanceTo(hit.getHit().hitVec);
+            final double advance = Math.min(STEP_EPSILON, Math.max(0D, remaining - hitDistance));
+            travelled += hitDistance + advance;
+            position = hit.getHit().hitVec.add(direction.scale(advance));
+        }
+        return value;
+    }
+
+
+    public static List<BlockHit> findBlocks(RaytraceSettings settings) {
+        return raytraceBlocks(settings, new ArrayList<>(), (hit, hits) -> {
+            hits.add(hit);
+            return new BlockTraceStep<>(hits, true);
+        });
+    }
+
+    public static List<EntityHit> findEntityHits(World world, @Nullable Entity source, Vec3d start, Vec3d end, @Nullable Predicate<Entity> predicate) {
+        return findEntityHits(world, source, start, end, predicate, Collections.emptySet(), 0.0D);
+    }
+
+    private static List<EntityHit> findEntityHits(World world, @Nullable Entity source, Vec3d start, Vec3d end, @Nullable Predicate<Entity> predicate, Set<Entity> excluding, double distanceOffset) {
+        final AxisAlignedBB bounds = new AxisAlignedBB(start.x, start.y, start.z, end.x, end.y, end.z).grow(1.0D);
+        final Predicate<Entity> effectivePredicate = entity -> !excluding.contains(entity) && (predicate == null ? DEFAULT_ENTITY_PREDICATE.apply(entity) : predicate.apply(entity));
+        final List<Entity> candidates = world.getEntitiesInAABBexcluding(source, bounds, effectivePredicate);
+        final List<EntityHit> hits = new ArrayList<>();
+        for (final Entity entity : candidates) {
+            final EntityHit hit = intersectEntity(entity, start, end, distanceOffset);
+            if (hit != null) {
+                hits.add(hit);
+            }
+        }
+        hits.sort(Comparator.comparingDouble(EntityHit::getDistance));
+        return hits;
+    }
+
+    public static List<Pair<Entity, Double>> findEntityDistances(World world, @Nullable Entity source, Vec3d start, Vec3d end, @Nullable Predicate<Entity> predicate) {
+        final List<Pair<Entity, Double>> entities = new ArrayList<>();
+        for (final EntityHit hit : findEntityHits(world, source, start, end, predicate)) {
+            entities.add(Pair.of(hit.getEntity(), hit.getDistance()));
+        }
+        return entities;
+    }
+
+    @Nullable
+    public static EntityHit findClosestEntityHit(World world, @Nullable Entity source, Vec3d start, Vec3d end, @Nullable Predicate<Entity> predicate, Set<Entity> excluding, double distanceOffset) {
+        final AxisAlignedBB bounds = new AxisAlignedBB(start.x, start.y, start.z, end.x, end.y, end.z).grow(1.0D);
+        final Predicate<Entity> effectivePredicate = entity -> !excluding.contains(entity) && (predicate == null ? DEFAULT_ENTITY_PREDICATE.apply(entity) : predicate.apply(entity));
+        EntityHit nearest = null;
+        for (final Entity entity : world.getEntitiesInAABBexcluding(source, bounds, effectivePredicate)) {
+            final EntityHit hit = intersectEntity(entity, start, end, distanceOffset);
+            if (hit != null && (nearest == null || hit.getDistance() < nearest.getDistance())) {
+                nearest = hit;
+            }
+        }
+        return nearest;
+    }
+
+    @Nullable
+    private static EntityHit intersectEntity(Entity entity, Vec3d start, Vec3d end, double distanceOffset) {
+        final AxisAlignedBB box = entity.getEntityBoundingBox().grow(entity.getCollisionBorderSize());
+        if (box.contains(start)) {
+            return new EntityHit(entity, new RayTraceResult(entity, start), distanceOffset);
+        }
+        final RayTraceResult hit = box.calculateIntercept(start, end);
+        return hit == null ? null : new EntityHit(entity, new RayTraceResult(entity, hit.hitVec), distanceOffset + start.distanceTo(hit.hitVec));
+    }
+
+    @Nullable
+    private static BlockHit findNextBlock(RaytraceSettings settings, Vec3d start, Vec3d end, double distanceOffset, @Nullable BlockPos passedBlock) {
+        Vec3d cursor = start;
+        final Vec3d direction = end.subtract(start).normalize();
+        final double distance = start.distanceTo(end);
+        while (start.distanceTo(cursor) <= distance) {
+            final RayTraceResult hit = settings.getWorld()
+                    .rayTraceBlocks(cursor, end, settings.shouldUseLiquids(), settings.shouldIgnoreBlocksWithoutBoundingBox(), false);
+            if (hit == null || hit.typeOfHit != Type.BLOCK) {
+                return null;
+            }
+            final BlockPos pos = hit.getBlockPos();
+            if (!pos.equals(passedBlock)) {
+                return new BlockHit(pos, settings.getWorld()
+                        .getBlockState(pos), hit, distanceOffset + start.distanceTo(hit.hitVec));
+            }
+            // Passing a block should not charge its entry and exit surfaces separately.
+            // Only the block query advances; entity queries still cover the full segment.
+            double exitDistance = Double.POSITIVE_INFINITY;
+            if (direction.x != 0D) {
+                exitDistance = Math.min(exitDistance, ((direction.x > 0D ? pos.getX() + 1D : pos.getX()) - cursor.x) / direction.x);
+            }
+            if (direction.y != 0D) {
+                exitDistance = Math.min(exitDistance, ((direction.y > 0D ? pos.getY() + 1D : pos.getY()) - cursor.y) / direction.y);
+            }
+            if (direction.z != 0D) {
+                exitDistance = Math.min(exitDistance, ((direction.z > 0D ? pos.getZ() + 1D : pos.getZ()) - cursor.z) / direction.z);
+            }
+            if (!Double.isFinite(exitDistance)) {
+                return null;
+            }
+            cursor = cursor.add(direction.scale(Math.max(0D, exitDistance) + STEP_EPSILON));
+        }
+        return null;
+    }
+
+    private static Vec3d addInaccuracy(Vec3d direction, double degrees, Random random) {
+        final double yaw = Math.toRadians((((random.nextDouble() * 2.0D) - 1.0D) * degrees));
+        final double pitch = Math.toRadians((((random.nextDouble() * 2.0D) - 1.0D) * degrees));
+        final double cosYaw = Math.cos(yaw);
+        final double sinYaw = Math.sin(yaw);
+        final double cosPitch = Math.cos(pitch);
+        final double sinPitch = Math.sin(pitch);
+        final double x = (direction.x * cosYaw) - (direction.z * sinYaw);
+        final double z = (direction.x * sinYaw) + (direction.z * cosYaw);
+        return new Vec3d(x, (direction.y * cosPitch) - (z * sinPitch), (direction.y * sinPitch) + (z * cosPitch)).normalize();
+    }
+
+    public interface BeamHitHandler<T, R> {
+
+        BeamHitResult<R> apply(T hit, double energy, R value);
+    }
+
+    public interface FluidScatter {
+
+        Vec3d apply(Vec3d direction, BlockHit hit, Random random);
+    }
+
+    public static class BlockTraceStep<R> {
+
+        private final R value;
+        private final boolean continueTrace;
+
+        public BlockTraceStep(R value, boolean continueTrace) {
+            this.value = value;
+            this.continueTrace = continueTrace;
+        }
+
+        public R getValue() {
+            return this.value;
+        }
+
+        public boolean shouldContinue() {
+            return this.continueTrace;
+        }
+    }
+
+    public static class BeamHitResult<R> extends BlockTraceStep<R> {
+
+        private final double energy;
+
+        public BeamHitResult(R value, double energy, boolean continueTrace) {
+            super(value, continueTrace);
+            this.energy = energy;
+        }
+
+        public double getEnergy() {
+            return this.energy;
+        }
+    }
+
+    public static class RaytraceSettings {
+
+        private final World world;
+        private final Entity source;
+        private final Vec3d start;
+        private final Vec3d direction;
+        private final double distance;
+        private boolean useLiquids;
+        private boolean ignoreBlocksWithoutBoundingBox = true;
+        private boolean passThroughTransparentBlocks;
+        private Predicate<IBlockState> transparentPredicate = state -> false;
+        private double transparentInaccuracy;
+        private boolean scatterFluids;
+        private FluidScatter fluidScatter = (direction, hit, random) -> direction;
+
+        public RaytraceSettings(World world, @Nullable Entity source, Vec3d start, Vec3d direction, double distance) {
+            this.world = world;
+            this.source = source;
+            this.start = start;
+            this.direction = direction.normalize();
+            this.distance = distance;
+        }
+
+        public World getWorld() {
+            return this.world;
+        }
+
+        @Nullable
+        public Entity getSource() {
+            return this.source;
+        }
+
+        public Vec3d getStart() {
+            return this.start;
+        }
+
+        public Vec3d getDirection() {
+            return this.direction;
+        }
+
+        public double getDistance() {
+            return this.distance;
+        }
+
+        public boolean shouldUseLiquids() {
+            return this.useLiquids;
+        }
+
+        public RaytraceSettings setUseLiquids(boolean useLiquids) {
+            this.useLiquids = useLiquids;
+            return this;
+        }
+
+        public boolean shouldIgnoreBlocksWithoutBoundingBox() {
+            return this.ignoreBlocksWithoutBoundingBox;
+        }
+
+        public RaytraceSettings setIgnoreBlocksWithoutBoundingBox(boolean ignoreBlocksWithoutBoundingBox) {
+            this.ignoreBlocksWithoutBoundingBox = ignoreBlocksWithoutBoundingBox;
+            return this;
+        }
+
+        public boolean shouldPassThroughTransparentBlocks() {
+            return this.passThroughTransparentBlocks;
+        }
+
+        public RaytraceSettings setPassThroughTransparentBlocks(boolean passThroughTransparentBlocks) {
+            this.passThroughTransparentBlocks = passThroughTransparentBlocks;
+            return this;
+        }
+
+        public RaytraceSettings setTransparentPredicate(Predicate<IBlockState> transparentPredicate) {
+            this.transparentPredicate = transparentPredicate == null ? state -> false : transparentPredicate;
+            return this;
+        }
+
+        public boolean isTransparent(IBlockState state) {
+            return this.transparentPredicate.apply(state);
+        }
+
+        public double getTransparentInaccuracy() {
+            return this.transparentInaccuracy;
+        }
+
+        public RaytraceSettings setTransparentInaccuracy(double transparentInaccuracy) {
+            this.transparentInaccuracy = Math.max(0.0D, transparentInaccuracy);
+            return this;
+        }
+
+        public boolean shouldScatterFluids() {
+            return this.scatterFluids;
+        }
+
+        public RaytraceSettings setScatterFluids(boolean scatterFluids) {
+            this.scatterFluids = scatterFluids;
+            return this;
+        }
+
+        public FluidScatter getFluidScatter() {
+            return this.fluidScatter;
+        }
+
+        public RaytraceSettings setFluidScatter(FluidScatter fluidScatter) {
+            this.fluidScatter = fluidScatter == null ? (direction, hit, random) -> direction : fluidScatter;
+            return this;
+        }
+    }
+
+    public static class BlockHit {
+
+        private final BlockPos pos;
+        private final IBlockState state;
+        private final RayTraceResult hit;
+        private final double distance;
+
+        public BlockHit(BlockPos pos, IBlockState state, RayTraceResult hit, double distance) {
+            this.pos = pos;
+            this.state = state;
+            this.hit = hit;
+            this.distance = distance;
+        }
+
+        public BlockPos getPos() {
+            return this.pos;
+        }
+
+        public IBlockState getState() {
+            return this.state;
+        }
+
+        public RayTraceResult getHit() {
+            return this.hit;
+        }
+
+        public double getDistance() {
+            return this.distance;
+        }
+    }
+
+    public static class EntityHit {
+
+        private final Entity entity;
+        private final RayTraceResult hit;
+        private final double distance;
+
+        public EntityHit(Entity entity, RayTraceResult hit, double distance) {
+            this.entity = entity;
+            this.hit = hit;
+            this.distance = distance;
+        }
+
+        public Entity getEntity() {
+            return this.entity;
+        }
+
+        public RayTraceResult getHit() {
+            return this.hit;
+        }
+
+        public double getDistance() {
+            return this.distance;
+        }
+    }
+
+    public static class TraceSegment {
+
+        private final Vec3d start;
+        private final Vec3d end;
+        private final Vec3d direction;
+        private final double energyBefore;
+        private final double energyAfter;
+        private final BlockHit blockHit;
+        private final EntityHit entityHit;
+
+        public TraceSegment(Vec3d start, Vec3d end, Vec3d direction, double energyBefore, double energyAfter, @Nullable BlockHit blockHit, @Nullable EntityHit entityHit) {
+            this.start = start;
+            this.end = end;
+            this.direction = direction;
+            this.energyBefore = energyBefore;
+            this.energyAfter = energyAfter;
+            this.blockHit = blockHit;
+            this.entityHit = entityHit;
+        }
+
+        public Vec3d getStart() {
+            return this.start;
+        }
+
+        public Vec3d getEnd() {
+            return this.end;
+        }
+
+        public Vec3d getDirection() {
+            return this.direction;
+        }
+
+        public double getEnergyBefore() {
+            return this.energyBefore;
+        }
+
+        public double getEnergyAfter() {
+            return this.energyAfter;
+        }
+
+        @Nullable
+        public BlockHit getBlockHit() {
+            return this.blockHit;
+        }
+
+        @Nullable
+        public EntityHit getEntityHit() {
+            return this.entityHit;
+        }
+    }
+
+    public static class BeamTraceResult<R> {
+
+        private final R value;
+        private final double remainingEnergy;
+        private final double travelledDistance;
+        private final List<TraceSegment> segments;
+
+        public BeamTraceResult(R value, double remainingEnergy, double travelledDistance, List<TraceSegment> segments) {
+            this.value = value;
+            this.remainingEnergy = remainingEnergy;
+            this.travelledDistance = travelledDistance;
+            this.segments = Collections.unmodifiableList(new ArrayList<>(segments));
+        }
+
+        public R getValue() {
+            return this.value;
+        }
+
+        public double getRemainingEnergy() {
+            return this.remainingEnergy;
+        }
+
+        public double getTravelledDistance() {
+            return this.travelledDistance;
+        }
+
+        public List<TraceSegment> getSegments() {
+            return this.segments;
         }
     }
 }

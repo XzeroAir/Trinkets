@@ -214,7 +214,7 @@ public class RenderRangedAttack extends Render<EntityRangedAttack> {
         final Vec3d end = new Vec3d(this.interpolateX(entity, partialTicks), this.interpolateY(entity, partialTicks), this.interpolateZ(entity, partialTicks));
         final Vec3d motion = new Vec3d(entity.motionX, entity.motionY, entity.motionZ);
         final Vec3d start = motion.lengthSquared() > 1.0E-7D ? end.subtract(motion.normalize()
-                                                                                  .scale(Math.min(LIGHTNING_ARC_LENGTH, Math.sqrt(motion.lengthSquared())))) : end;
+                .scale(Math.min(LIGHTNING_ARC_LENGTH, Math.sqrt(motion.lengthSquared())))) : end;
         Minecraft.getMinecraft().effectRenderer.addEffect(new ParticleLightning(entity.world, start.x, start.y, start.z, end.x, end.y, end.z, entity.getColor(), 0.8F, false, 0.55F, 6));
         trail.lastSampleTick = sampleTick;
     }
@@ -250,7 +250,9 @@ public class RenderRangedAttack extends Render<EntityRangedAttack> {
     public void renderWisps(RenderWorldLastEvent event) {
         final Minecraft minecraft = Minecraft.getMinecraft();
         if ((minecraft.world == null) || (minecraft.getRenderViewEntity() == null)) {
-            this.trails.clear();
+            if (!this.trails.isEmpty()) {
+                this.trails.clear();
+            }
             return;
         }
 

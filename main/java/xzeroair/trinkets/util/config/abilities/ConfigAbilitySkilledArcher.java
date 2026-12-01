@@ -6,8 +6,6 @@ import xzeroair.trinkets.util.ConstantsConfigLang;
 
 public class ConfigAbilitySkilledArcher {
 
-    private final String LANG_PREFIX = ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER;
-
     public ConfigAbilitySkilledArcher() {
         this(20F);
     }
@@ -22,64 +20,65 @@ public class ConfigAbilitySkilledArcher {
     @Config.LangKey(ConstantsConfigLang.REGISTRY_ENABLED)
     public boolean ENABLED = true;
 
-    @Config.Comment("how much Mana should this ability initially cost")
-    @Config.Name("01. Charge Shot Cost")
-    @Config.LangKey(LANG_PREFIX + ".cost")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_COST_COMMENT)
+    @Config.Name("01. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_COST_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_COST)
     public float CHARGE_SHOT_COST;
 
-    @Config.Comment("If a fully charged shot should explode on impact causing splash damage")
-    @Config.Name("02. Full Charge Explodes")
-    @Config.LangKey(LANG_PREFIX + ".explode")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_EXPLODES_COMMENT)
+    @Config.Name("02. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_EXPLODES_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_EXPLODES)
     public boolean CHARGE_SHOT_EXPLODES = true;
 
-    @Config.Comment("Scaling mode to determine damage")
-    @Config.Name("03. Scaling Mode")
-    @Config.LangKey(LANG_PREFIX + ".scaling.mode")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_SCALING_MODE_COMMENT)
+    @Config.Name("03. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_SCALING_MODE_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_SCALING_MODE)
     public BowScalingMode SCALING_MODE = BowScalingMode.KINETIC;
 
-    @Config.Comment("How long in ticks before the bow is fully drawn. Modified by Bow weight")
-    @Config.Name("04. Draw Time")
-    @Config.LangKey(LANG_PREFIX + ".max.draw")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DRAW_TIME_COMMENT)
+    @Config.Name("04. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DRAW_TIME_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DRAW_TIME)
     @Config.RangeInt(min = 12, max = 72000)
     public int CHARGE_SHOT_TIME = 60;
 
-    @Config.Comment("")
-    @Config.Name("05. Damage Multiplier")
-    @Config.LangKey(LANG_PREFIX + ".base.multiplier")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DAMAGE_MULTIPLIER_COMMENT)
+    @Config.Name("05. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DAMAGE_MULTIPLIER_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DAMAGE_MULTIPLIER)
     public float CHARGE_SHOT_DAMAGE_MULTI = 1.5F;
 
-    @Config.Comment("")
-    @Config.Name("06. Minimum Damage Multiplier")
-    @Config.LangKey(LANG_PREFIX + ".minimum.damage.multiplier")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_MINIMUM_DAMAGE_MULTIPLIER_COMMENT)
+    @Config.Name("06. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_MINIMUM_DAMAGE_MULTIPLIER_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_MINIMUM_DAMAGE_MULTIPLIER)
 
     public float CHARGE_SHOT_MIN_DAMAGE_MULTI = 1F;
 
-    @Config.Comment("")
-    @Config.Name("07. Mana Usage Bonus")
-    @Config.LangKey(LANG_PREFIX + ".mana.damage.multiplier")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_MANA_DAMAGE_MULTIPLIER_COMMENT)
+    @Config.Name("07. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_MANA_DAMAGE_MULTIPLIER_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_MANA_DAMAGE_MULTIPLIER)
     public float CHARGE_SHOT_MANA_DAMAGE_MULTI = 1F;
 
-    @Config.Comment("")
-    @Config.Name("08. Default Bow Weight")
-    @Config.LangKey(LANG_PREFIX + ".bow.weights.default")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DEFAULT_WEIGHT_COMMENT)
+    @Config.Name("08. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DEFAULT_WEIGHT_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_DEFAULT_WEIGHT)
     public float DEFAULT_WEIGHT = 60f;
 
-    @Config.Comment("Items that do not count as a bow")
-    @Config.Name("09. Bow Blacklist")
-    @Config.LangKey(LANG_PREFIX + ".bow.blacklist")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_BOW_BLACKLIST_COMMENT)
+    @Config.Name("09. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_BOW_BLACKLIST_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_BOW_BLACKLIST)
     public String[] BOW_BLACKLIST = {
-            //@formatter:off
-            "*:*crossbow*"
-            //@formatter:on
+            "{\"item\":\"*:*crossbow*\"}"
     };
 
-    @Config.Comment("Bow Weights to determine damage")
-    @Config.Name("10. Bow Weights")
-    @Config.LangKey(LANG_PREFIX + ".bow.weights")
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_BOW_WEIGHTS_COMMENT)
+    @Config.Name("10. " + ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_BOW_WEIGHTS_NAME)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_SKILLED_ARCHER_BOW_WEIGHTS)
     public String[] BOWS = {
-            //@formatter:off
-            "minecraft:bow;*;40.0",
-            "spartanweaponry:longbow_wood;*;70.0"
-            //@formatter:on
+            "{\"item\":\"minecraft:bow\",\"weight\":40.0}",
+            "{\"item\":\"spartanweaponry:longbow_wood\",\"weight\":70.0}"
     };
+
+    @Config.Name("11. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
 }

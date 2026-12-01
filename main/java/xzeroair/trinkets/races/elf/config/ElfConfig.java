@@ -4,10 +4,10 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.races.elf.config.elements.*;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilitySkilledArcher;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
-import xzeroair.trinkets.util.config.race.RaceMagicConfig;
-import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.config.race.RaceSizeConfig;
 
 public class ElfConfig {
 
@@ -16,7 +16,7 @@ public class ElfConfig {
     public ElfConfig() {
     }
 
-    /// Default Abilities
+    // Default abilities
     @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES)
@@ -70,21 +70,24 @@ public class ElfConfig {
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-			"Name:generic.movementSpeed, Amount:0.1, Operation:1",
-			"Name:generic.attackSpeed, Amount:0.3, Operation:1"
-			//@formatter:on
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":1.0,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":50,\"operation\":0}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.1,\"operation\":1}",
+            "{\"attribute\":\"generic.attackSpeed\",\"amount\":0.3,\"operation\":1}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.2,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"biomeType\",\"equals\":\"FOREST\"}]}}}",
+            "{\"attribute\":\"generic.attackSpeed\",\"amount\":0.5,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"biomeType\",\"equals\":\"FOREST\"}]}}}",
+            "{\"attribute\":\"xat.jump\",\"amount\":0.2,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"biomeType\",\"equals\":\"FOREST\"}]}}}"
     };
 
-    @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC)
-    public RaceMagicConfig MAGIC = new RaceMagicConfig(200);
 
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_SIZE_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_SIZE_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_SIZE)
-    public RaceSizeConfig SIZE = new RaceSizeConfig(100, 100);
+    public RaceSizeConfig SIZE = new RaceSizeConfig(100, 100, 0, -4);
 
     @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_COMMENT)
@@ -142,9 +145,14 @@ public class ElfConfig {
         @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WATER_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WATER)
         public ConfigWaterElf WATER = new ConfigWaterElf();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS_WOOD)
+        public ConfigWoodElf WOOD = new ConfigWoodElf();
     }
 
-    /// Default Compat
+    // Default compatibility settings
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_COMPAT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_COMPAT)
@@ -157,7 +165,13 @@ public class ElfConfig {
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
 
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{}, new String[]{});
+
     }
+
     @Config.Name(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RACES_EQUIPMENT_WEIGHT)

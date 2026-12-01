@@ -3,7 +3,6 @@ package xzeroair.trinkets.races.goblin;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityCreeper;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
@@ -12,6 +11,7 @@ import xzeroair.trinkets.capabilities.race.EntityProperties;
 import xzeroair.trinkets.capabilities.race.RaceCache;
 import xzeroair.trinkets.client.races.IRenderRaceHandler;
 import xzeroair.trinkets.client.races.goblin.RaceGoblinRenderer;
+import xzeroair.trinkets.entity.EntityAlphaWolf;
 import xzeroair.trinkets.init.Elements;
 import xzeroair.trinkets.init.EntityRaces;
 import xzeroair.trinkets.races.EntityRacePropertiesHandler;
@@ -30,7 +30,10 @@ import xzeroair.trinkets.traits.abilities.elements.water.AbilityWaterImmunity;
 import xzeroair.trinkets.traits.abilities.other.AbilityWolfMount;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
-import xzeroair.trinkets.util.helpers.DamageTypeConfigParser;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
+import xzeroair.trinkets.util.config.race.ConfigRaceEquipmentWeight;
+import xzeroair.trinkets.util.damage.DamageTypeConfigParser;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper;
 
 import javax.annotation.Nonnull;
@@ -115,6 +118,11 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
     }
 
     @Override
+    protected void addWoodAbilities(Element element) {
+        this.addSurvivalAbilities(this.CONFIG.ELEMENTS.WOOD.COMPAT.SURVIVAL, element);
+    }
+
+    @Override
     protected void addNeutralAbilities() {
         this.addSurvivalAbilities(this.CONFIG.COMPAT.SURVIVAL);
     }
@@ -130,26 +138,29 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
 
     @Override
     public float isHurt(DamageSource source, float dmg) {
-        dmg *= DamageTypeConfigParser.parseDamageTypeConfig(1, source, dmg, this.raceCache.getPrimaryElement(), this.getElementDamageTypesToIgnore())
-                .getSecond();
+        float amount = dmg * DamageTypeConfigParser.parseDamageTypeConfig(1, source, dmg,
+                this.raceCache.getPrimaryElement(), this.getElementDamageTypesToIgnore()).getSecond();
+        return this.applyHurtRules(source, amount);
+    }
+
+    @Override
+    public float applyHurtRules(DamageSource source, float damage) {
         if (this.CONFIG.NATURAL_RESISTANCE_TO_EXPLOSIVES) {
             if (source.isExplosion()) {
-//                if (!TrinketHelper.AccessoryCheck(entity, ModItems.trinkets.TrinketDamageShield)) {
                 final float maxHP = this.getEntity().getHealth();
                 final float modifier = ((maxHP * 100) / 20F) * 0.01F;
                 final float clampModifier = MathHelper.clamp(modifier, 0.01F, 1F);
-                return dmg * clampModifier;
-//                }
+                return damage * clampModifier;
             }
             if (source.isFireDamage()) {
                 float modifier = 0.8F;
                 if (source.getDamageType().equals(DamageSource.LAVA.getDamageType())) {
                     modifier = 0.5f;
                 }
-                return dmg * modifier;
+                return damage * modifier;
             }
         }
-        return dmg;
+        return damage;
     }
 
     @Override
@@ -168,6 +179,16 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
             }
         }
         return attack;
+    }
+
+    @Override
+    public double getEquipmentWeight() {
+        return this.getEquipmentWeight(this.CONFIG.EQUIPMENT_WEIGHT.ENABLED, this.CONFIG.EQUIPMENT_WEIGHT.EQUIPMENT);
+    }
+
+    @Override
+    public ConfigRaceEquipmentWeight getEquipmentWeightConfig() {
+        return this.CONFIG.EQUIPMENT_WEIGHT;
     }
 
     @Override
@@ -191,6 +212,8 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.ATTRIBUTES;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.ATTRIBUTES;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.ATTRIBUTES;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.ATTRIBUTES;
         }
@@ -218,6 +241,8 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.EFFECTS_TO_ADD;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.EFFECTS_TO_ADD;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.EFFECTS_TO_ADD;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.EFFECTS_TO_ADD;
         }
@@ -245,10 +270,41 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.EFFECTS_TO_REMOVE;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.EFFECTS_TO_REMOVE;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.EFFECTS_TO_REMOVE;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.EFFECTS_TO_REMOVE;
         }
         return this.CONFIG.EFFECTS_TO_REMOVE;
+    }
+
+    @Override
+    public ConfigDDD getDDDConfig() {
+        Element element = this.getRaceCache().getPrimaryElement();
+        if (element == Elements.AIR) {
+            return this.CONFIG.ELEMENTS.AIR.COMPAT.DDD;
+        } else if (element == Elements.DARK) {
+            return this.CONFIG.ELEMENTS.DARK.COMPAT.DDD;
+        } else if (element == Elements.EARTH) {
+            return this.CONFIG.ELEMENTS.EARTH.COMPAT.DDD;
+        } else if (element == Elements.FIRE) {
+            return this.CONFIG.ELEMENTS.FIRE.COMPAT.DDD;
+        } else if (element == Elements.ICE) {
+            return this.CONFIG.ELEMENTS.ICE.COMPAT.DDD;
+        } else if (element == Elements.LIGHT) {
+            return this.CONFIG.ELEMENTS.LIGHT.COMPAT.DDD;
+        } else if (element == Elements.LIGHTNING) {
+            return this.CONFIG.ELEMENTS.LIGHTNING.COMPAT.DDD;
+        } else if (element == Elements.POISON) {
+            return this.CONFIG.ELEMENTS.POISON.COMPAT.DDD;
+        } else if (element == Elements.VOID) {
+            return this.CONFIG.ELEMENTS.VOID.COMPAT.DDD;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.COMPAT.DDD;
+        } else if (element == Elements.WATER) {
+            return this.CONFIG.ELEMENTS.WATER.COMPAT.DDD;
+        }
+        return this.CONFIG.COMPAT.DDD;
     }
 
     @Override
@@ -272,6 +328,8 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
             return this.CONFIG.ELEMENTS.POISON.DAMAGE_TYPES_TO_IGNORE;
         } else if (element == Elements.VOID) {
             return this.CONFIG.ELEMENTS.VOID.DAMAGE_TYPES_TO_IGNORE;
+        } else if (element == Elements.WOOD) {
+            return this.CONFIG.ELEMENTS.WOOD.DAMAGE_TYPES_TO_IGNORE;
         } else if (element == Elements.WATER) {
             return this.CONFIG.ELEMENTS.WATER.DAMAGE_TYPES_TO_IGNORE;
         }
@@ -281,15 +339,12 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
     @Override
     public void whileTransformed() {
         super.whileTransformed();
-        this.applyEquipmentWeight(this.CONFIG.EQUIPMENT_WEIGHT.ENABLED, this.CONFIG.EQUIPMENT_WEIGHT.EQUIPMENT, false);
-        PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getElementEffectsToRemove());
-        PotionHelper.addAllPotionEffectsFromConfig(this.getEntity(), true, this.getElementEffectsToAdd());
         this.checkMount();
     }
 
     @Override
     public boolean isAttacked(DamageSource source, float dmg) {
-        if (!this.getEntity().world.isRemote) {
+        if (EntityHelper.isServerWorld(this.getEntity())) {
             boolean result = DamageTypeConfigParser.parseDamageTypeConfig(0, source, dmg, this.raceCache.getPrimaryElement(), this.getElementDamageTypesToIgnore())
                     .getFirst();
             return !result;
@@ -305,13 +360,16 @@ public class RaceGoblin extends EntityRacePropertiesHandler {
 
     @Override
     public void endTransformation() {
-        this.clearEquipmentWeight();
         PotionHelper.removeAllPotionEffectsFromConfig(this.getEntity(), this.getElementEffectsToAdd());
     }
 
+
     @Override
-    public boolean potionBeingApplied(PotionEffect effect) {
-        return PotionHelper.isPotionEffect(effect, this.getElementEffectsToRemove());
+    public void onLogout() {
+        if (this.getProperties().getCurrentRaceCache().compareRace(EntityRaces.goblin)
+                && this.getEntity().getRidingEntity() instanceof EntityAlphaWolf) {
+            this.getEntity().dismountRidingEntity();
+        }
     }
 
     @Override

@@ -4,11 +4,11 @@ import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.blocks.ConfigBlocksMain;
 import xzeroair.trinkets.util.config.damage.DamageTypeConfig;
-import xzeroair.trinkets.util.config.elements.TrinketElementsConfig;
 import xzeroair.trinkets.util.config.mana.EntityManaConfig;
 import xzeroair.trinkets.util.config.potions.ConfigPotionMain;
 import xzeroair.trinkets.util.config.race.ConfigRaces;
 import xzeroair.trinkets.util.config.trinkets.TrinketItemsConfig;
+import xzeroair.trinkets.util.helpers.DebugHelper;
 
 public class ServerConfig {
 
@@ -78,6 +78,7 @@ public class ServerConfig {
     @Config.Name(ConstantsConfigLang.CONFIG_ITEMS_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ITEMS_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ITEMS)
+    @Config.Ignore
     public TrinketItemsConfig ITEMS = new TrinketItemsConfig();
 
     @Config.Name(ConstantsConfigLang.CONFIG_MAGIC_NAME)
@@ -96,10 +97,6 @@ public class ServerConfig {
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES)
     public ConfigDefaultAbilityStorage ABILITIES = new ConfigDefaultAbilityStorage();
 
-    @Config.Name(ConstantsConfigLang.CONFIG_ELEMENTS_NAME)
-    @Config.Comment(ConstantsConfigLang.CONFIG_ELEMENTS_COMMENT)
-    @Config.LangKey(ConstantsConfigLang.CONFIG_ELEMENTS)
-    public TrinketElementsConfig ELEMENTS = new TrinketElementsConfig();
 
     @Config.Name(ConstantsConfigLang.CONFIG_DAMAGE_PROPERTIES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_PROPERTIES_COMMENT)
@@ -112,23 +109,18 @@ public class ServerConfig {
     public MiscConfigs MISC = new MiscConfigs();
 
     public class MiscConfigs {
+
         @Config.RequiresWorldRestart
-        @Config.Comment("Does Depth Strider Stack with Swim Speed Attributes?")
-        @Config.Name("Depth Strider Stacks")
-        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC + ".depth")
+        @Config.Comment(ConstantsConfigLang.CONFIG_MISC_DEPTH_COMMENT)
+        @Config.Name(ConstantsConfigLang.CONFIG_MISC_DEPTH_NAME)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC_DEPTH)
         public boolean DEPTH_STACKS = false;
 
         @Config.RequiresWorldRestart
-        @Config.Comment("Does Underwater Strider from Rins So many Enchantments Stack with Swim Speed Attributes?")
-        @Config.Name("Underwater Strider Stacks")
-        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC + ".sme.underwaterstrider")
+        @Config.Comment(ConstantsConfigLang.CONFIG_MISC_UNDERWATER_STRIDER_COMMENT)
+        @Config.Name(ConstantsConfigLang.CONFIG_MISC_UNDERWATER_STRIDER_NAME)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC_UNDERWATER_STRIDER)
         public boolean STRIDER_STACKS = false;
-
-        @Config.RequiresWorldRestart
-        @Config.Comment("If enabled, the player will be unable to move when transforming from one race to another")
-        @Config.Name("Prevent Movement while transforming")
-        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC + ".movement")
-        public boolean MOVEMENT = false;
 
         @Config.RequiresWorldRestart
         @Config.Comment(ConstantsConfigLang.CONFIG_MISC_SWIMMING_COMMENT)
@@ -136,20 +128,25 @@ public class ServerConfig {
         @Config.LangKey(ConstantsConfigLang.CONFIG_MISC_SWIMMING)
         public boolean SWIMMING = true;
 
-        @Config.Comment("Vanilla MC doesn't handle interaction with increased reach properly, this fixes it")
-        @Config.Name("Reach Interaction Fix")
-        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC + ".interaction.fix")
+        @Config.Comment(ConstantsConfigLang.CONFIG_MISC_REACH_COMMENT)
+        @Config.Name(ConstantsConfigLang.CONFIG_MISC_REACH_NAME)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC_REACH)
         public boolean REACH = true;
 
-        @Config.Comment("The VIP list may be unaccessible under some circumstance, use this to shorten game launching time.")
-        @Config.Name("VIP")
-        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC + ".vip")
+        @Config.Comment(ConstantsConfigLang.CONFIG_MISC_VIP_COMMENT)
+        @Config.Name(ConstantsConfigLang.CONFIG_MISC_VIP_NAME)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC_VIP)
         public boolean VIPS = true;
 
-        @Config.Comment("Hidden feature, add anything into this list to disable it.")
-        @Config.Name("Blessings")
-        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC + ".blessings")
+        @Config.Comment(ConstantsConfigLang.CONFIG_MISC_BLESSINGS_COMMENT)
+        @Config.Name(ConstantsConfigLang.CONFIG_MISC_BLESSINGS_NAME)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_MISC_BLESSINGS)
         public String[] Blessings = {};
+
+        @Config.Name(ConstantsConfigLang.CONFIG_DEBUG_LOGGING_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DEBUG_LOGGING_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DEBUG_LOGGING)
+        public DebugHelper.Mode DEBUG_LOGGING = DebugHelper.Mode.OFF;
     }
 
 }

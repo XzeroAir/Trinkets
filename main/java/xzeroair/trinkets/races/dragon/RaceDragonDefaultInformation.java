@@ -7,11 +7,10 @@ import xzeroair.trinkets.util.TrinketsConfig;
 public class RaceDragonDefaultInformation extends RaceDefaultInformationWrapper {
 
     public enum DragonWingsVariant {
-        //@formatter:off
+
         Normal(0),
         Angel(1),
         HIDDEN(99);
-        //@formatter:on
 
         private final int id;
 
@@ -54,6 +53,11 @@ public class RaceDragonDefaultInformation extends RaceDefaultInformationWrapper 
         /// Horns Inverted
         /// Dragon Horns
         return 3;
+    }
+
+    @Override
+    public int getGenderSizeOffset(int gender) {
+        return this.serverConfig.SIZE.getGenderOffset(gender);
     }
 
     @Override

@@ -33,7 +33,7 @@ public interface IRaceHandler {
     default void endTransformation() {
     }
 
-    default void whileTranforming() {
+    default void whileTransforming() {
 
     }
 

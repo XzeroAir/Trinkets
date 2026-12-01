@@ -20,7 +20,6 @@ import org.apache.logging.log4j.Logger;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.capabilities.CapabilitiesHandler;
 import xzeroair.trinkets.commands.CommandMain;
-import xzeroair.trinkets.dev.DevBondedHudTools;
 import xzeroair.trinkets.compatibility.ModCompat;
 import xzeroair.trinkets.init.ModBlocks;
 import xzeroair.trinkets.init.ModItems;
@@ -31,7 +30,6 @@ import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.config.ConfigHelper;
-import xzeroair.trinkets.util.config.TrinketsConfigEvent;
 import xzeroair.trinkets.vip.VIPHandler;
 
 import javax.annotation.Nonnull;
@@ -94,7 +92,6 @@ public class Trinkets {
         MOD_COMPAT.preInitChecks();
         config = TrinketsConfig.readConfig(new Configuration(new File(directory.getPath(), Reference.configPath + ".cfg")));
 
-
         Element.registerElements();
         LOGGER.info("Setting Up Races");
         EntityRace.registerRaces();
@@ -102,10 +99,8 @@ public class Trinkets {
         ModBlocks.registerBlocks();
         LOGGER.info("Setting Up Items");
         ModItems.registerItems();
-        //Capabilities
         LOGGER.info("Setting Up Capabilities");
         Capabilities.init();
-        //Network
         LOGGER.info("Setting Up Networking");
         NetworkHandler.INSTANCE.init();
 
@@ -117,7 +112,7 @@ public class Trinkets {
     public void init(FMLInitializationEvent event) {
         NetworkRegistry.INSTANCE.registerGuiHandler(instance, proxy);
 
-        //TODO Add Reskillable Support?
+        // TODO: Add optional Reskillable support. Keep the registration sketch for reference.
         //		if (Loader.isModLoaded("reskillable")) {
         //			codersafterdark.reskillable.api.ReskillableRegistries.UNLOCKABLES.register(
         //					new ReskillableTrait()
@@ -132,7 +127,6 @@ public class Trinkets {
 
         proxy.postInit(event);
         ConfigHelper.TrinketConfigStorage.init();
-        MinecraftForge.EVENT_BUS.register(TrinketsConfigEvent.instance);
 
         if (config.hasChanged()) {
             config.save();
@@ -153,20 +147,6 @@ public class Trinkets {
             }
         }
         event.registerServerCommand(new CommandMain());
-        DevBondedHudTools.register(event);
     }
 
-    //	static {
-    //		FluidRegistry.enableUniversalBucket();
-    //	}
-    //	@EventHandler
-    //	public void fingerprintViolated(FMLFingerprintViolationEvent event) {
-    //
-    //		System.err.println("\n\n\nInvalid signature for "+Reference.NAME
-    //				+ "\nSomeone might have messed with the JAR file of the mod"
-    //				+"\nMake sure to only download from the official source"
-    //				+"\nhttps://www.curseforge.com/minecraft/mc-mods/trinkets-and-baubles"
-    //				+ "\n\n");
-    //
-    //	}
 }

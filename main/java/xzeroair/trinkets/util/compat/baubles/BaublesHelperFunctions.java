@@ -29,7 +29,8 @@ public class BaublesHelperFunctions {
             final int Y = TrinketsConfig.CLIENT.GUI.BUTTON.Y;
             final int Width = TrinketsConfig.CLIENT.GUI.BUTTON.BUTTON_WIDTH;
             final int Height = TrinketsConfig.CLIENT.GUI.BUTTON.BUTTON_HEIGHT;
-            event.getButtonList().add(new TrinketGuiButton(ID, gui, X, Y, Width, Height, I18n.format("gui.xat.button.open")));
+            event.getButtonList()
+                    .add(new TrinketGuiButton(ID, gui, X, Y, Width, Height, I18n.format("gui.xat.button.open")));
         }
     }
 

@@ -8,7 +8,7 @@ import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 
 public interface IFirstAidAbility extends IAbilityInterface {
 
-	@Method(modid = "firstaid")
-	boolean firstAidHit(EntityLivingBase entity, DamageSource source, float undistributedDmg, AbstractPlayerDamageModel before, AbstractPlayerDamageModel after);
+    @Method(modid = "firstaid")
+    boolean firstAidHit(EntityLivingBase entity, DamageSource source, float undistributedDmg, AbstractPlayerDamageModel before, AbstractPlayerDamageModel after);
 
 }

@@ -16,6 +16,7 @@ import xzeroair.trinkets.traits.abilities.AbilityRepel;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.TrinketsConfig;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.trinkets.ConfigPolarizedStone;
 
 import javax.annotation.Nonnull;
@@ -39,7 +40,6 @@ public class TrinketPolarized extends AccessoryBase {
 
     @Override
     public String getTranslationKey(@Nonnull ItemStack stack) {
-        // Name + Item Damage equals the Lang File Name
         return super.getTranslationKey();
     }
 
@@ -64,6 +64,11 @@ public class TrinketPolarized extends AccessoryBase {
     }
 
     @Override
+    public ConfigDDD getDDDConfig(ItemStack stack) {
+        return this.CONFIG.COMPAT.DDD;
+    }
+
+    @Override
     public String[] getDamageTypesToIgnoreConfig() {
         return this.CONFIG.DAMAGE_TYPES_TO_IGNORE;
     }
@@ -77,15 +82,17 @@ public class TrinketPolarized extends AccessoryBase {
     @SideOnly(Side.CLIENT)
     public void registerModels() {
         final ModelResourceLocation normal = new ModelResourceLocation(this.getRegistryName().toString(), "inventory");
-        final ModelResourceLocation magnet = new ModelResourceLocation(this.getRegistryName().toString() + "_magnet", "inventory");
-        final ModelResourceLocation repel = new ModelResourceLocation(this.getRegistryName().toString() + "_repell", "inventory");
-        final ModelResourceLocation both = new ModelResourceLocation(this.getRegistryName().toString() + "_both", "inventory");
+        final ModelResourceLocation magnet = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_magnet", "inventory");
+        final ModelResourceLocation repel = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_repell", "inventory");
+        final ModelResourceLocation both = new ModelResourceLocation(this.getRegistryName()
+                .toString() + "_both", "inventory");
         ModelBakery.registerItemVariants(this, normal, magnet, repel, both);
         ModelLoader.setCustomMeshDefinition(this, stack -> {
             TrinketProperties prop = Capabilities.getTrinketProperties(stack, new TrinketProperties(stack), (prop1, emptyProp) -> prop1);
-//            prop.loadFromNBT(prop.getTag());
-            final boolean main = (prop != null) && prop.mainAbility();//this.getTagCompoundSafe(stack).getBoolean("main.ability");
-            final boolean alt = (prop != null) && prop.altAbility();//this.getTagCompoundSafe(stack).getBoolean("alt.ability");
+            final boolean main = (prop != null) && prop.mainAbility();
+            final boolean alt = (prop != null) && prop.altAbility();
             if (main && alt) {
                 return both;
             } else if (main) {

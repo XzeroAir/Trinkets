@@ -11,13 +11,13 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.api.MagicHelper;
 import xzeroair.trinkets.init.ModPotionTypes;
 import xzeroair.trinkets.util.ConstantsResourceLocations;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.compat.SurvivalCompat;
-import xzeroair.trinkets.util.helpers.MagicHelper;
+import xzeroair.trinkets.util.config.potions.PotionRecoveryConfig;
 
 public class BasePotion extends Potion {
 
@@ -61,9 +61,7 @@ public class BasePotion extends Potion {
         }
         mc.getTextureManager().bindTexture(this.getTexture());
         if ((this.indexX >= 0) && (this.indexY >= 0)) {
-            //		int i1 = this.getStatusIconIndex();
-            int i1 = (this.indexX + this.indexY) * 8;//this.getStatusIconIndex();
-            Gui.drawModalRectWithCustomSizedTexture(x + 6, y + 7, ((i1 % 8) * 18), 198 + ((i1 / 8) * 18), 18, 18, 256, 256);
+            Gui.drawModalRectWithCustomSizedTexture(x + 6, y + 7, this.indexX * 18, 198 + (this.indexY * 18), 18, 18, 256, 256);
         } else {
             Gui.drawModalRectWithCustomSizedTexture(x + 6, y + 7, 0, 0, 18, 18, 18, 18);
         }
@@ -83,9 +81,7 @@ public class BasePotion extends Potion {
         }
         mc.getTextureManager().bindTexture(this.getTexture());
         if ((this.indexX >= 0) && (this.indexY >= 0)) {
-            //		int i1 = this.getStatusIconIndex();
-            int i1 = (this.indexX + this.indexY) * 8;//this.getStatusIconIndex();
-            Gui.drawModalRectWithCustomSizedTexture(x + 3, y + 3, (i1 % 8) * 18, 198 + ((i1 / 8) * 18), 18, 18, 256, 256);
+            Gui.drawModalRectWithCustomSizedTexture(x + 3, y + 3, this.indexX * 18, 198 + (this.indexY * 18), 18, 18, 256, 256);
         } else {
             Gui.drawModalRectWithCustomSizedTexture(x + 3, y + 3, 0, 0, 18, 18, 18, 18);
         }
@@ -103,37 +99,29 @@ public class BasePotion extends Potion {
 
     @Override
     public void affectEntity(Entity source, Entity indirectSource, EntityLivingBase entity, int amplifier, double health) {
-        Capabilities.getEntityProperties(entity, prop -> {
-            if (this.name.equals(ModPotionTypes.restore)) {
-                prop.setImbuedRaceCache(null);
-                MagicHelper.refillMana(entity);
-            } else {
-                if (this.name.equals(ModPotionTypes.advancedGlowing)) {
-                    MagicHelper.refillMana(entity);
-                } else if (this.name.equals(ModPotionTypes.enhancedGlittering)) {
-                    MagicHelper.refillManaByPercentage(entity, 0.5F);
-                } else {
-                    MagicHelper.refillManaByPercentage(entity, 0.25F);
-                }
-            }
-        });
-        float heals = 0;
+        PotionRecoveryConfig recovery;
         int thirst = 0;
         int saturation = 0;
-        if (this.name.equals(ModPotionTypes.restore) || this.name.equals(ModPotionTypes.advancedGlowing)) {
-            heals = entity.getMaxHealth();
+        if (this.name.equals(ModPotionTypes.advancedGlowing)) {
+            recovery = TrinketsConfig.SERVER.POTIONS.GLOWING;
             thirst = 20;
             saturation = 20;
         } else if (this.name.equals(ModPotionTypes.enhancedGlittering)) {
-            entity.addPotionEffect(new PotionEffect(MobEffects.ABSORPTION, 300, 0, false, false));
-            heals = entity.getMaxHealth() * 0.5F;
+            recovery = TrinketsConfig.SERVER.POTIONS.GLITTERING;
             thirst = 10;
             saturation = 10;
-        } else {
-            heals = entity.getMaxHealth() * 0.25F;
+        } else if (this.name.equals(ModPotionTypes.baseSparkling)) {
+            recovery = TrinketsConfig.SERVER.POTIONS.SPARKLING;
             thirst = 5;
             saturation = 0;
+        } else {
+            return;
         }
+        MagicHelper.refillManaByPercentage(entity, recovery.manaRecovery / 100F);
+        if (this.name.equals(ModPotionTypes.enhancedGlittering)) {
+            entity.addPotionEffect(new PotionEffect(MobEffects.ABSORPTION, 300, 0, false, false));
+        }
+        float heals = entity.getMaxHealth() * (recovery.healthRecovery / 100F);
         if (heals > 0) {
             entity.heal(heals);
         }

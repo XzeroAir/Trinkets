@@ -1,18 +1,61 @@
 package xzeroair.trinkets.util.helpers;
 
+import com.google.gson.JsonObject;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Loader;
-import xzeroair.trinkets.util.config.ConfigHelper;
+import xzeroair.trinkets.Trinkets;
+import xzeroair.trinkets.client.ConstantsTextureResourceLocation;
+import xzeroair.trinkets.races.EntityRace;
+import xzeroair.trinkets.traits.elements.Element;
+import xzeroair.trinkets.util.rules.RuleEffects;
+import xzeroair.trinkets.util.rules.RuleJson;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class PotionHelper {
 
+    public static ResourceLocation getPotionIconForRace(EntityRace race, Element element) {
+        switch (race.getName().toLowerCase()) {
+            case "dwarf":
+                return ConstantsTextureResourceLocation.DWARF;
+            case "elf":
+                return ConstantsTextureResourceLocation.ELF;
+            case "fairy":
+                return ConstantsTextureResourceLocation.FAIRY;
+            case "goblin":
+                return ConstantsTextureResourceLocation.GOBLIN;
+            case "faelis":
+                return ConstantsTextureResourceLocation.FAELIS;
+            case "titan":
+                return ConstantsTextureResourceLocation.TITAN;
+            case "dragon":
+                switch (element.getName().toLowerCase()) {
+                    case "fire":
+                        return ConstantsTextureResourceLocation.DRAGON_FIRE;
+                    case "ice":
+                        return ConstantsTextureResourceLocation.DRAGON_ICE;
+                    case "lightning":
+                        return ConstantsTextureResourceLocation.DRAGON_LIGHTNING;
+                    default:
+                        return ConstantsTextureResourceLocation.DRAGON;
+                }
+            case "taurus":
+                return ConstantsTextureResourceLocation.TAURUS;
+            case "slime":
+                return ConstantsTextureResourceLocation.SLIME;
+            case "human":
+            default:
+                return ConstantsTextureResourceLocation.HUMAN;
+
+        }
+    }
+
     public static class PotionHolder {
+
         private Potion potion;
         private PotionEffect effect;
         private int duration;
@@ -39,42 +82,24 @@ public class PotionHelper {
         }
 
         private void initPotion(String config) {
-            if (!config.isEmpty()) {
-                String potionRegName = "";
-                String[] configString = config.split(":");
-                String modID = configString[0];
-                potionRegName = modID;
-                if (configString.length > 1) {
-                    String effectID = configString[1];
-                    potionRegName = modID + ":" + effectID;
-                } else {
-                    potionRegName = "minecraft:" + potionRegName;
-                }
-                Potion potion = Potion.getPotionFromResourceLocation(potionRegName);
+            if (config == null || config.trim().isEmpty()) {
+                return;
+            }
+            try {
+                JsonObject root = RuleJson.read(config);
+                RuleJson.fields(root, "id", "duration", "amplifier");
+                String id = RuleJson.registry(root.get("id"), "id");
+                int duration = root.has("duration") ? RuleJson.integer(root.get("duration"), "duration", 0) : 300;
+                int amplifier = root.has("amplifier") ? RuleJson.integer(root.get("amplifier"), "amplifier", 0) : 0;
+                Potion potion = Potion.getPotionFromResourceLocation(id);
                 if (potion != null) {
-                    int duration = 300;
-                    int amplifier = 0;
-                    if (configString.length > 2) {
-                        try {
-                            String durationString = configString[2];
-                            duration = Integer.parseInt(durationString);
-                        } catch (Exception ignored) {
-
-                        }
-                        if (configString.length > 3) {
-                            try {
-                                String amplifierString = configString[3];
-                                amplifier = Integer.parseInt(amplifierString);
-                            } catch (Exception ignored) {
-
-                            }
-                        }
-                    }
                     this.potion = potion;
                     this.duration = duration;
                     this.amplifier = amplifier;
                     this.effect = new PotionEffect(potion, duration, amplifier, false, false);
                 }
+            } catch (IllegalArgumentException e) {
+                Trinkets.LOGGER.warn("Invalid potion entry: {}", e.getMessage());
             }
         }
     }
@@ -96,20 +121,8 @@ public class PotionHelper {
         return null;
     }
 
-    public static boolean isPotionEffect(final PotionEffect effect, @Nonnull String... strings) {
-        for (String string : strings) {
-            if (isPotionEffect(effect, string)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public static boolean isPotionEffect(final PotionEffect effect, String string) {
-        if (effect != null) {
-            return StringUtils.parseResourceLocationSafely(effect.getPotion().getRegistryName(), string);
-        }
-        return false;
+    public static boolean isPotionEffect(EntityLivingBase entity, PotionEffect effect, @Nonnull String... strings) {
+        return effect != null && RuleEffects.blocks(entity, effect, strings);
     }
 
     public static boolean isPotionEffect(final PotionEffect effect, String modid, String name) {
@@ -146,118 +159,23 @@ public class PotionHelper {
 
     @Nullable
     public static Potion getPotionFromConfig(String string) {
-        final String config = ConfigHelper.cleanConfigEntry(string);
-        if (!config.isEmpty()) {
-            String[] configString = config.split(":");
-            String modID = configString[0];
-            String pot = modID;
-            if (configString.length > 1) {
-                String effectID = configString[1];
-                pot = modID + ":" + effectID;
-            } else {
-                pot = "minecraft:" + pot;
-            }
-            return Potion.getPotionFromResourceLocation(pot);
-        }
-        return null;
+        return getPotionHolder(string).getPotion();
     }
 
     @Nullable
     public static PotionEffect getPotionEffectFromConfig(String string) {
-        final String config = ConfigHelper.cleanConfigEntry(string);
-        if (!config.isEmpty()) {
-            String[] configString = config.split(":");
-            String modID = configString[0];
-            String pot = modID;
-            if (configString.length > 1) {
-                String effectID = configString[1];
-                pot = modID + ":" + effectID;
-            } else {
-                pot = "minecraft:" + pot;
-            }
-            Potion potion = Potion.getPotionFromResourceLocation(pot);
-            if (potion != null) {
-                int duration = 300;
-                int amplifier = 0;
-                if (configString.length > 2) {
-                    try {
-                        String durationString = configString[2];
-                        duration = Integer.parseInt(durationString);
-                    } catch (Exception ignored) {
-
-                    }
-                    if (configString.length > 3) {
-                        try {
-                            String amplifierString = configString[3];
-                            amplifier = Integer.parseInt(amplifierString);
-                        } catch (Exception ignored) {
-
-                        }
-                    }
-                }
-                return new PotionEffect(potion, duration, amplifier, false, false);
-            }
-        }
-        return null;
+        return getPotionHolder(string).getPotionEffect();
     }
 
     public static void addAllPotionEffectsFromConfig(EntityLivingBase entity, String... strings) {
-        addAllPotionEffectsFromConfig(entity, false, false, strings);
-    }
-
-    public static void addAllPotionEffectsFromConfig(EntityLivingBase entity, boolean isPerm, String... strings) {
-        addAllPotionEffectsFromConfig(entity, false, isPerm, strings);
-    }
-
-    public static void addAllPotionEffectsFromConfig(EntityLivingBase entity, boolean checkIfActive, boolean isPerm, String... strings) {
-        if (entity == null) {
-            return;
-        }
-        for (String string : strings) {
-            final String cleanString = ConfigHelper.cleanConfigEntry(string);
-            if (!cleanString.isEmpty()) {
-                final PotionHolder potion = PotionHelper.getPotionHolder(ConfigHelper.cleanConfigEntry(cleanString));
-                if (potion.getPotion() != null) {
-                    if (!entity.world.isRemote) {
-                        if (checkIfActive) {
-                            if (entity.getActivePotionMap().isEmpty() || entity.isPotionActive(potion.getPotion())) {
-                                entity.addPotionEffect(potion.getPotionEffect());
-                            }
-                        } else {
-                            entity.addPotionEffect(potion.getPotionEffect());
-                        }
-                    } else {
-                        if (isPerm && !entity.getActivePotionMap().isEmpty()) {
-                            try {
-                                PotionEffect pot = entity.getActivePotionEffect(potion.getPotion());
-                                if (pot != null) {
-                                    if (!pot.getIsPotionDurationMax()) {
-                                        pot.setPotionDurationMax(true);
-                                    }
-                                }
-                            } catch (Exception ignored) {
-                            }
-                        }
-                    }
-                }
-            }
+        if (entity != null) {
+            RuleEffects.receive(entity, strings);
         }
     }
 
     public static void removeAllPotionEffectsFromConfig(EntityLivingBase entity, String... strings) {
-        if (entity == null || entity.getActivePotionMap().isEmpty()) {
-            return;
-        }
-        for (String string : strings) {
-            final String cleanString = ConfigHelper.cleanConfigEntry(string);
-            if (!cleanString.isEmpty()) {
-                final PotionHolder potion = PotionHelper.getPotionHolder(cleanString);
-                if (potion.getPotion() != null) {
-                    if (entity.isPotionActive(potion.getPotion())) {
-                        entity.removePotionEffect(potion.getPotion());
-                    }
-                }
-            }
+        if (entity != null) {
+            RuleEffects.remove(entity, strings);
         }
     }
 }

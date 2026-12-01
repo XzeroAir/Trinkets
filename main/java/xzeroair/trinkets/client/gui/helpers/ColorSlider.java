@@ -145,7 +145,8 @@ public class ColorSlider {
 
     public void render(int mouseX, int mouseY, float partialTicks) {
         this.getColorField().drawTextBox();
-        DrawingHelper.Draw(this.x + this.width + 3, this.y + 1, 0, 0, 0, 0, 0, 18, 18, 0, 0, ((this.getR().getSliderValue())), ((this.getG().getSliderValue())), ((this.getB().getSliderValue())), 1F);
+        DrawingHelper.Draw(this.x + this.width + 3, this.y + 1, 0, 0, 0, 0, 0, 18, 18, 0, 0, ((this.getR()
+                .getSliderValue())), ((this.getG().getSliderValue())), ((this.getB().getSliderValue())), 1F);
         DrawingHelper.Draw(this.x + this.width + 3, this.y + 1, 0, 0, 0, 0, 0, 4, 4, 0, 0, this.defaultColorR, this.defaultColorG, this.defaultColorB, 1F);
     }
 

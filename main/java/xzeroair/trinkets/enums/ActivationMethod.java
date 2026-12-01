@@ -2,12 +2,10 @@ package xzeroair.trinkets.enums;
 
 public enum ActivationMethod {
 
-    //@formatter:off
     SNEAK("Sneak", 0),
     STAND("Stand", 1),
     ALWAYS("Always", 2),
     NEVER("Never", 99);
-    //@formatter:on
 
     private String name;
     private int id;

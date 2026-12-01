@@ -70,13 +70,17 @@ public class EntityAIKnightTarget extends EntityAITarget {
             return false;
         }
         return Capabilities.getEntityProperties(summoner, false, (summonerProperties, result) -> {
-            final IAbilityInterface summonerAbility = summonerProperties.getAbilityHandler().getAbility(LINKED_VITALITY);
-            if (!(summonerAbility instanceof AbilityLinkedVitality) || !target.getUniqueID().equals(((AbilityLinkedVitality) summonerAbility).getLinkedPartnerUUID())) {
+            final IAbilityInterface summonerAbility = summonerProperties.getAbilityHandler()
+                    .getAbility(LINKED_VITALITY);
+            if (!(summonerAbility instanceof AbilityLinkedVitality) || !target.getUniqueID()
+                    .equals(((AbilityLinkedVitality) summonerAbility).getLinkedPartnerUUID())) {
                 return false;
             }
             return Capabilities.getEntityProperties(target, false, (targetProperties, targetResult) -> {
-                final IAbilityInterface targetAbility = targetProperties.getAbilityHandler().getAbility(LINKED_VITALITY);
-                return targetAbility instanceof AbilityLinkedVitality && summoner.getUniqueID().equals(((AbilityLinkedVitality) targetAbility).getLinkedPartnerUUID());
+                final IAbilityInterface targetAbility = targetProperties.getAbilityHandler()
+                        .getAbility(LINKED_VITALITY);
+                return targetAbility instanceof AbilityLinkedVitality && summoner.getUniqueID()
+                        .equals(((AbilityLinkedVitality) targetAbility).getLinkedPartnerUUID());
             });
         });
     }

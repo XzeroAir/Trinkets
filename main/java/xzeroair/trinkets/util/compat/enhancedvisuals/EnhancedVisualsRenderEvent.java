@@ -4,11 +4,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import xzeroair.trinkets.api.TrinketHelper;
 import xzeroair.trinkets.capabilities.Capabilities;
+import xzeroair.trinkets.events.EventBaseHandler;
 import xzeroair.trinkets.traits.abilities.interfaces.IAbilityInterface;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 
-public class EnhancedVisualsRenderEvent {
+public class EnhancedVisualsRenderEvent extends EventBaseHandler {
 
     public static EnhancedVisualsRenderEvent instance = new EnhancedVisualsRenderEvent();
 
@@ -24,27 +25,27 @@ public class EnhancedVisualsRenderEvent {
 
     @SubscribeEvent
     public void EndermenEvent(team.creative.enhancedvisuals.api.event.SelectEndermanEvent event) {
-        if (EnhancedVisualsCompat.isModEnabled() && (mc.player != null) && !event.isCanceled()) {
+        if (EnhancedVisualsCompat.isModEnabled() && (mc.player != null) && !this.isEventCanceled(event)) {
             if (TrinketHelper.entityHasAbility(mc.player, Reference.MODID + ":" + TrinketsRegistryNames.ModAbilities.ENHANCED_VISUALS_STATIC)) {
-                event.setCanceled(true);
+                this.cancelEvent(event);
             }
         }
     }
 
     @SubscribeEvent
     public void SplashEvent(team.creative.enhancedvisuals.api.event.SplashEvent event) {
-        if (EnhancedVisualsCompat.isModEnabled() && (mc.player != null) && !event.isCanceled()) {
+        if (EnhancedVisualsCompat.isModEnabled() && (mc.player != null) && !this.isEventCanceled(event)) {
             if (hasEnabledAbility(TrinketsRegistryNames.ModAbilities.ENHANCED_VISUALS_SPLASH)) {
-                event.setCanceled(true);
+                this.cancelEvent(event);
             }
         }
     }
 
     @SubscribeEvent
     public void VisualExplosionEvent(team.creative.enhancedvisuals.api.event.VisualExplosionEvent event) {
-        if (EnhancedVisualsCompat.isModEnabled() && (mc.player != null) && !event.isCanceled()) {
+        if (EnhancedVisualsCompat.isModEnabled() && (mc.player != null) && !this.isEventCanceled(event)) {
             if (hasEnabledAbility(TrinketsRegistryNames.ModAbilities.ENHANCED_VISUALS_BLUR)) {
-                event.setCanceled(true);
+                this.cancelEvent(event);
             }
         }
     }

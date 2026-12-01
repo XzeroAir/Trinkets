@@ -14,32 +14,13 @@ import xzeroair.trinkets.util.recipes.IngredientNever;
 import xzeroair.trinkets.util.recipes.NBTIngredient;
 
 public class DragonSkullIngredientFactory implements IIngredientFactory {
+
     @Override
     public Ingredient parse(final JsonContext context, final JsonObject json) {
         final String itemName = context.appendModId(JsonUtils.getString(json, "item", "iceandfire:dragon_skull"));
         final Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(itemName));
-        // handle Fire Dragon Skull
+        // Fire Dragon skull
         ItemStack stack = new ItemStack(item);
-//        stack.setItemDamage(0);
-//        NBTTagCompound tagCompound = stack.getTagCompound();
-//        if (tagCompound == null) {
-//            tagCompound = new NBTTagCompound();
-//            stack.setTagCompound(tagCompound);
-//        }
-//        tagCompound.setInteger("Stage", TrinketsConfig.SERVER.ITEMS.DRAGON_EYE.COMPAT.ICE_AND_FIRE.SKULL_STAGE);
-//
-//        if (TrinketsConfig.SERVER.ITEMS.DRAGON_EYE.COMPAT.ICE_AND_FIRE.ICE_VARIANT) {
-//            // handle Ice Dragon Skull
-//            ItemStack stack2 = new ItemStack(item);
-//            stack2.setItemDamage(1);
-//            NBTTagCompound tagCompound2 = stack2.getTagCompound();
-//            if (tagCompound2 == null) {
-//                tagCompound2 = new NBTTagCompound();
-//                stack2.setTagCompound(tagCompound2);
-//            }
-//            tagCompound2.setInteger("Stage", TrinketsConfig.SERVER.ITEMS.DRAGON_EYE.COMPAT.ICE_AND_FIRE.SKULL_STAGE);
-//            return NBTIngredient.fromStacks(stack, stack2);
-//        }
         return Trinkets.MOD_COMPAT.IceAndFire ? NBTIngredient.fromStacks(stack) : IngredientNever.EMPTY;
     }
 }

@@ -19,6 +19,7 @@ import javax.annotation.Nullable;
 import java.util.function.Predicate;
 
 public class TrinketShapedRecipe extends ShapedOreRecipe {
+
     public TrinketShapedRecipe(@Nullable final ResourceLocation group, final ItemStack result, final CraftingHelper.ShapedPrimer primer) {
         super(group, result, primer);
     }
@@ -35,8 +36,7 @@ public class TrinketShapedRecipe extends ShapedOreRecipe {
 
     @Override
     public ItemStack getCraftingResult(final InventoryCrafting inv) {
-        // Get the default output
-        return super.getCraftingResult(inv); // Return the modified output
+        return super.getCraftingResult(inv);
     }
 
     @Override

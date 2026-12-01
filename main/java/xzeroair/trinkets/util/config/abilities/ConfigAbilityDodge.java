@@ -57,4 +57,9 @@ public class ConfigAbilityDodge {
     @Config.RangeInt(min = 0)
     public int COOLDOWN = 20;
 
+    @Config.Name("05. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
+
 }

@@ -3,6 +3,7 @@ package xzeroair.trinkets.util.config.trinkets.dragoneye;
 import net.minecraftforge.common.config.Config;
 import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityLightning;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 
 public class ConfigLightningDragonsEye {
@@ -32,12 +33,15 @@ public class ConfigLightningDragonsEye {
     @Config.Name("02. " + ConstantsConfigLang.CONFIG_RESISTANCES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_RESISTANCES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_RESISTANCES)
-    public String[] EFFECTS_TO_REMOVE = {"iceandfire:paralysis", "lycanitesmobs:paralysis"};
+    public String[] EFFECTS_TO_REMOVE = {
+            "{\"potion\":{\"id\":\"iceandfire:paralysis\"}}",
+            "{\"potion\":{\"id\":\"lycanitesmobs:paralysis\"}}"
+    };
 
     @Config.Name("03. " + ConstantsConfigLang.CONFIG_DAMAGE_TYPES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
-    public String[] DAMAGE_TYPES_TO_IGNORE = {"*;isLightning"};
+    public String[] DAMAGE_TYPES_TO_IGNORE = {};
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
@@ -55,6 +59,11 @@ public class ConfigLightningDragonsEye {
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
         public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat();
+
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.ADD, false, new String[]{}, new String[]{"ddd_lightning=100%"}, new String[]{});
 
     }
 

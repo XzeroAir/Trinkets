@@ -45,7 +45,8 @@ public class PotionObject {
         this.duration = duration;
         this.ingredient = ingredient;
         this.normal = this.createPotionType(modid, name, potion, duration).setRegistryName(name);
-        this.extended = this.createPotionType(modid, name, potion, extendedDuration).setRegistryName("extended_" + name);
+        this.extended = this.createPotionType(modid, name, potion, extendedDuration)
+                .setRegistryName("extended_" + name);
         this.isBase = true;
         this.addMundane = true;
         this.addAwkward = true;
@@ -129,9 +130,31 @@ public class PotionObject {
         return this.registerTypeWithoutRecipe(isInternal);
     }
 
+    public PotionObject registerTypeWithoutRecipe(boolean addToInternalRegistry) {
+        ForgeRegistries.POTION_TYPES.register(this.normal);
+        if (addToInternalRegistry) {
+            ModPotionTypes.TrinketPotionTypes.put(this.name, this.normal);
+        }
+        if (this.duration > 0) {
+            ForgeRegistries.POTION_TYPES.register(this.extended);
+            if (addToInternalRegistry) {
+                ModPotionTypes.TrinketPotionTypes.put("extended_" + this.name, this.extended);
+            }
+        }
+        return this;
+    }
+
     public PotionObject registerPotion() {
         final boolean isInternal = this.getModid().contentEquals(Reference.MODID);
         return this.registerPotion(isInternal);
+    }
+
+    public PotionObject registerPotion(boolean addToInertnalRegistry) {
+        ForgeRegistries.POTIONS.register(this.potion);
+        if (addToInertnalRegistry) {
+            ModPotionTypes.TrinketPotions.put(this.name, this.potion);
+        }
+        return this;
     }
 
     public PotionObject registerWithPotion() {
@@ -164,35 +187,11 @@ public class PotionObject {
         return this;
     }
 
-    public PotionObject registerTypeWithoutRecipe(boolean addToInternalRegistry) {
-        ForgeRegistries.POTION_TYPES.register(this.normal);
-        if (addToInternalRegistry) {
-            ModPotionTypes.TrinketPotionTypes.put(this.name, this.normal);
-        }
-        if (this.duration > 0) {
-            ForgeRegistries.POTION_TYPES.register(this.extended);
-            if (addToInternalRegistry) {
-                ModPotionTypes.TrinketPotionTypes.put("extended_" + this.name, this.extended);
-            }
-        }
-        return this;
-    }
-
-    public PotionObject registerPotion(boolean addToInertnalRegistry) {
-        ForgeRegistries.POTIONS.register(this.potion);
-        if (addToInertnalRegistry) {
-            ModPotionTypes.TrinketPotions.put(this.name, this.potion);
-        }
-        return this;
-    }
-
     public PotionType createPotionType(String modID, String name, Potion pot, int duration) {
         return this.createPotionType(modID, name, pot, duration, 0);
     }
 
-    /*
-     * Disabling Particles makes the Potion Color 0
-     */
+    // Hide the potion color when particles are disabled.
     public PotionType createPotionType(String modID, String name, Potion pot, int duration, int amplifier) {
         return this.createPotionType(modID, name, pot, duration, amplifier, true);
     }
@@ -202,7 +201,6 @@ public class PotionObject {
     }
 
     public PotionType createPotionType(String modID, String name, Potion pot, int duration, int amplifier, boolean isAmbient, boolean showParticles) {
-        //		final TrinketsPotionEffect effect = new TrinketsPotionEffect(pot, duration, amplifier, isAmbient, showParticles);
         final TrinketsPotionEffect effect = new TrinketsPotionEffect(pot, duration, amplifier, isAmbient, showParticles);
         return this.createPotionType(modID, name, effect);
     }

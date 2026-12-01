@@ -208,7 +208,6 @@ public class CommandMain extends CommandBase {
                             race = args[3].toLowerCase(Locale.ENGLISH);
                         }
                         EntityRace r = EntityRace.getByNameOrId(race);
-                        //						System.out.println("??? " + race + "|" + r + "|" + command);
                         switch (command) {
                             case "setrace":
                                 if (r != null) {
@@ -246,7 +245,7 @@ public class CommandMain extends CommandBase {
                                 break;
                             case "gui":
                                 if (target instanceof EntityPlayerMP) {
-                                    capability.authorizeRaceSelection();
+                                    capability.setRaceSelectionAllowed(true);
                                     NetworkHandler.sendTo(new OpenTrinketGui(Reference.GUI_RACE_SELECTION), (EntityPlayerMP) target);
                                 }
                                 break;

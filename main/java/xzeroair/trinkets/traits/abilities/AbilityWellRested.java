@@ -10,6 +10,7 @@ import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityWellRested;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper.PotionHolder;
 
@@ -41,43 +42,32 @@ public class AbilityWellRested extends Ability implements ISleepAbility, IHeldAb
 
     @Override
     public void onWakeUp(@Nonnull EntityLivingBase entity, boolean wakeImmediately, boolean updatedWorld, boolean setSpawn) {
-        if (entity.world.isRemote) {
+        if (!EntityHelper.isServerWorld(entity)) {
             return;
         }
-        if (entity instanceof EntityPlayer) {
-            if (((EntityPlayer) entity).isPlayerFullyAsleep()) {
-
-            } else {
-                return;
-            }
+        if (entity instanceof EntityPlayer && !((EntityPlayer) entity).isPlayerFullyAsleep()) {
+            return;
         }
-        final String[] config = this.SLEEP_BONUSES;
-        int amount = this.SLEEP_BONUSES_RANDOM;
-        if (amount > config.length) {
-            amount = config.length;
+        final String[] sleepBonuses = this.SLEEP_BONUSES;
+        int randomBonusCount = this.SLEEP_BONUSES_RANDOM;
+        if (randomBonusCount > sleepBonuses.length) {
+            randomBonusCount = sleepBonuses.length;
         }
-        if (amount > 0) {
-            String potID = "";
-            for (int i = 0; i < amount; i++) {
-                final int potRand = Reference.random.nextInt(config.length);
-                potID += config[potRand] + ",";
-            }
-            if (!potID.isEmpty()) {
-                final String[] pots = potID.split(",");
-                for (final String p : pots) {
-                    if (!p.isEmpty()) {
-                        final PotionHolder potion = PotionHelper.getPotionHolder(p);
-                        if (!entity.isPotionActive(potion.getPotion())) {
-                            entity.addPotionEffect(potion.getPotionEffect());
-                        } else {
-                            entity.getActivePotionEffect(potion.getPotion()).combine(potion.getPotionEffect());
-                        }
+        if (randomBonusCount > 0) {
+            for (int i = 0; i < randomBonusCount; i++) {
+                final int bonusIndex = Reference.random.nextInt(sleepBonuses.length);
+                final PotionHolder potion = PotionHelper.getPotionHolder(sleepBonuses[bonusIndex]);
+                if (potion.getPotion() != null) {
+                    if (!entity.isPotionActive(potion.getPotion())) {
+                        entity.addPotionEffect(potion.getPotionEffect());
+                    } else {
+                        entity.getActivePotionEffect(potion.getPotion()).combine(potion.getPotionEffect());
                     }
                 }
             }
         } else {
-            for (final String potID : config) {
-                final PotionHolder potion = PotionHelper.getPotionHolder(potID);
+            for (final String sleepBonus : sleepBonuses) {
+                final PotionHolder potion = PotionHelper.getPotionHolder(sleepBonus);
                 if (potion.getPotion() != null) {
                     entity.addPotionEffect(potion.getPotionEffect());
                 }

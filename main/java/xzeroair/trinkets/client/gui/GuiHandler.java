@@ -9,6 +9,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import xzeroair.trinkets.container.TrinketInventoryContainer;
 import xzeroair.trinkets.util.Reference;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 public class GuiHandler implements IGuiHandler {
 
@@ -30,7 +31,7 @@ public class GuiHandler implements IGuiHandler {
         if (world instanceof WorldServer) {
             switch (ID) {
                 case Reference.GUI:
-                    return new TrinketInventoryContainer(player.inventory, !world.isRemote, player);
+                    return new TrinketInventoryContainer(player.inventory, EntityHelper.isServerWorld(world), player);
             }
         }
         return null;

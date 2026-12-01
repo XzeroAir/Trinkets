@@ -11,8 +11,8 @@ import xzeroair.trinkets.Trinkets;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.function.Consumer;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class NBTHelper {
 

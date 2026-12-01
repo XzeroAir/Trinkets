@@ -39,4 +39,9 @@ public class ConfigAbilityLightningBolt {
     @Config.RangeInt(min = 20)
     public int CHARGE_TIME;
 
+    @Config.Name("04. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
+
 }

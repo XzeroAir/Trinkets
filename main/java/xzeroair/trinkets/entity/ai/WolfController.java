@@ -22,10 +22,9 @@ public class WolfController extends EntityAIBase {
     private EntityLivingBase owner;
     private final World world;
     private final PathNavigate petPathfinder;
-    private final double speed;
+    protected double speed;
     private final Set<Item> temptItem;
 
-    //TODO Remove this?
 
     public WolfController(EntityTameable tameableIn, double speedIn, Item temptItemIn) {
         this(tameableIn, speedIn, Sets.newHashSet(temptItemIn));
@@ -44,9 +43,6 @@ public class WolfController extends EntityAIBase {
         }
     }
 
-    /**
-     * Returns whether the EntityAIBase should begin execution.
-     */
     @Override
     public boolean shouldExecute() {
         EntityLivingBase entitylivingbase = this.tameable.getOwner();
@@ -65,15 +61,10 @@ public class WolfController extends EntityAIBase {
                 return false;
             }
             this.owner = entitylivingbase;
-            //				EntityLivingBase rider = (EntityLivingBase) riders.get(0);
-            //				System.out.println("Running " + rider.getName());
             return riders.get(0) == this.owner;
         }
     }
 
-    /**
-     * Returns whether an in-progress EntityAIBase should continue executing
-     */
     @Override
     public boolean shouldContinueExecuting() {
         if (this.owner != null) {
@@ -83,30 +74,21 @@ public class WolfController extends EntityAIBase {
         }
     }
 
-    /**
-     * Execute a one shot task or start executing a continuous task
-     */
     @Override
     public void startExecuting() {
 
     }
 
-    /**
-     * Reset the task's internal state. Called when this task is interrupted by
-     * another one
-     */
     @Override
     public void resetTask() {
         this.owner = null;
         this.tameable.getNavigator().clearPath();
     }
 
-    /**
-     * Keep ticking a continuous task that has already been started
-     */
     @Override
     public void updateTask() {
-        this.tameable.getLookHelper().setLookPositionWithEntity(this.owner, this.tameable.getHorizontalFaceSpeed() + 20, this.tameable.getVerticalFaceSpeed());
+        this.tameable.getLookHelper()
+                .setLookPositionWithEntity(this.owner, this.tameable.getHorizontalFaceSpeed() + 20, this.tameable.getVerticalFaceSpeed());
         if (this.owner != null) {
             if (this.owner.getHeldItemOffhand().getItem() == Items.BONE) {
                 BlockPos vec = this.owner.getPosition().offset(this.owner.getHorizontalFacing());

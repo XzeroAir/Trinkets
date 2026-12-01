@@ -49,7 +49,7 @@ public class ConfigAbilityLinkedVitality {
     @Config.Name("07. " + ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_PARTNER_DAMAGE_MULTIPLIER_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_PARTNER_DAMAGE_MULTIPLIER_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_PARTNER_DAMAGE_MULTIPLIER)
-    public float PARTNER_DAMAGE_MULTIPLIER = 1.5F;
+    public float PARTNER_DAMAGE_MULTIPLIER = 1.0F;
 
     @Config.Name("08. " + ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_SHARE_HEALING_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_SHARE_HEALING_COMMENT)
@@ -66,6 +66,11 @@ public class ConfigAbilityLinkedVitality {
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_DIRECT_HEAL_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_DIRECT_HEAL)
     public boolean DIRECT_HEAL = false;
+
+    @Config.Name("11. " + ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_HARDCORE_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_HARDCORE_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_LINKED_VITALITY_HARDCORE)
+    public boolean HARDCORE = false;
 
     public static class ClientSettings {
 

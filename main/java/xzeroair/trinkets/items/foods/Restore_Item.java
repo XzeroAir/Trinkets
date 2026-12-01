@@ -14,10 +14,10 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.stats.StatList;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.world.World;
+import xzeroair.trinkets.api.MagicHelper;
 import xzeroair.trinkets.capabilities.Capabilities;
 import xzeroair.trinkets.items.base.FoodBase;
 import xzeroair.trinkets.util.TrinketsConfig;
-import xzeroair.trinkets.util.helpers.MagicHelper;
 
 import javax.annotation.Nonnull;
 
@@ -64,8 +64,9 @@ public class Restore_Item extends FoodBase {
                 entity.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 600, 1, false, false));
             }
         }
-        if (stack.isEmpty()) return new ItemStack(Items.GLASS_BOTTLE);
-        //		ItemStack returnStack = super.onItemUseFinish(stack, world, entity);
+        if (stack.isEmpty()) {
+            return new ItemStack(Items.GLASS_BOTTLE);
+        }
         final EntityPlayer entityplayer = entity instanceof EntityPlayer ? (EntityPlayer) entity : null;
         if (entityplayer instanceof EntityPlayerMP) {
             if (!entityplayer.capabilities.isCreativeMode) {

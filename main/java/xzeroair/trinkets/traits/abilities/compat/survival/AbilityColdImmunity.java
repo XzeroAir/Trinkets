@@ -38,7 +38,9 @@ public class AbilityColdImmunity extends AbilitySurvivalMod implements ITickable
     @Override
     public boolean potionApplied(EntityLivingBase entity, PotionEffect effect, boolean cancel) {
         final List<Potion> hypothermia = SurvivalCompat.getHypothermiaEffects();
-        if (hypothermia.contains(effect.getPotion())) return true;
+        if (hypothermia.contains(effect.getPotion())) {
+            return true;
+        }
         return cancel;
     }
 

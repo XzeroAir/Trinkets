@@ -64,6 +64,31 @@ public class ConfigAbilityEnderQueen {
     @Config.Name("10. " + ConstantsConfigLang.CONFIG_ABILITIES_ENDER_QUEEN_BLOCK_TELEPORT_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_ENDER_QUEEN_BLOCK_TELEPORT_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ABILITIES_ENDER_QUEEN_BLOCK_TELEPORT)
-    public boolean BLOCK_TELEPORTATION = false;
+    public boolean BLOCK_TELEPORTATION = true;
+
+    @Config.Name("11. " + ConstantsConfigLang.CONFIG_ABILITIES_ENDER_QUEEN_CHEST_COST_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST)
+    public String CHEST_COST = "100%";
+
+    @Config.Name("12. " + ConstantsConfigLang.CONFIG_ABILITIES_ENDER_QUEEN_CHEST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean CHEST_USE_AFFINITY = true;
+
+    @Config.Name("13. " + ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_AFFINITY)
+    public boolean USE_AFFINITY = true;
+
+    @Config.Name("14. " + ConstantsConfigLang.CONFIG_ABILITIES_ENDER_QUEEN_TELEPORT_COST_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST)
+    public String TELEPORT_COST = "50%";
+
+    @Config.Name("15. " + ConstantsConfigLang.CONFIG_ABILITIES_ENDER_QUEEN_HURT_TELEPORT_COST_NAME)
+    @Config.Comment(ConstantsConfigLang.CONFIG_MAGIC_COST_HURT_COMMENT)
+    @Config.LangKey(ConstantsConfigLang.CONFIG_MAGIC_COST_HURT)
+    public String HURT_TELEPORT_COST = "25%";
 
 }

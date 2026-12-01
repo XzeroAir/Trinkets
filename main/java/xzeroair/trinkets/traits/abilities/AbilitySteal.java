@@ -7,6 +7,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 public class AbilitySteal extends Ability {
 
@@ -29,7 +30,7 @@ public class AbilitySteal extends Ability {
     }
 
     protected boolean stealFromSlot(EntityLivingBase stealer, EntityLivingBase target, EntityEquipmentSlot slot) {
-        if ((stealer == target) || stealer.world.isRemote) {
+        if ((stealer == target) || !EntityHelper.isServerWorld(stealer)) {
             return false;
         }
         final ItemStack stack = target.getItemStackFromSlot(slot);

@@ -5,11 +5,11 @@ import xzeroair.trinkets.util.ConstantsConfigLang;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityBreath;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityFrostWalker;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityImmunityIce;
+import xzeroair.trinkets.util.config.compat.ConfigDDD;
 import xzeroair.trinkets.util.config.compat.ConfigSurvivalCompat;
 
 public class ConfigIceDragon {
 
-//    private static final String[] DEFAULT_ICE_EFFECTS = {"minecraft:slowness:100:2"};
 
     public ConfigIceDragon() {
     }
@@ -21,6 +21,11 @@ public class ConfigIceDragon {
     public ConfigIceDragonAbilities ABILITIES = new ConfigIceDragonAbilities();
 
     public class ConfigIceDragonAbilities {
+
+        public ConfigIceDragonAbilities() {
+            this.ICE_BREATH.SOUND_VOLUME = 0.55F;
+            this.ICE_BREATH.SOUND_PITCH = 1.0F;
+        }
 
         @Config.Name(ConstantsConfigLang.CONFIG_ABILITIES_IMMUNITY_ICE_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_ABILITIES_IMMUNITY_ICE_COMMENT)
@@ -54,20 +59,24 @@ public class ConfigIceDragon {
     @Config.Comment(ConstantsConfigLang.CONFIG_DAMAGE_TYPES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_DAMAGE_TYPES)
     public String[] DAMAGE_TYPES_TO_IGNORE = {
-            "onHurt:*;isIce",
-            "onHurt:*;isFire;1.50"
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Ice\"]}},\"effect\":{\"type\":\"resist\",\"percent\":100.0}",
+            "\"attack\":{\"damage\":\"*\",\"tags\":{\"all\":[\"Fire\"]}},\"effect\":{\"type\":\"weak\",\"percent\":50.0}"
     };
 
     @Config.Name("90. " + ConstantsConfigLang.CONFIG_ATTRIBUTES_NAME)
     @Config.Comment(ConstantsConfigLang.CONFIG_ATTRIBUTES_COMMENT)
     @Config.LangKey(ConstantsConfigLang.CONFIG_ATTRIBUTES)
     public String[] ATTRIBUTES = {
-            //@formatter:off
-            "Name:generic.maxHealth, Amount:0.25, Operation:1",
-            "Name:generic.attackDamage, Amount:0.5, Operation:1",
-            "Name:generic.armorToughness, Amount:0.5, Operation:1",
-            "Name:xat.flyspeed, Amount:-0.6, Operation:2"
-            //@formatter:on
+            "{\"attribute\":\"xat.entityMagic.affinity\",\"amount\":1.0,\"operation\":0}",
+            "{\"attribute\":\"xat.entityMagic.maxMana\",\"amount\":100,\"operation\":0}",
+            "{\"attribute\":\"generic.maxHealth\",\"amount\":0.25,\"operation\":1,\"saved\":true}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.5,\"operation\":1}",
+            "{\"attribute\":\"generic.armorToughness\",\"amount\":0.5,\"operation\":1}",
+            "{\"attribute\":\"xat.flyspeed\",\"amount\":-0.6,\"operation\":2}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Male\"}]}}}",
+            "{\"attribute\":\"generic.attackDamage\",\"amount\":-0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}",
+            "{\"attribute\":\"generic.movementSpeed\",\"amount\":0.05,\"operation\":2,\"conditions\":{\"entity\":{\"all\":[{\"label\":\"gender\",\"equals\":\"Female\"}]}}}"
     };
 
     @Config.Name(ConstantsConfigLang.CONFIG_COMPAT_NAME)
@@ -80,7 +89,16 @@ public class ConfigIceDragon {
         @Config.Name(ConstantsConfigLang.CONFIG_SURVIVAL_NAME)
         @Config.Comment(ConstantsConfigLang.CONFIG_SURVIVAL_COMMENT)
         @Config.LangKey(ConstantsConfigLang.CONFIG_SURVIVAL)
-        public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat().setImmuneToCold(); /// Set Ice Dragon immune to cold
+        public ConfigSurvivalCompat SURVIVAL = new ConfigSurvivalCompat().setImmuneToCold();
+        /// Set Ice Dragon immune to cold
+
+        @Config.Name(ConstantsConfigLang.CONFIG_DDD_NAME)
+        @Config.Comment(ConstantsConfigLang.CONFIG_DDD_COMMENT)
+        @Config.LangKey(ConstantsConfigLang.CONFIG_DDD)
+        public ConfigDDD DDD = new ConfigDDD(ConfigDDD.AttackMode.REPLACE, true, new String[]{}, new String[]{
+                "ddd_cold=100%",
+                "ddd_fire=-50%"
+        }, new String[]{});
 
     }
 

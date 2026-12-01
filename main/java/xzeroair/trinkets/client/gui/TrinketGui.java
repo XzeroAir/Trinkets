@@ -17,6 +17,7 @@ import xzeroair.trinkets.container.TrinketSlot;
 import xzeroair.trinkets.util.ConstantsResourceLocations;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.helpers.DrawingHelper;
+import xzeroair.trinkets.util.helpers.EntityHelper;
 
 import javax.annotation.Nonnull;
 import java.io.IOException;
@@ -30,7 +31,7 @@ public class TrinketGui extends TrinketInventoryEffectRenderer {
     protected final int slots;
 
     public TrinketGui(EntityPlayer player) {
-        super(new TrinketInventoryContainer(player.inventory, !player.getEntityWorld().isRemote, player));
+        super(new TrinketInventoryContainer(player.inventory, EntityHelper.isServerWorld(player), player));
         this.allowUserInput = true;
         this.slots = TrinketsConfig.SERVER.GUI.SLOTS;
         background = new ResourceLocation(ConstantsResourceLocations.TrinketsGui);
@@ -56,30 +57,21 @@ public class TrinketGui extends TrinketInventoryEffectRenderer {
         }
     }
 
-    /**
-     * Called from the main game loop to update the screen.
-     */
     @Override
     public void updateScreen() {
-        //		((TrinketInventoryContainer)inventorySlots).trinket.setEventBlock(false);
         this.renderPotionIcons();
         this.resetGuiLeft();
     }
 
-    /**
-     * Adds the buttons (and other controls) to the screen in question.
-     */
     @Override
     public void initGui() {
-        this.buttonList.clear();
+        if (!this.buttonList.isEmpty()) {
+            this.buttonList.clear();
+        }
         super.initGui();
         this.resetGuiLeft();
     }
 
-    /**
-     * Draw the foreground layer for the GuiContainer (everything in front of the
-     * items)
-     */
     @Override
     protected void drawGuiContainerForegroundLayer(int p_146979_1_, int p_146979_2_) {
         this.fontRenderer.drawString(I18n.format("container.crafting"), 97, 8, 4210752);
@@ -109,9 +101,6 @@ public class TrinketGui extends TrinketInventoryEffectRenderer {
         }
     }
 
-    /**
-     * Draws the screen and all the components in it.
-     */
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
@@ -135,9 +124,7 @@ public class TrinketGui extends TrinketInventoryEffectRenderer {
         final int x = (k + X);
         final int y = (l + Y);
         GlStateManager.color(1, 1, 1, 1);
-//        final float[] rgb = ColorHelper.getRGBColor(TrinketsConfig.CLIENT.GUI.GUI_COLOR);
         if (TrinketsConfig.CLIENT.GUI.Z == 0) {
-//            GlStateManager.color(rgb[0], rgb[1], rgb[2]);
             this.mc.getTextureManager().bindTexture(background);
             this.renderTrinketInventory(x, y);
         }
@@ -147,7 +134,6 @@ public class TrinketGui extends TrinketInventoryEffectRenderer {
         this.drawTexturedModalRect(k, l, 0, 0, this.xSize, this.ySize);
 
         if (TrinketsConfig.CLIENT.GUI.Z == 1) {
-//            GlStateManager.color(rgb[0], rgb[1], rgb[2]);
             this.mc.getTextureManager().bindTexture(background);
             this.renderTrinketInventory(x, y);
         }
