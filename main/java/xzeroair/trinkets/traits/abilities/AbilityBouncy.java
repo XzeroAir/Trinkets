@@ -7,6 +7,7 @@ import xzeroair.trinkets.traits.abilities.interfaces.IJumpAbility;
 import xzeroair.trinkets.traits.abilities.interfaces.ITickableAbility;
 import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityBouncy;
+import xzeroair.trinkets.util.helpers.DebugHelper;
 import xzeroair.trinkets.util.helpers.SoundHelper;
 
 import javax.annotation.Nonnull;
@@ -18,7 +19,6 @@ public class AbilityBouncy extends Ability implements ITickableAbility, IJumpAbi
     protected float pendingBounceVelocity;
     protected float lastBounceVelocity;
     protected float pendingFallDistance;
-    protected double airborneMotionX, airborneMotionZ;
 
     public AbilityBouncy(ConfigAbilityBouncy config) {
         super(TrinketsRegistryNames.ModAbilities.BOUNCY);
@@ -27,25 +27,33 @@ public class AbilityBouncy extends Ability implements ITickableAbility, IJumpAbi
     }
 
     @Override
-    public void tickAbility(@Nonnull EntityLivingBase entity) {
+    public void tickAbilityPre(@Nonnull EntityLivingBase entity) {
         if (this.pendingBounceVelocity > 0F) {
-            entity.motionX = this.airborneMotionX;
             entity.motionY = this.pendingBounceVelocity;
-            entity.motionZ = this.airborneMotionZ;
             entity.onGround = false;
             entity.velocityChanged = true;
+            DebugHelper.info(() -> "[Bouncy/Launch] side=" + (entity.world.isRemote ? "client" : "server")
+                    + " entity=" + entity.getEntityId() + " tick=" + entity.ticksExisted
+                    + " position=" + entity.posX + "," + entity.posY + "," + entity.posZ
+                    + " velocity=" + entity.motionX + "," + entity.motionY + "," + entity.motionZ
+                    + " bounds=" + entity.getEntityBoundingBox());
             SoundHelper.playSound(entity, SoundEvents.ENTITY_SLIME_SQUISH, SoundCategory.PLAYERS, 1.0F, 1.0F);
             this.lastBounceVelocity = this.pendingBounceVelocity;
             this.pendingBounceVelocity = 0F;
             this.fallingVelocity = 0F;
+        }
+    }
+
+    @Override
+    public void tickAbility(@Nonnull EntityLivingBase entity) {
+        // Let vanilla report the landing before the next START launches the rebound.
+        if (this.pendingBounceVelocity > 0F) {
             return;
         }
         if (entity.onGround) {
             this.fallingVelocity = 0F;
             this.lastBounceVelocity = 0F;
         } else {
-            this.airborneMotionX = entity.motionX;
-            this.airborneMotionZ = entity.motionZ;
             if (entity.motionY < this.fallingVelocity) {
                 this.fallingVelocity = (float) entity.motionY;
             }
@@ -54,14 +62,24 @@ public class AbilityBouncy extends Ability implements ITickableAbility, IJumpAbi
 
     @Override
     public boolean fall(EntityLivingBase entity, float distance, float multiplier, boolean cancel) {
-        if (!this.canBounce(entity, distance, cancel)) {
+        final boolean bounce = this.canBounce(entity, distance, cancel);
+        final float bounceVelocity = bounce ? this.getBounceVelocity(distance) : 0F;
+        DebugHelper.info(() -> "[Bouncy/Land] side=" + (entity.world.isRemote ? "client" : "server")
+                + " entity=" + entity.getEntityId() + " tick=" + entity.ticksExisted
+                + " distance=" + distance + " impact=" + this.fallingVelocity
+                + " previous=" + this.lastBounceVelocity + " pending=" + this.pendingBounceVelocity
+                + " next=" + bounceVelocity
+                + " cancelled=" + cancel + " grounded=" + entity.onGround
+                + " motionY=" + entity.motionY + " bounds=" + entity.getEntityBoundingBox());
+        if (!bounce) {
+            this.fallingVelocity = 0F;
+            this.pendingBounceVelocity = 0F;
             if (this.lastBounceVelocity > 0F && this.lastBounceVelocity < this.CONFIG.MINIMUM_REPEAT_BOUNCE_VELOCITY) {
                 this.lastBounceVelocity = 0F;
             }
             return cancel;
         }
-        final float bounceVelocity = this.getBounceVelocity(distance);
-        SoundHelper.playSound(entity, SoundEvents.ENTITY_SLIME_SQUISH, SoundCategory.PLAYERS, 1.0F, 1.0F);
+        this.fallingVelocity = 0F;
         this.pendingBounceVelocity = bounceVelocity;
         return cancel;
     }

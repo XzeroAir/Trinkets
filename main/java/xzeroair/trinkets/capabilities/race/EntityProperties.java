@@ -147,7 +147,8 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
             return;
         }
 
-        if (!isClient && !this.getEntity().onGround && this.getRaceHandler().canApplySize()) {
+        if (!isClient && !this.getEntity().onGround && this.getEntity().motionY <= 0D && this.getRaceHandler()
+                .canApplySize()) {
             final boolean groundProbe = this.isGrounded();
             if (groundProbe) {
                 this.getEntity().onGround = true;
