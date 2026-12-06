@@ -4,6 +4,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import xzeroair.trinkets.util.interfaces.IElementalDamageSource;
@@ -36,6 +37,7 @@ public class TrinketsDamageSource extends EntityDamageSource implements IElement
     private boolean isWaterDamage;
     private boolean isWoodDamage;
 
+    /** Creates damage without an attacking entity, such as an ongoing potion effect. */
     public TrinketsDamageSource(String name) {
         this(name, null);
     }
@@ -43,6 +45,12 @@ public class TrinketsDamageSource extends EntityDamageSource implements IElement
     public TrinketsDamageSource(String name, @Nullable Entity damageSource) {
         super(name, damageSource);
         this.damageSourceEntity = damageSource;
+    }
+
+    @Override
+    @Nullable
+    public Vec3d getDamageLocation() {
+        return this.damageSourceEntity == null ? null : super.getDamageLocation();
     }
 
     @Override
@@ -147,7 +155,8 @@ public class TrinketsDamageSource extends EntityDamageSource implements IElement
         return this;
     }
 
-    public TrinketsDamageSource setDirectSource(Entity damageSource) {
+    /** Sets or clears this source's attacking entity; use a fresh instance for attributed hits. */
+    public TrinketsDamageSource setDirectSource(@Nullable Entity damageSource) {
         this.damageSourceEntity = damageSource;
         return this;
     }

@@ -3,6 +3,7 @@ package xzeroair.trinkets.init;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.EntityDamageSourceIndirect;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.ITextComponent;
 import xzeroair.trinkets.util.interfaces.IElementalDamageSource;
 
@@ -22,8 +23,14 @@ public class TrinketsIndirectDamageSource extends EntityDamageSourceIndirect imp
     private boolean isWaterDamage;
     private boolean isWoodDamage;
 
-    public TrinketsIndirectDamageSource(String name, Entity damageSource, @Nullable Entity indirectSource) {
+    public TrinketsIndirectDamageSource(String name, @Nullable Entity damageSource, @Nullable Entity indirectSource) {
         super(name, damageSource, indirectSource);
+    }
+
+    @Override
+    @Nullable
+    public Vec3d getDamageLocation() {
+        return this.damageSourceEntity == null ? null : super.getDamageLocation();
     }
 
     public boolean isPoisonDamage() {

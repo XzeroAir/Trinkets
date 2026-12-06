@@ -6,7 +6,7 @@ import xzeroair.trinkets.util.ConstantsConfigLang;
 public class ConfigAbilityStampede {
 
     public ConfigAbilityStampede() {
-        this(10F, 20F, 40, 3.0D, 6.0D);
+        this(10F, 15F, 40, 3.0D, 6.0D);
     }
 
     public ConfigAbilityStampede(float damage, float cost, int charge, double minVelocity, double maxVelocity) {

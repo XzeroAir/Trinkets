@@ -250,6 +250,7 @@ public class AbilityStampede extends AbilityRaceSpecific implements ITickableAbi
         counter.setLength(length);
         this.startVec(entity);
         if (pct < 0.10D) {
+            StringUtils.sendStatusMessageToPlayer(entity, "No MP", true);
             return false;
         }
         this.charging = true;
