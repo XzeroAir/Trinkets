@@ -81,6 +81,7 @@ public class AbilityNightVision extends Ability implements ITickableAbility, ITo
         if (world == null) {
             return;
         }
+        final boolean ownedEffect = this.selfAdded;
         boolean potActive = entity.isPotionActive(MobEffects.NIGHT_VISION);
         boolean blindness = entity.isPotionActive(MobEffects.BLINDNESS);
         boolean isClient = EntityHelper.isClientWorld(world);
@@ -126,6 +127,9 @@ public class AbilityNightVision extends Ability implements ITickableAbility, ITo
         } else if (potActive && this.selfAdded) {
             entity.removePotionEffect(MobEffects.NIGHT_VISION);
             this.selfAdded = false;
+        }
+        if (EntityHelper.isServerWorld(world) && ownedEffect != this.selfAdded) {
+            this.setChanged(true);
         }
     }
 
@@ -188,6 +192,7 @@ public class AbilityNightVision extends Ability implements ITickableAbility, ITo
     @Override
     public NBTTagCompound saveStorage(@Nonnull NBTTagCompound compound) {
         compound.setBoolean("isEnabled", this.isAbilityToggled());
+        compound.setBoolean("selfAdded", this.selfAdded);
         return compound;
     }
 
@@ -196,6 +201,8 @@ public class AbilityNightVision extends Ability implements ITickableAbility, ITo
         if (compound.hasKey("isEnabled")) {
             this.toggled = compound.getBoolean("isEnabled");
         }
+        // An unmarked effect may belong to a potion or another mod.
+        this.selfAdded = compound.getBoolean("selfAdded");
     }
 
 }

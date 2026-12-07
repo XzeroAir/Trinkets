@@ -148,7 +148,7 @@ public class AbilityHandler {
             return null;
         } else {
             if (ability.shouldReplaceAbility(source, info, value)) {
-                value.getAbility().onAbilityRemoved(entity);
+                this.removeAbility(entity, value);
                 AbilityHolder holder = new AbilityHolder(this, source, info, ability);
                 holder.getAbility().setFirstUpdate(true);
                 this.active.put(key, holder);
@@ -221,7 +221,7 @@ public class AbilityHandler {
         if (this.active.containsKey(ability)) {
             AbilityHolder oldHolder = this.active.remove(ability);
             IAbilityInterface oldAbility = oldHolder.getAbility();
-            oldAbility.onAbilityRemoved(this.parentProperties.getEntity());
+            this.removeAbility(this.parentProperties.getEntity(), oldHolder);
             DebugHelper.info(() -> "[Ability/Remove] side=" + (EntityHelper.isClientWorld(this.getOwner()) ? "client" : EntityHelper.isServerWorld(this.getOwner()) ? "server" : "missing")
                     + " entity=" + this.getOwner().getEntityId() + " dimension=" + this.getOwner().dimension
                     + " key=" + ability + " source=" + oldHolder.getSourceID() + " reason=explicit");
@@ -251,9 +251,10 @@ public class AbilityHandler {
 
     public void onUpdatePre(EntityLivingBase entity) {
         this.active.values().removeIf(cache -> {
-            if (!cache.getAbility().shouldRemove()) {
+            if (!cache.removed && !cache.getAbility().shouldRemove()) {
                 return false;
             }
+            this.removeAbility(entity, cache);
             DebugHelper.info(() -> "[Ability/Remove] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
                     + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " tick=" + entity.ticksExisted
                     + " key=" + cache.getAbility()
@@ -262,6 +263,9 @@ public class AbilityHandler {
         });
         ElementalAttributes.refresh(this.parentProperties, this.parentProperties.getDamageRuleCache().getPool());
         for (Entry<String, AbilityHolder> entry : this.active.entrySet()) {
+            if (!entry.getValue().prepared || entry.getValue().removed) {
+                continue;
+            }
             final IAbilityInterface ability = entry.getValue().getAbility();
             if (ability instanceof ITickableAbility) {
                 try {
@@ -274,19 +278,23 @@ public class AbilityHandler {
         }
     }
 
-    public void onUpdate(EntityLivingBase entity) {
+    /** Restore and initialize new instances, then flush changed state without ticking them. */
+    public void prepareAbilities(EntityLivingBase entity) {
         for (Entry<String, AbilityHolder> entry : this.active.entrySet()) {
             final AbilityHolder cache = entry.getValue();
             final IAbilityInterface ability = cache.getAbility();
+            if (cache.removed) {
+                continue;
+            }
             if (ability.shouldRemove()) {
-                ability.onAbilityRemoved(entity);
+                this.removeAbility(entity, cache);
             } else {
-                if (ability.isFirstUpdate()) {
+                if (!cache.prepared) {
                     if (EntityHelper.isServerWorld(entity)) {
                         this.loadAbilityFromEntity(entity, ability);
                     }
                     if (ability.shouldRemove() || !ability.isAbilityEnabled()) {
-                        ability.onAbilityRemoved(entity);
+                        this.removeAbility(entity, cache);
                         ability.setFirstUpdate(false);
                         DebugHelper.info(() -> "[Ability/Initialize] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
                                 + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " key=" + entry.getKey()
@@ -295,24 +303,58 @@ public class AbilityHandler {
                         continue;
                     }
                     ability.onAbilityAdded(this.parentProperties.getEntity());
+                    cache.prepared = true;
                     DebugHelper.info(() -> "[Ability/Initialize] side=" + (EntityHelper.isClientWorld(entity) ? "client" : EntityHelper.isServerWorld(entity) ? "server" : "missing")
                             + " entity=" + entity.getEntityId() + " dimension=" + entity.dimension + " key=" + entry.getKey()
                             + " source=" + cache.getSourceID() + " result=added enabled=" + ability.isAbilityEnabled());
                 }
-                this.processAbility(ability, this.parentProperties.getEntity());
-                if (ability.hasChanged()) {
-                    this.saveInfoOnChange(this.parentProperties.getEntity(), ability);
-                    this.sendNBTToPlayer(this.parentProperties.getEntity(), ability);
-                    ability.setChanged(false);
-                }
-                ability.setFirstUpdate(false);
-                if (this.shouldRemove(entry, this.parentProperties.getEntity())) {
-                    ability.scheduleRemoval();
-                }
-                if (ability.shouldRemove()) {
-                    ability.onAbilityRemoved(entity);
+                if (this.active.get(entry.getKey()) == cache && !cache.removed) {
+                    this.saveChanges(entity, ability);
                 }
             }
+        }
+    }
+
+    /** Execute only prepared instances; registration and restoration belong to prepareAbilities. */
+    public void onUpdate(EntityLivingBase entity) {
+        for (Entry<String, AbilityHolder> entry : this.active.entrySet()) {
+            final AbilityHolder cache = entry.getValue();
+            final IAbilityInterface ability = cache.getAbility();
+            if (!cache.prepared || cache.removed) {
+                continue;
+            }
+            if (!ability.shouldRemove()) {
+                this.processAbility(ability, entity);
+                if (this.active.get(entry.getKey()) != cache) {
+                    continue;
+                }
+                this.saveChanges(entity, ability);
+                ability.setFirstUpdate(false);
+                if (this.shouldRemove(entry, entity)) {
+                    ability.scheduleRemoval();
+                }
+            }
+            if (ability.shouldRemove()) {
+                this.removeAbility(entity, cache);
+            }
+        }
+    }
+
+    protected void saveChanges(EntityLivingBase entity, IAbilityInterface ability) {
+        if (ability.hasChanged()) {
+            this.saveInfoOnChange(entity, ability);
+            this.sendNBTToPlayer(entity, ability);
+            ability.setChanged(false);
+        }
+    }
+
+    protected void removeAbility(EntityLivingBase entity, AbilityHolder holder) {
+        if (!holder.removed) {
+            holder.removed = true;
+            if (holder.prepared) {
+                this.saveChanges(entity, holder.getAbility());
+            }
+            holder.getAbility().onAbilityRemoved(entity);
         }
     }
 
@@ -422,6 +464,10 @@ public class AbilityHandler {
     public void copyFrom(AbilityHandler source, boolean wasDeath, boolean keepInv) {
         // Active runtime ability instances are rebuilt from their owning race/item/potion sources.
         // Do not copy them across entity ownership boundaries.
+        if (!wasDeath && NBTHelper.hasTagCompound(source.parentProperties.getTag(), capKey)) {
+            this.parentProperties.getTag()
+                    .setTag(capKey, source.parentProperties.getTag().getCompoundTag(capKey).copy());
+        }
     }
 
 
@@ -804,6 +850,8 @@ public class AbilityHandler {
         protected String source;
         protected SlotInformation info;
         protected IAbilityInterface ability;
+        protected boolean prepared;
+        protected boolean removed;
 
         public AbilityHolder(AbilityHandler handler, String source, SlotInformation info, @Nonnull IAbilityInterface ability) {
             this.handler = handler;

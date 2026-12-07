@@ -1,6 +1,7 @@
 package xzeroair.trinkets.traits.abilities;
 
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.SoundCategory;
 import xzeroair.trinkets.traits.abilities.interfaces.IJumpAbility;
@@ -19,6 +20,7 @@ public class AbilityBouncy extends Ability implements ITickableAbility, IJumpAbi
     protected float pendingBounceVelocity;
     protected float lastBounceVelocity;
     protected float pendingFallDistance;
+    protected int bounceTraceTicks;
 
     public AbilityBouncy(ConfigAbilityBouncy config) {
         super(TrinketsRegistryNames.ModAbilities.BOUNCY);
@@ -28,10 +30,22 @@ public class AbilityBouncy extends Ability implements ITickableAbility, IJumpAbi
 
     @Override
     public void tickAbilityPre(@Nonnull EntityLivingBase entity) {
+        if (this.bounceTraceTicks > 0) {
+            DebugHelper.info(() -> "[Bouncy/Travel] phase=START side=" + (entity.world.isRemote ? "client" : "server")
+                    + " entity=" + entity.getEntityId() + " tick=" + entity.ticksExisted
+                    + " position=" + entity.posX + "," + entity.posY + "," + entity.posZ
+                    + " velocity=" + entity.motionX + "," + entity.motionY + "," + entity.motionZ
+                    + " ground=" + entity.onGround + " collision=" + entity.collidedHorizontally + "," + entity.collidedVertically
+                    + " velocityChanged=" + entity.velocityChanged + " fall=" + entity.fallDistance
+                    + " bounds=" + entity.getEntityBoundingBox());
+        }
         if (this.pendingBounceVelocity > 0F) {
             entity.motionY = this.pendingBounceVelocity;
             entity.onGround = false;
-            entity.velocityChanged = true;
+            // Players already bounce locally; a full velocity packet would replace their running momentum.
+            if (!(entity instanceof EntityPlayer)) {
+                entity.velocityChanged = true;
+            }
             DebugHelper.info(() -> "[Bouncy/Launch] side=" + (entity.world.isRemote ? "client" : "server")
                     + " entity=" + entity.getEntityId() + " tick=" + entity.ticksExisted
                     + " position=" + entity.posX + "," + entity.posY + "," + entity.posZ
@@ -41,11 +55,22 @@ public class AbilityBouncy extends Ability implements ITickableAbility, IJumpAbi
             this.lastBounceVelocity = this.pendingBounceVelocity;
             this.pendingBounceVelocity = 0F;
             this.fallingVelocity = 0F;
+            this.bounceTraceTicks = 8;
         }
     }
 
     @Override
     public void tickAbility(@Nonnull EntityLivingBase entity) {
+        if (this.bounceTraceTicks > 0) {
+            this.bounceTraceTicks--;
+            DebugHelper.info(() -> "[Bouncy/Travel] phase=END side=" + (entity.world.isRemote ? "client" : "server")
+                    + " entity=" + entity.getEntityId() + " tick=" + entity.ticksExisted
+                    + " position=" + entity.posX + "," + entity.posY + "," + entity.posZ
+                    + " velocity=" + entity.motionX + "," + entity.motionY + "," + entity.motionZ
+                    + " ground=" + entity.onGround + " collision=" + entity.collidedHorizontally + "," + entity.collidedVertically
+                    + " velocityChanged=" + entity.velocityChanged + " fall=" + entity.fallDistance
+                    + " bounds=" + entity.getEntityBoundingBox());
+        }
         // Let vanilla report the landing before the next START launches the rebound.
         if (this.pendingBounceVelocity > 0F) {
             return;

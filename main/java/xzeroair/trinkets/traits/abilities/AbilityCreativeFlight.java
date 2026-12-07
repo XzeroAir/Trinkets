@@ -18,6 +18,7 @@ import xzeroair.trinkets.util.TrinketsRegistryNames;
 import xzeroair.trinkets.util.config.abilities.ConfigAbilityFlight;
 import xzeroair.trinkets.util.handlers.Counter;
 import xzeroair.trinkets.util.helpers.EntityHelper;
+import xzeroair.trinkets.util.helpers.NBTHelper;
 import xzeroair.trinkets.util.helpers.PotionHelper;
 
 import javax.annotation.Nullable;
@@ -147,8 +148,11 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
             return;
         }
         if (EntityHelper.isServerWorld(player)) {
-            if (player.capabilities.allowFlying) {
+            if (this.SELF_ADDED) {
                 this.SELF_ADDED = false;
+                this.setChanged(true);
+            }
+            if (player.capabilities.allowFlying) {
                 player.capabilities.allowFlying = false;
                 if (player.capabilities.isFlying) {
                     player.fallDistance = 0F;
@@ -164,6 +168,7 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
             this.SELF_ADDED = true;
             player.capabilities.allowFlying = true;
             if (EntityHelper.isServerWorld(player)) {
+                this.setChanged(true);
                 player.sendPlayerAbilities();
             }
         }
@@ -194,8 +199,17 @@ public class AbilityCreativeFlight extends Ability implements ITickableAbility, 
     }
 
     @Override
+    public NBTTagCompound saveStorage(NBTTagCompound compound) {
+        super.saveStorage(compound);
+        compound.setBoolean("SELF_ADDED", this.SELF_ADDED);
+        return compound;
+    }
+
+    @Override
     public void loadStorage(NBTTagCompound compound) {
         super.loadStorage(compound);
+        // An existing flight permission is not proof that this ability granted it.
+        this.SELF_ADDED = NBTHelper.hasBoolean(compound, "SELF_ADDED");
         if (compound.hasKey("COST")) {
             this.COST = compound.getFloat("COST");
         }

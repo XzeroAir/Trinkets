@@ -23,6 +23,7 @@ public abstract class RaceDefaultRenderer<T extends RaceDefaultRenderer, H exten
     protected int tick, lastTick = 0;
     protected H handler;
     protected float moBendsGlideRotation = 0.85F;
+    protected float moBendsSwimOffset = 0.6F;
     private float previousLimbSwingAmount;
     private float limbSwingAmount;
     private boolean limbSwingAmountModified;
@@ -71,6 +72,13 @@ public abstract class RaceDefaultRenderer<T extends RaceDefaultRenderer, H exten
             final float swimmingProgress = TrinketsConfig.CLIENT.SWIMMING_POSE && !this.getHandler()
                     .isGliding() ? this.getHandler().getSwimmingProgress(partialTick) : 0F;
             this.applyCustomGlidePose(entity, x, y, z, partialTick, swimmingProgress);
+        } else if (MoBendsCompat.isEntityAnimated(entity) && TrinketsConfig.CLIENT.SWIMMING_POSE && !this.getHandler()
+                .isGliding()) {
+            final float swimmingProgress = this.getHandler().getSwimmingProgress(partialTick);
+            if (swimmingProgress > 0F) {
+                // Lower the upper body before Mo'Bends rotates it, without changing its animation.
+                GlStateManager.translate(0F, -entity.getDefaultEyeHeight() * this.moBendsSwimOffset * swimmingProgress, 0F);
+            }
         }
     }
 

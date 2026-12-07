@@ -122,11 +122,11 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
 
     @Override
     public void onUpdatePre() {
-        this.getAbilityHandler().onUpdatePre(this.getEntity());
         final EntityRacePropertiesHandler raceHandler = this.getRaceHandler();
         raceHandler.updateSwimming();
         raceHandler.updateSize();
         raceHandler.applySize();
+        this.getAbilityHandler().onUpdatePre(this.getEntity());
     }
 
     @Override
@@ -207,11 +207,21 @@ public class EntityProperties extends CapabilityEntityBase<EntityProperties, Ent
             this.getRaceHandler().setFirstUpdate(true);
         }
 
-        this.getAbilityHandler().onUpdate(player);
+        // Restore and save outgoing owners before race registration can replace them.
+        this.getAbilityHandler().prepareAbilities(player);
         this.updateRace();
+        // Restore replacement state before resolving its requested body.
+        this.getAbilityHandler().prepareAbilities(player);
         final EntityRacePropertiesHandler raceHandler = this.getRaceHandler();
-        // Reapply race size in case vanilla reset the hitbox before this tick.
+        final float requestedWidth = raceHandler.getWidth();
+        final float requestedHeight = raceHandler.getHeight();
+        // Resolve vanilla's temporary body before any ability gameplay reads it.
         raceHandler.applySize();
+        this.getAbilityHandler().onUpdate(player);
+        // Gameplay can enter or leave a pose. Apply that change this tick too.
+        if (requestedWidth != raceHandler.getWidth() || requestedHeight != raceHandler.getHeight()) {
+            raceHandler.applySize();
+        }
         raceHandler.updateEyeHeight();
         raceHandler.onTick();
         raceHandler.updateCrushing();
