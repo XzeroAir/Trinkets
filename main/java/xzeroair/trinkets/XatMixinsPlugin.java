@@ -10,6 +10,7 @@ import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import xzeroair.trinkets.util.ConstantsConfigLang;
+import xzeroair.trinkets.util.config.migration.ConfigMigrator;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -72,6 +73,8 @@ public class XatMixinsPlugin implements IFMLLoadingPlugin, IFMLCallHook {
             final boolean firstPersonCamera = config.getBoolean(ConstantsConfigLang.CONFIG_EXPERIMENTAL_MIXINS_FIRST_PERSON_CAMERA_NAME, category, true, comment);
             final boolean wizardryRequested = config.getBoolean(ConstantsConfigLang.CONFIG_EXPERIMENTAL_MIXINS_WIZARDRY_NAME, category, true, ConstantsConfigLang.CONFIG_EXPERIMENTAL_MIXINS_WIZARDRY_COMMENT);
             if (config.hasChanged()) {
+                // Keeps the version marker for the config migration, which runs later
+                ConfigMigrator.setVersion(config, config.getLoadedConfigVersion());
                 config.save();
             }
             final Method register = Class.forName("org.spongepowered.asm.mixin.Mixins")
