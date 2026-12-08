@@ -30,6 +30,7 @@ import xzeroair.trinkets.traits.elements.Element;
 import xzeroair.trinkets.util.Reference;
 import xzeroair.trinkets.util.TrinketsConfig;
 import xzeroair.trinkets.util.config.ConfigHelper;
+import xzeroair.trinkets.util.config.migration.TrinketsConfigMigration;
 import xzeroair.trinkets.vip.VIPHandler;
 
 import javax.annotation.Nonnull;
@@ -83,6 +84,10 @@ public class Trinkets {
     public static CommonProxy proxy;
 
     public static ModCompat MOD_COMPAT = ModCompat.INSTANCE;
+
+    public Trinkets() {
+        TrinketsConfigMigration.migrateAll();
+    }
 
     @EventHandler
     public void preInit(FMLPreInitializationEvent event) {
