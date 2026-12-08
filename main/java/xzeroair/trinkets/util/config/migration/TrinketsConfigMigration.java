@@ -5,10 +5,12 @@ import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
+import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 import net.minecraftforge.fml.common.versioning.ArtifactVersion;
 import xzeroair.trinkets.util.Reference;
+import xzeroair.trinkets.util.config.ConfigFiles;
 
 /**
  * Migrates the config files from older versions. Files of released versions up to 0.33.4 have no version, so
@@ -23,7 +25,8 @@ public final class TrinketsConfigMigration {
      */
     private enum Step {
         TO_0_33("0.33", To0_33::migrate),
-        TO_0_33_2("0.33.2", TrinketsConfigMigration::renameSkilledMiner);
+        TO_0_33_2("0.33.2", TrinketsConfigMigration::renameSkilledMiner),
+        TO_0_34("0.34", To0_34::migrate);
 
         private final String version;
         private final Consumer<Configuration> migration;
@@ -45,6 +48,13 @@ public final class TrinketsConfigMigration {
      */
     public static void migrateAll() {
         ConfigMigrator.migrateAnnotationConfig(Reference.configPath, CONFIG_VERSION, TrinketsConfigMigration::migrate);
+        // The item and race files are created by the 0.34 step and have no migration steps yet, but get a version so later migrations know where they start from
+        for (Class<?>[] files : new Class<?>[][]{ConfigFiles.getRaceFiles(), ConfigFiles.getItemFiles(), ConfigFiles.getTransformationFiles()}) {
+            for (Class<?> file : files) {
+                ConfigMigrator.setAnnotationConfigVersion(file.getAnnotation(Config.class).name(), Step.TO_0_34.version);
+            }
+        }
+        To0_34.applyPending();
     }
 
     public static void migrate(Configuration config, @Nullable ArtifactVersion fileVersion) {
